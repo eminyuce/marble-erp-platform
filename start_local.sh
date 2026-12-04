@@ -4,8 +4,8 @@ set -e
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 
-export JAVA_HOME="/Users/hakan/.jdk/jdk-24/Contents/Home"
-export PATH="/Users/hakan/.jdk/jdk-24/Contents/Home/bin:/Users/hakan/.maven/bin:/Users/hakan/.local/bin:$PATH"
+export JAVA_HOME="/Users/hakan/.jdk/jdk-25/Contents/Home"
+export PATH="/Users/hakan/.jdk/jdk-25/Contents/Home/bin:/Users/hakan/.maven/bin:/Users/hakan/.local/bin:$PATH"
 
 echo "=========================================================="
 echo "          Özerler Mermer ERP - Yerel Başlatıcı           "

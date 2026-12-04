@@ -10,14 +10,14 @@ Ensure the following tools are installed on your workstation:
 
 | Dependency | Minimum Version | Notes |
 | :--- | :--- | :--- |
-| **Java Development Kit (JDK)** | **24+** | Recommended: [Eclipse Temurin 24](https://adoptium.net/) |
+| **Java Development Kit (JDK)** | **25** | Recommended: [Eclipse Temurin 25](https://adoptium.net/) |
 | **Docker Desktop / Docker Engine** | **24.0+** | Required for PostgreSQL 16 and RustFS containers |
 | **Node.js & npm** *(Optional)* | **22.x+** | Only needed if modifying Tailwind CSS in `frontend/` |
 | **Git** | Any modern version | Source code version control |
 
 Verify your environment by running:
 ```bash
-# Verify Java version (must report 24 or newer)
+# Verify Java version (must report 25)
 java -version
 
 # Verify Docker daemon is running
@@ -365,6 +365,22 @@ Run the full JUnit 5 & Mockito test suite:
 To run a specific test class:
 ```bash
 .\mvnw.cmd test -Dtest=GlobalExceptionHandlerTest
+```
+
+`./mvnw verify` runs the unit tests plus Checkstyle, PMD, duplicate-code detection, and the JaCoCo instruction gate. PostgreSQL integration tests use Testcontainers and run in that same test phase. They need a running Docker engine.
+
+Write a CycloneDX SBOM after the tests:
+
+```bash
+./mvnw test cyclonedx:makeAggregateBom
+```
+
+The file is `target/bom.json`.
+
+Known-vulnerability scan uses the OWASP plugin and the NVD. Put the key in `NVD_API_KEY`. Do not commit the key.
+
+```bash
+./mvnw -Pdependency-check org.owasp:dependency-check-maven:check
 ```
 
 ---

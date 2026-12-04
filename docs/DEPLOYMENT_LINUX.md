@@ -13,14 +13,14 @@ This guide describes how to deploy the Özerler Mermer ERP platform to a product
     [Nginx Reverse Proxy & SSL Termination]
           │ (HTTP :8080 or :81)
           ▼
- [Özerler Mermer ERP (Spring Boot 4 / Java 24)]
+ [Özerler Mermer ERP (Spring Boot 4 / Java 25)]
           │ (TCP :5432)
           ▼
    [PostgreSQL 16 Database Server]
 ```
 
 ### Key Highlights
-- **Java Runtime**: OpenJDK 24 with Z Garbage Collector (`-XX:+UseZGC`).
+- **Java Runtime**: OpenJDK 25 with Z Garbage Collector (`-XX:+UseZGC`).
 - **Web Server**: Nginx handling SSL (Let's Encrypt), static compression, rate limiting, and request routing.
 - **Data Persistence**: PostgreSQL 16 UTF-8 with automatic Flyway schema migrations on boot.
 - **Localization**: System defaults to Turkish (`tr`) with externalized message bundles.
@@ -110,13 +110,13 @@ docker compose -f docker/docker-compose.yml logs -f app
 
 If you prefer running directly on the bare-metal Linux host without Docker:
 
-### Step 4.1: Install OpenJDK 24 & PostgreSQL 16
+### Step 4.1: Install OpenJDK 25 & PostgreSQL 16
 ```bash
-# Install OpenJDK 24 (via Eclipse Temurin)
+# Install OpenJDK 25 (via Eclipse Temurin)
 wget -O - https://packages.adoptium.net/artifactory/api/gpg/key/public | sudo tee /etc/apt/keyrings/adoptium.asc
 echo "deb [signed-by=/etc/apt/keyrings/adoptium.asc] https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_CODENAME/{print$2}' /etc/os-release) main" | sudo tee /etc/apt/sources.list.d/adoptium.list
 sudo apt update
-sudo apt install -y temurin-24-jdk postgresql postgresql-contrib
+sudo apt install -y temurin-25-jdk postgresql postgresql-contrib
 
 # Enable and start PostgreSQL
 sudo systemctl enable --now postgresql

@@ -37,6 +37,20 @@ class FileUploadValidatorTest {
     }
 
     @Test
+    @DisplayName("a raster image larger than the allowed edge is rejected")
+    void oversizedRasterIsRejected() {
+        byte[] png = new byte[]{
+                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+                0x00, 0x00, 0x00, 0x0D, 'I', 'H', 'D', 'R',
+                0x00, 0x00, 0x23, 0x28, 0x00, 0x00, 0x00, 0x01
+        };
+        MockMultipartFile file = new MockMultipartFile("file", "huge.png", "image/png", png);
+        Assertions.assertThatThrownBy(() -> validator.validate(file))
+                .isInstanceOf(FileValidationException.class)
+                .hasMessageContaining("Görsel boyutu");
+    }
+
+    @Test
     @DisplayName("valid WebP is accepted")
     void validWebp() {
         MockMultipartFile file = new MockMultipartFile("file", "a.webp", "image/webp", TestFiles.webp());

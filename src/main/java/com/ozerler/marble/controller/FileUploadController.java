@@ -1,12 +1,17 @@
 package com.ozerler.marble.controller;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -251,16 +256,23 @@ public class FileUploadController extends AbstractController {
     }
 
     @GetMapping("/view/{id}")
-    public ResponseEntity<Resource> viewFile(@PathVariable("id") Long id) {
-        return serveFile(id, false);
+    public ResponseEntity<Resource> viewFile(@PathVariable("id") Long id, HttpServletRequest request) {
+        return serveFile(id, false, request);
     }
 
     @GetMapping("/download/{id}")
-    public ResponseEntity<Resource> downloadFile(@PathVariable("id") Long id) {
-        return serveFile(id, true);
+    public ResponseEntity<Resource> downloadFile(@PathVariable("id") Long id, HttpServletRequest request) {
+        return serveFile(id, true, request);
     }
 
-    private ResponseEntity<Resource> serveFile(Long id, boolean attachment) {
+    private ResponseEntity<Resource> serveFile(Long id, boolean attachment, HttpServletRequest request) {
+        Optional<URI> redirect = fileStorageService.browserLocation(id, request.getServerName(), attachment);
+        if (redirect.isPresent()) {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(redirect.get())
+                    .cacheControl(CacheControl.noStore())
+                    .build();
+        }
         FileStorageDto fileStorage = fileStorageService.requireAccessibleFileView(id);
         Resource resource = fileStorageService.loadAsResource(id);
 

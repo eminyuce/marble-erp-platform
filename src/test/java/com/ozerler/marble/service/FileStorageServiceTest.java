@@ -35,6 +35,7 @@ import com.ozerler.marble.model.FileStorage;
 import com.ozerler.marble.repository.FileStorageRepository;
 import com.ozerler.marble.storage.FileObjectKeyFactory;
 import com.ozerler.marble.storage.ObjectStorageService;
+import com.ozerler.marble.storage.RustFsBrowserAccess;
 import com.ozerler.marble.support.TestFiles;
 import com.ozerler.marble.validation.FileUploadValidator;
 import com.ozerler.marble.validation.SvgContentValidator;
@@ -51,6 +52,9 @@ class FileStorageServiceTest {
     @Mock
     private ObjectStorageService objectStorageService;
 
+    @Mock
+    private RustFsBrowserAccess rustFsBrowserAccess;
+
     private FileStorageService fileStorageService;
 
     @BeforeEach
@@ -64,7 +68,8 @@ class FileStorageServiceTest {
                 properties,
                 new PresignedUrlProperties(),
                 validator,
-                new FileObjectKeyFactory());
+                new FileObjectKeyFactory(),
+                rustFsBrowserAccess);
     }
 
     @AfterEach

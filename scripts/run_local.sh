@@ -78,13 +78,13 @@ if [ "$DOCKER_ALL" -eq 1 ]; then
 fi
 
 if ! command -v java >/dev/null 2>&1; then
-    echo "Java was not found. Install JDK 24+ and add it to PATH." >&2
+    echo "Java was not found. Install Eclipse Temurin 25 and add it to PATH." >&2
     exit 1
 fi
 
 JAVA_MAJOR="$(java_major_version)"
-if [ "${JAVA_MAJOR:-0}" -lt 24 ]; then
-    echo "JDK 24+ is required. Current major version: ${JAVA_MAJOR:-unknown}" >&2
+if [ "${JAVA_MAJOR:-0}" -lt 25 ]; then
+    echo "JDK 25+ is required. Current major version: ${JAVA_MAJOR:-unknown}" >&2
     exit 1
 fi
 echo "[OK] Java $JAVA_MAJOR"

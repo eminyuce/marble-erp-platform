@@ -28,7 +28,7 @@ git pull origin main
 Executing [`scripts/deploy_production.sh`](file:///home/eyuce/marble-erp-platform/scripts/deploy_production.sh) performs the following end-to-end steps automatically:
 
 1. **Pre-flight Checks**:
-   - Confirms Linux host and OpenJDK 24+ (running OpenJDK 25).
+   - Confirms Linux host and Eclipse Temurin 25.
    - Verifies Docker PostgreSQL container (`marble-erp-postgres`) is healthy and listening on port `5432`. If stopped, it automatically starts it.
    - Verifies `/opt/marble-erp/marble-erp.env` exists, contains no placeholders, and has strict permissions (`640`).
 2. **Frontend Build**:

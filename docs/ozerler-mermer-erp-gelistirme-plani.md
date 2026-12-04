@@ -66,7 +66,7 @@ Yazılımın ana menüsü, sayfa başlıkları, yardım metinleri, raporları ve
 
 ### 3.1 Kullanılan yapı
 
-- Backend: Java 24, Spring Boot 4, Spring MVC, Spring Security, Spring Data JPA/Hibernate.
+- Backend: Java 25, Spring Boot 4, Spring MVC, Spring Security, Spring Data JPA/Hibernate.
 - Veritabanı: PostgreSQL 16 ve Flyway migration dosyaları.
 - Arayüz: Sunucu taraflı Thymeleaf; HTMX, Alpine.js, Tabulator ve Tailwind CSS.
 - Raporlama: Apache POI ile Excel ve UTF-8 CSV.

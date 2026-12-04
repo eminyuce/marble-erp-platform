@@ -2045,7 +2045,7 @@ app:
 
 ## Appendix D — Why this fits the existing codebase
 
-- **Spring Boot 4.2 / Java 24 / Hibernate 7 / PostgreSQL 16** are already the stack. No new runtime service.
+- **Spring Boot 4.2 / Java 25 / Hibernate 7 / PostgreSQL 16** are already the stack. No new runtime service.
 - **Flyway owns the schema.** The new table/indexes fit the existing migration pattern (`V40__...`).
 - **`AuditableEntity` gives `updated_date`** on 53 of 56 entities, enabling the watermark poller.
 - **Caffeine is already a dependency**, so the cache layer adds no new library.

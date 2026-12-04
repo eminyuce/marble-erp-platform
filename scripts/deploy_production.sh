@@ -352,8 +352,8 @@ fi
 need_cmd java
 need_cmd curl
 JAVA_MAJOR="$(java_major_version)"
-if [ "${JAVA_MAJOR:-0}" -lt 24 ]; then
-    die "JDK 24+ is required. Current major version: ${JAVA_MAJOR:-unknown}"
+if [ "${JAVA_MAJOR:-0}" -lt 25 ]; then
+    die "JDK 25+ is required. Current major version: ${JAVA_MAJOR:-unknown}. Install Eclipse Temurin 25 and point JAVA_HOME at it."
 fi
 
 if [ ! -x "$REPO_ROOT/mvnw" ]; then

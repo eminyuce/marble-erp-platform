@@ -2,7 +2,7 @@
 
 > **Enterprise-grade, end-to-end physical traceability, 10-code scrap management, and dynamic Activity-Based Costing (ABC) platform for the natural stone industry.**
 
-[![Java](https://img.shields.io/badge/Java-24-orange.svg)](https://openjdk.org/projects/jdk/24/)
+[![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.org/projects/jdk/25/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![Port](https://img.shields.io/badge/Port-81-blue.svg)](http://localhost:81)
 [![PMD](https://img.shields.io/badge/PMD-7.17.0%20(0%20Violations)-blueviolet.svg)](https://pmd.github.io/)
@@ -36,15 +36,15 @@
 
 | Category | Technologies & Tools |
 | :--- | :--- |
-| **Backend Framework** | Java 24 (Eclipse Temurin 24.0.2), Spring Boot 4.2.0, Spring Security 7.x, Spring Data JPA |
+| **Backend Framework** | Java 25 (Eclipse Temurin 25), Spring Boot 4.2.0, Spring Security 7.x, Spring Data JPA |
 | **Persistence & Migration** | PostgreSQL 16, Hibernate 7.x, Flyway 12.11.0, HikariCP |
 | **Object Storage** | RustFS Docker (S3-compatible API), AWS SDK for Java v2 |
-| **Frontend & UI/UX** | Thymeleaf 3, Tailwind CSS 4, HTMX 2, Alpine.js 3, Tabulator 6, Lucide Icons |
+| **Frontend & UI/UX** | Thymeleaf 3, Tailwind CSS 4.3.5, HTMX 2, Alpine.js 3, Tabulator 6, Lucide Icons |
 | **Rich Editing & Uploads**| TipTap Editor, CodeMirror 6, FilePond 4 with client-side image optimization |
 | **Reporting & Utilities** | Apache POI 5.3.0, Apache Commons (`commons-lang3`, `commons-collections4 4.5.0`) |
 | **Logging & Telemetry** | SLF4J, Logback, `logstash-logback-encoder 8.0`, Spring Boot Actuator |
 | **Quality & Testing** | JUnit 5, Mockito, AssertJ, `maven-pmd-plugin 3.28.0` (PMD 7.17.0), `jacoco-maven-plugin 0.8.16` |
-| **Container & CI/CD** | Docker (Multi-stage Temurin 24), Docker Compose v2; production deploys are manual via `scripts/deploy_production.sh` |
+| **Container & CI/CD** | Docker (Maven on Temurin 25, Temurin 25 JRE), Docker Compose v2; production deploys are manual via `scripts/deploy_production.sh` |
 
 ---
 
@@ -119,7 +119,7 @@ Test profili (`src/test/resources/application-test.yml`) H2 kullanır, Flyway ka
 ## 🏁 Getting Started
 
 ### Prerequisites
-- **JDK 24+** (Eclipse Temurin 24.0.2 recommended)
+- **JDK 25** (Eclipse Temurin 25)
 - **Apache Maven 3.9+** (or bundled `./mvnw`)
 - **Docker & Docker Compose** (for containerized setup)
 - **Node.js 22+ & npm** (only if rebuilding frontend assets)

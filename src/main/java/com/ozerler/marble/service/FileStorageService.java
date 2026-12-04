@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.MalformedURLException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -17,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.context.MessageSource;
@@ -24,6 +27,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,6 +46,7 @@ import com.ozerler.marble.repository.FileStorageRepository;
 import com.ozerler.marble.security.SecurityUtils;
 import com.ozerler.marble.storage.FileObjectKeyFactory;
 import com.ozerler.marble.storage.ObjectStorageService;
+import com.ozerler.marble.storage.RustFsBrowserAccess;
 import com.ozerler.marble.util.Filenames;
 import com.ozerler.marble.util.MessageUtils;
 import com.ozerler.marble.validation.FileUploadValidator;
@@ -61,6 +66,7 @@ public class FileStorageService {
     private final PresignedUrlProperties presignedUrlProperties;
     private final FileUploadValidator fileUploadValidator;
     private final FileObjectKeyFactory fileObjectKeyFactory;
+    private final RustFsBrowserAccess rustFsBrowserAccess;
 
     private String getMessage(String code, Object... args) {
         if (messageSource != null) {
@@ -276,6 +282,67 @@ public class FileStorageService {
                 fileId, fileStorage.getEntityType(), fileStorage.getEntityId(), fileStorage.getObjectKey(),
                 expiry.toSeconds());
         return new PresignedDownload(url, expiry.toSeconds(), Instant.now().plus(expiry));
+    }
+
+    /**
+     * A short-lived RustFS URL when the user's browser can fetch it. Empty when
+     * the file is still on the legacy disk, the object is an SVG that must keep
+     * the sandbox header, or the browser cannot reach RustFS. The caller then
+     * streams the bytes itself.
+     */
+    public Optional<URI> browserLocation(Long fileId, String requestHost, boolean attachment) {
+        if (!rustFsBrowserAccess.canBrowserUsePresignedUrl(requestHost)) {
+            return Optional.empty();
+        }
+        FileStorage fileStorage = requireAccessibleFile(fileId);
+        String objectKey = fileStorage.getObjectKey();
+        if (objectKey == null || objectKey.isBlank()) {
+            return Optional.empty();
+        }
+        String mime = fileStorage.getMimeType();
+        if (mime == null || mime.isBlank()) {
+            mime = "application/octet-stream";
+        }
+        if (mime.toLowerCase(Locale.ROOT).contains("svg")) {
+            return Optional.empty();
+        }
+        if (!attachment && fileStorage.isMarkdown()) {
+            mime = "text/plain;charset=UTF-8";
+        }
+        String filename = fileStorage.getOriginalName();
+        if (filename == null || filename.isBlank()) {
+            filename = fileStorage.getFileName();
+        }
+        if (filename == null || filename.isBlank()) {
+            filename = "dosya";
+        }
+        ContentDisposition.Builder dispositionBuilder;
+        if (attachment) {
+            dispositionBuilder = ContentDisposition.attachment();
+        } else {
+            dispositionBuilder = ContentDisposition.inline();
+        }
+        String disposition = dispositionBuilder.filename(filename, StandardCharsets.UTF_8).build().toString();
+        Duration expiry;
+        if (fileStorage.isImage()) {
+            expiry = presignedUrlProperties.imageExpiry();
+        } else {
+            expiry = presignedUrlProperties.documentExpiry();
+        }
+        String url = objectStorageService.presignedBrowserGet(objectKey, expiry, mime, disposition);
+        URI location;
+        try {
+            location = URI.create(url);
+        } catch (IllegalArgumentException ex) {
+            log.warn("Presigned URL was not a valid URI fileId={}", fileId);
+            return Optional.empty();
+        }
+        if (!rustFsBrowserAccess.isBrowserSafeUrl(location)) {
+            return Optional.empty();
+        }
+        log.info("Presigned file redirect fileId={} attachment={} expirySeconds={}",
+                fileId, attachment, expiry.toSeconds());
+        return Optional.of(location);
     }
 
     /**

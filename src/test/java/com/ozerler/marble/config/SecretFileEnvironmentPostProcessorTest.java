@@ -2,6 +2,7 @@ package com.ozerler.marble.config;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
@@ -9,6 +10,7 @@ import java.util.EnumSet;
 import java.util.Map;
 
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -77,6 +79,9 @@ class SecretFileEnvironmentPostProcessorTest {
     @Test
     @DisplayName("an unreadable secret file is rejected")
     void unreadableFileIsRejected() throws Exception {
+        Assumptions.assumeTrue(
+                FileSystems.getDefault().supportedFileAttributeViews().contains("posix"),
+                "POSIX permissions are required to make a file unreadable");
         Path file = directory.resolve("locked.txt");
         Files.writeString(file, "secret\n", StandardCharsets.UTF_8);
         Files.setPosixFilePermissions(file, EnumSet.noneOf(PosixFilePermission.class));

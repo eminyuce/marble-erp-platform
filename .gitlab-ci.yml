@@ -27,9 +27,35 @@ cache:
 
 unit-and-integration-tests:
   stage: test
-  image: eclipse-temurin:24-jdk-noble
+  image: eclipse-temurin:25-jdk-noble
   script:
-    - ./mvnw -B test
+    - ./mvnw -B test cyclonedx:makeAggregateBom
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - target/surefire-reports/
+      - target/site/jacoco/
+      - target/bom.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+dependency-check:
+  stage: quality
+  image: eclipse-temurin:25-jdk-noble
+  script:
+    - ./mvnw -B -Pdependency-check org.owasp:dependency-check-maven:check
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - target/dependency-check-report.html
+      - target/dependency-check-report.json
+  # NVD rate limits this job when NVD_API_KEY is unset. A failure is a report
+  # to review, not a reason to skip the tests. Set NVD_API_KEY in CI variables.
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -37,7 +63,7 @@ unit-and-integration-tests:
 
 code-quality-pmd:
   stage: quality
-  image: eclipse-temurin:24-jdk-noble
+  image: eclipse-temurin:25-jdk-noble
   script:
     - ./mvnw -B pmd:check
   rules:

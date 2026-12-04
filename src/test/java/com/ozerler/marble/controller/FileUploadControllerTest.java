@@ -2,9 +2,11 @@ package com.ozerler.marble.controller;
 
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.InstanceOfAssertFactories;
@@ -19,6 +21,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockMultipartFile;
 
 import com.ozerler.marble.common.Constants;
@@ -159,7 +162,7 @@ class FileUploadControllerTest {
         Mockito.when(fileStorageService.requireAccessibleFileView(5L)).thenReturn(FileStorageDto.fromEntity(storage));
         Mockito.when(fileStorageService.loadAsResource(5L)).thenReturn(resource);
 
-        ResponseEntity<Resource> response = fileUploadController.downloadFile(5L);
+        ResponseEntity<Resource> response = fileUploadController.downloadFile(5L, request());
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getHeaders().getContentDisposition().toString()).contains("Rapor 2026.pdf");
@@ -181,7 +184,7 @@ class FileUploadControllerTest {
         Mockito.when(fileStorageService.requireAccessibleFileView(6L)).thenReturn(FileStorageDto.fromEntity(storage));
         Mockito.when(fileStorageService.loadAsResource(6L)).thenReturn(resource);
 
-        ResponseEntity<Resource> response = fileUploadController.downloadFile(6L);
+        ResponseEntity<Resource> response = fileUploadController.downloadFile(6L, request());
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getHeaders().getContentDisposition().getFilename())
@@ -206,7 +209,7 @@ class FileUploadControllerTest {
         Mockito.when(fileStorageService.requireAccessibleFileView(7L)).thenReturn(FileStorageDto.fromEntity(storage));
         Mockito.when(fileStorageService.loadAsResource(7L)).thenReturn(resource);
 
-        ResponseEntity<Resource> response = fileUploadController.downloadFile(7L);
+        ResponseEntity<Resource> response = fileUploadController.downloadFile(7L, request());
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getHeaders().getContentDisposition().getFilename())
@@ -231,7 +234,7 @@ class FileUploadControllerTest {
         Mockito.when(fileStorageService.requireAccessibleFileView(11L)).thenReturn(FileStorageDto.fromEntity(storage));
         Mockito.when(fileStorageService.loadAsResource(11L)).thenReturn(resource);
 
-        ResponseEntity<Resource> response = fileUploadController.viewFile(11L);
+        ResponseEntity<Resource> response = fileUploadController.viewFile(11L, request());
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getHeaders().getContentDisposition().getType()).isEqualTo("inline");
@@ -255,7 +258,7 @@ class FileUploadControllerTest {
         Mockito.when(fileStorageService.requireAccessibleFileView(8L)).thenReturn(FileStorageDto.fromEntity(storage));
         Mockito.when(fileStorageService.loadAsResource(8L)).thenReturn(resource);
 
-        ResponseEntity<Resource> response = fileUploadController.downloadFile(8L);
+        ResponseEntity<Resource> response = fileUploadController.downloadFile(8L, request());
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getHeaders().getContentDisposition().getFilename())
@@ -280,7 +283,7 @@ class FileUploadControllerTest {
         Mockito.when(fileStorageService.requireAccessibleFileView(9L)).thenReturn(FileStorageDto.fromEntity(storage));
         Mockito.when(fileStorageService.loadAsResource(9L)).thenReturn(resource);
 
-        ResponseEntity<Resource> response = fileUploadController.downloadFile(9L);
+        ResponseEntity<Resource> response = fileUploadController.downloadFile(9L, request());
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getHeaders().getContentDisposition().getFilename())
@@ -355,9 +358,29 @@ class FileUploadControllerTest {
         Mockito.when(fileStorageService.requireAccessibleFileView(5L)).thenReturn(FileStorageDto.fromEntity(storage));
         Mockito.when(fileStorageService.loadAsResource(5L)).thenReturn(resource);
 
-        ResponseEntity<Resource> response = fileUploadController.viewFile(5L);
+        ResponseEntity<Resource> response = fileUploadController.viewFile(5L, request());
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getHeaders().getContentDisposition().getType()).isEqualTo("inline");
+    }
+
+    @Test
+    @DisplayName("downloadFile redirects to RustFS when the browser can fetch a short-lived URL")
+    void downloadFileRedirectsWhenPresignedUrlIsReachable() {
+        URI location = URI.create("http://localhost:9000/erp-files/a.pdf?X-Amz-Signature=abc");
+        Mockito.when(fileStorageService.browserLocation(5L, "localhost", true))
+                .thenReturn(Optional.of(location));
+
+        ResponseEntity<Resource> response = fileUploadController.downloadFile(5L, request());
+
+        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+        Assertions.assertThat(response.getHeaders().getLocation()).isEqualTo(location);
+        Mockito.verify(fileStorageService, Mockito.never()).loadAsResource(5L);
+    }
+
+    private static MockHttpServletRequest request() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setServerName("localhost");
+        return request;
     }
 }

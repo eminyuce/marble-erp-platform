@@ -44,4 +44,18 @@ class MdcLoggingFilterTest {
         Assertions.assertThat(response.getHeader(Constants.TRACE_ID_HEADER)).isNotBlank();
         Assertions.assertThat(MDC.getCopyOfContextMap()).isNull();
     }
+
+    @Test
+    @DisplayName("a header that could break a log line or SQL comment is replaced")
+    void rejectsUnsafeSuppliedId() throws ServletException, IOException {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(Constants.CORRELATION_ID_HEADER, "*/ drop");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        new MdcLoggingFilter().doFilter(request, response, (req, res) -> {
+            String id = MDC.get(Constants.MDC_CORRELATION_ID);
+            Assertions.assertThat(id).doesNotContain(" ", "*", "/");
+            Assertions.assertThat(id).hasSize(36);
+        });
+    }
 }
