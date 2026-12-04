@@ -10,6 +10,8 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -41,7 +43,7 @@ class ReportControllerTest {
         byte[] csvBytes = "blok;adet\nB-1;3".getBytes();
         Mockito.when(reportService.generateCsvReport(ReportService.ReportType.QUARRY_BLOCKS)).thenReturn(csvBytes);
 
-        ResponseEntity<?> response = reportController.exportReport("QUARRY_BLOCKS", "csv");
+        ResponseEntity<byte[]> response = reportController.exportCsv("QUARRY_BLOCKS");
 
         Mockito.verify(reportService).generateCsvReport(ReportService.ReportType.QUARRY_BLOCKS);
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -63,12 +65,14 @@ class ReportControllerTest {
                 Mockito.eq(ReportService.ReportType.COST_ACCOUNTING),
                 Mockito.any(OutputStream.class));
 
-        ResponseEntity<?> response = reportController.exportReport("cost_accounting", "excel");
+        ResponseEntity<StreamingResponseBody> response = reportController.exportExcel("cost_accounting", "excel");
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         Assertions.assertThat(response.getBody()).isInstanceOf(StreamingResponseBody.class);
+        Assertions.assertThat(response.getHeaders().getContentType()).isNotNull();
+        Assertions.assertThat(response.getHeaders().getContentType().toString()).contains("spreadsheetml.sheet");
         ByteArrayOutputStream sink = new ByteArrayOutputStream();
-        ((StreamingResponseBody) response.getBody()).writeTo(sink);
+        response.getBody().writeTo(sink);
         Mockito.verify(reportService).writeExcelReport(
                 Mockito.eq(ReportService.ReportType.COST_ACCOUNTING),
                 Mockito.any(OutputStream.class));
@@ -76,13 +80,57 @@ class ReportControllerTest {
         assertFilename(response, "maliyet_raporu", "xlsx");
     }
 
+    @ParameterizedTest
+    @EnumSource(ReportService.ReportType.class)
+    @DisplayName("Every report type streams an xlsx and does not build a CSV")
+    void everyReportTypeStreamsExcel(ReportService.ReportType type) throws IOException {
+        byte[] excelBytes = new byte[] {0x50, 0x4B, 0x03, 0x04};
+        Mockito.doAnswer(invocation -> {
+            OutputStream out = invocation.getArgument(1);
+            out.write(excelBytes);
+            return null;
+        }).when(reportService).writeExcelReport(Mockito.eq(type), Mockito.any(OutputStream.class));
+
+        ResponseEntity<StreamingResponseBody> response =
+                reportController.exportExcel(type.name().toLowerCase(), "EXCEL");
+
+        Assertions.assertThat(response.getBody()).isNotNull();
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        response.getBody().writeTo(sink);
+        Assertions.assertThat(sink.toByteArray()).isEqualTo(excelBytes);
+        Assertions.assertThat(response.getHeaders().getContentType().toString()).contains("spreadsheetml.sheet");
+        assertFilename(response, type.getExportFilenameStem(), "xlsx");
+        Mockito.verify(reportService, Mockito.never()).generateCsvReport(Mockito.any());
+    }
+
+    @Test
+    @DisplayName("A CSV format that misses the csv mapping still streams the csv bytes")
+    void uppercaseCsvStreamsCsvBytes() throws IOException {
+        byte[] csvBytes = "blok;adet\nB-1;3".getBytes();
+        Mockito.when(reportService.generateCsvReport(ReportService.ReportType.QUARRY_BLOCKS)).thenReturn(csvBytes);
+
+        ResponseEntity<StreamingResponseBody> response = reportController.exportExcel("quarry_blocks", "CSV");
+
+        Assertions.assertThat(response.getBody()).isNotNull();
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        response.getBody().writeTo(sink);
+        Assertions.assertThat(sink.toByteArray()).isEqualTo(csvBytes);
+        Assertions.assertThat(response.getHeaders().getContentType().toString()).contains("text/csv");
+        assertFilename(response, "ocak_bloklari", "csv");
+        Mockito.verify(reportService, Mockito.never())
+                .writeExcelReport(Mockito.any(), Mockito.any());
+    }
+
     @Test
     @DisplayName("Unknown report type is rejected without generating a file")
     void unknownReportTypeIsRejected() throws IOException {
-        ResponseEntity<?> response = reportController.exportReport("unknown", "csv");
+        ResponseEntity<byte[]> csv = reportController.exportCsv("unknown");
+        ResponseEntity<StreamingResponseBody> excel = reportController.exportExcel("unknown", "excel");
 
-        Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        Assertions.assertThat(response.getBody()).isNull();
+        Assertions.assertThat(csv.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Assertions.assertThat(csv.getBody()).isNull();
+        Assertions.assertThat(excel.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        Assertions.assertThat(excel.getBody()).isNull();
         Mockito.verifyNoInteractions(reportService);
     }
 

@@ -102,10 +102,10 @@ if ($DockerAll) {
 
 $javaMajor = Get-JavaMajorVersion
 if ($javaMajor -eq 0) {
-    throw "Java was not found. Install JDK 24+ and add it to PATH."
+    throw "Java was not found. Install JDK 25+ and add it to PATH."
 }
-if ($javaMajor -lt 24) {
-    throw "JDK 24+ is required. Current major version: $javaMajor"
+if ($javaMajor -lt 25) {
+    throw "JDK 25+ is required. Current major version: $javaMajor"
 }
 Write-Host "[OK] Java $javaMajor" -ForegroundColor Green
 
