@@ -127,7 +127,7 @@ public final class TurkishNumbers {
 
     private static String underThousand(int value) {
         int hundreds = value / 100;
-        int tens = (value % 100) / 10;
+        int tens = value % 100 / 10;
         int ones = value % 10;
         StringBuilder words = new StringBuilder();
         if (hundreds > 1) {
