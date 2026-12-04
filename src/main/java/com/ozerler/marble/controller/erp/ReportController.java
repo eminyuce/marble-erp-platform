@@ -122,7 +122,7 @@ public class ReportController {
     }
 
     @GetMapping("/export/{type}")
-    public ResponseEntity<byte[]> exportReport(
+    public ResponseEntity<?> exportReport(
             @PathVariable("type") String typeStr,
             @RequestParam(value = "format", defaultValue = "excel") String format) throws IOException {
 
@@ -141,9 +141,8 @@ public class ReportController {
                     MediaType.parseMediaType("text/csv; charset=UTF-8"));
         }
 
-        byte[] excelBytes = reportService.generateExcelReport(type);
-        return HttpDownloads.attachment(
-                excelBytes,
+        return HttpDownloads.stream(
+                output -> reportService.writeExcelReport(type, output),
                 ExportFilenames.build(type.getExportFilenameStem(), "xlsx"),
                 MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
     }

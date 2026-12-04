@@ -125,6 +125,7 @@ public class FileUploadValidator {
         String detectedMimeType = detectMimeType(originalFilename, content);
         requirePermittedMediaType(cleanExtension, detectedMimeType);
         validateSignature(cleanExtension, content);
+        RasterImageLimits.requireWithinBounds(cleanExtension, content);
         if ("docx".equals(cleanExtension) || "xlsx".equals(cleanExtension)) {
             validateOfficePackage(cleanExtension, readAll(file));
         }

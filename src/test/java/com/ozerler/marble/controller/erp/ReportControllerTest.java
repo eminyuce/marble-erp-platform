@@ -1,6 +1,8 @@
 package com.ozerler.marble.controller.erp;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -15,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import com.ozerler.marble.service.ReportService;
 
@@ -38,7 +41,7 @@ class ReportControllerTest {
         byte[] csvBytes = "blok;adet\nB-1;3".getBytes();
         Mockito.when(reportService.generateCsvReport(ReportService.ReportType.QUARRY_BLOCKS)).thenReturn(csvBytes);
 
-        ResponseEntity<byte[]> response = reportController.exportReport("QUARRY_BLOCKS", "csv");
+        ResponseEntity<?> response = reportController.exportReport("QUARRY_BLOCKS", "csv");
 
         Mockito.verify(reportService).generateCsvReport(ReportService.ReportType.QUARRY_BLOCKS);
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -52,28 +55,38 @@ class ReportControllerTest {
     @DisplayName("Excel export keeps report bytes unchanged and uses a timestamped Turkish filename")
     void excelExportKeepsBodyAndUsesConvention() throws IOException {
         byte[] excelBytes = new byte[]{0x50, 0x4B, 0x03, 0x04};
-        Mockito.when(reportService.generateExcelReport(ReportService.ReportType.COST_ACCOUNTING))
-                .thenReturn(excelBytes);
+        Mockito.doAnswer(invocation -> {
+            OutputStream out = invocation.getArgument(1);
+            out.write(excelBytes);
+            return null;
+        }).when(reportService).writeExcelReport(
+                Mockito.eq(ReportService.ReportType.COST_ACCOUNTING),
+                Mockito.any(OutputStream.class));
 
-        ResponseEntity<byte[]> response = reportController.exportReport("cost_accounting", "excel");
+        ResponseEntity<?> response = reportController.exportReport("cost_accounting", "excel");
 
-        Mockito.verify(reportService).generateExcelReport(ReportService.ReportType.COST_ACCOUNTING);
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        Assertions.assertThat(response.getBody()).isEqualTo(excelBytes);
+        Assertions.assertThat(response.getBody()).isInstanceOf(StreamingResponseBody.class);
+        ByteArrayOutputStream sink = new ByteArrayOutputStream();
+        ((StreamingResponseBody) response.getBody()).writeTo(sink);
+        Mockito.verify(reportService).writeExcelReport(
+                Mockito.eq(ReportService.ReportType.COST_ACCOUNTING),
+                Mockito.any(OutputStream.class));
+        Assertions.assertThat(sink.toByteArray()).isEqualTo(excelBytes);
         assertFilename(response, "maliyet_raporu", "xlsx");
     }
 
     @Test
     @DisplayName("Unknown report type is rejected without generating a file")
     void unknownReportTypeIsRejected() throws IOException {
-        ResponseEntity<byte[]> response = reportController.exportReport("unknown", "csv");
+        ResponseEntity<?> response = reportController.exportReport("unknown", "csv");
 
         Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         Assertions.assertThat(response.getBody()).isNull();
         Mockito.verifyNoInteractions(reportService);
     }
 
-    private static void assertFilename(ResponseEntity<byte[]> response, String entity, String extension) {
+    private static void assertFilename(ResponseEntity<?> response, String entity, String extension) {
         String disposition = response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION);
         Assertions.assertThat(disposition).isNotBlank();
 

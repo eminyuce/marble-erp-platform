@@ -213,6 +213,8 @@ presigned:
 springdoc:
   api-docs:
     enabled: true
+  # JSON only. Tabulator and FilePond live under /api. HTML pages stay out of the document.
+  paths-to-match: /api/**,/**/api/**
   swagger-ui:
     enabled: true
     path: /swagger-ui.html

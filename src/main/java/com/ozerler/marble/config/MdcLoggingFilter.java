@@ -1,7 +1,6 @@
 package com.ozerler.marble.config;
 
 import java.io.IOException;
-import java.util.UUID;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -17,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.logging.CorrelationIds;
 import com.ozerler.marble.util.ClientIps;
 
 /**
@@ -33,10 +33,8 @@ public class MdcLoggingFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
             // One id is stored under both names so log readers can search correlationId or traceId.
-            String correlationId = firstHeader(request, Constants.CORRELATION_ID_HEADER, Constants.TRACE_ID_HEADER);
-            if (correlationId == null || correlationId.isBlank()) {
-                correlationId = UUID.randomUUID().toString();
-            }
+            String correlationId = CorrelationIds.resolve(
+                    firstHeader(request, Constants.CORRELATION_ID_HEADER, Constants.TRACE_ID_HEADER));
             MDC.put(Constants.MDC_CORRELATION_ID, correlationId);
             MDC.put(Constants.MDC_TRACE_ID, correlationId);
             response.setHeader(Constants.CORRELATION_ID_HEADER, correlationId);

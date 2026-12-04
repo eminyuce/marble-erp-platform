@@ -367,6 +367,22 @@ To run a specific test class:
 .\mvnw.cmd test -Dtest=GlobalExceptionHandlerTest
 ```
 
+`./mvnw verify` runs the unit tests plus Checkstyle, PMD, duplicate-code detection, and the JaCoCo instruction gate. PostgreSQL integration tests use Testcontainers and run in that same test phase. They need a running Docker engine.
+
+Write a CycloneDX SBOM after the tests:
+
+```bash
+./mvnw test cyclonedx:makeAggregateBom
+```
+
+The file is `target/bom.json`.
+
+Known-vulnerability scan uses the OWASP plugin and the NVD. Put the key in `NVD_API_KEY`. Do not commit the key.
+
+```bash
+./mvnw -Pdependency-check org.owasp:dependency-check-maven:check
+```
+
 ---
 
 ## 6. Troubleshooting Local Setup

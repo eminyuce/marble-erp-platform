@@ -1,7 +1,7 @@
 package com.ozerler.marble.service;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.math.BigDecimal;
@@ -20,7 +20,6 @@ import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -61,8 +60,10 @@ import lombok.extern.slf4j.Slf4j;
 @Transactional(readOnly = true)
 public class ReportService {
 
-    private static final int COLUMN_PADDING = 1200;
+    private static final int ROW_ACCESS_WINDOW = 100;
     private static final int MAX_COLUMN_WIDTH = 20000;
+    private static final int MIN_COLUMN_CHARACTERS = 12;
+    private static final int COLUMN_WIDTH_UNIT = 256;
     private static final double TARGET_COST_RATIO = 0.65;
     private static final int TITLE_FONT_POINTS = 14;
 
@@ -805,16 +806,17 @@ public class ReportService {
         return data;
     }
 
+    /**
+     * Writes an xlsx with a sliding row window. The caller streams {@code out}
+     * to the HTTP response so the workbook is not held as a byte array.
+     */
     @Transactional(readOnly = true)
-    public byte[] generateExcelReport(ReportType type) throws IOException {
+    public void writeExcelReport(ReportType type, OutputStream out) throws IOException {
         ReportData data = getReportData(type);
 
-        SXSSFWorkbook workbook = new SXSSFWorkbook(100);
-        try (workbook; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(ROW_ACCESS_WINDOW)) {
+            workbook.setCompressTempFiles(true);
             Sheet sheet = workbook.createSheet(getMessage("report.sheet.name"));
-            if (sheet instanceof SXSSFSheet sxSheet) {
-                sxSheet.trackAllColumnsForAutoSizing();
-            }
 
             // Title row styling
             Font titleFont = workbook.createFont();
@@ -871,14 +873,19 @@ public class ReportService {
                 }
             }
 
-            // Auto-size columns
             for (int i = 0; i < data.headers.length; i++) {
-                sheet.autoSizeColumn(i);
-                sheet.setColumnWidth(i, Math.min(sheet.getColumnWidth(i) + COLUMN_PADDING, MAX_COLUMN_WIDTH));
+                int characters = MIN_COLUMN_CHARACTERS;
+                if (data.headers[i] != null && data.headers[i].length() > characters) {
+                    characters = data.headers[i].length();
+                }
+                int width = characters * COLUMN_WIDTH_UNIT;
+                if (width > MAX_COLUMN_WIDTH) {
+                    width = MAX_COLUMN_WIDTH;
+                }
+                sheet.setColumnWidth(i, width);
             }
 
             workbook.write(out);
-            return out.toByteArray();
         }
     }
 

@@ -20,9 +20,12 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.security.CsrfCookieFilter;
 import com.ozerler.marble.security.CustomUserDetailsService;
 import com.ozerler.marble.security.LoginFailureHandler;
 import com.ozerler.marble.security.LoginGuardFilter;
@@ -109,6 +112,7 @@ public class SecurityConfig {
                                            TwoFactorService twoFactorService,
                                            LoginAttemptService loginAttemptService,
                                            MathCaptchaService captchaService) throws Exception {
+        http.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
         http.securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .addFilterBefore(new LoginGuardFilter(loginAttemptService, captchaService),
                         UsernamePasswordAuthenticationFilter.class)
@@ -123,6 +127,9 @@ public class SecurityConfig {
                         csrf ->
                                 csrf.csrfTokenRepository(
                                                 CookieCsrfTokenRepository.withHttpOnlyFalse())
+                                        // The page token and the HTMX header must be the same value.
+                                        // The XOR handler would make the meta tag differ from the cookie.
+                                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                                         .ignoringRequestMatchers(
                                                 "/actuator/health",
                                                 "/actuator/health/**",
@@ -196,6 +203,7 @@ public class SecurityConfig {
                                         // All other operations require authentication
                                         .anyRequest()
                                         .authenticated())
+                .sessionManagement(session -> session.sessionFixation().changeSessionId())
                 .formLogin(
                         form ->
                                 form.loginPage("/account/adminlogin/")

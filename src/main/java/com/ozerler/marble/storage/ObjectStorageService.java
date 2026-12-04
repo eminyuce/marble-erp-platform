@@ -37,6 +37,18 @@ public interface ObjectStorageService {
      */
     String presignedDocumentUrl(String objectKey);
 
+    /**
+     * Browser GET that RustFS answers directly. Response headers are attached
+     * by the S3 implementation. Other stores sign a plain GET.
+     */
+    default String presignedBrowserGet(
+            String objectKey,
+            Duration expiration,
+            String responseContentType,
+            String responseContentDisposition) {
+        return createPresignedUrl(objectKey, expiration);
+    }
+
     DependencyHealth checkHealth();
 
     String getBucketName();

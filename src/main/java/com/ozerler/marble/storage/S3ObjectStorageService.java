@@ -167,12 +167,21 @@ public class S3ObjectStorageService implements ObjectStorageService {
 
     @Override
     public String presignedImageUrl(String objectKey) {
-        return presignedUrl(objectKey, presignedUrlProperties.imageExpiry(), contentTypeForImageKey(objectKey));
+        return presignedUrl(objectKey, presignedUrlProperties.imageExpiry(), contentTypeForImageKey(objectKey), null);
     }
 
     @Override
     public String presignedDocumentUrl(String objectKey) {
-        return presignedUrl(objectKey, presignedUrlProperties.documentExpiry(), null);
+        return presignedUrl(objectKey, presignedUrlProperties.documentExpiry(), null, null);
+    }
+
+    @Override
+    public String presignedBrowserGet(
+            String objectKey,
+            Duration expiration,
+            String responseContentType,
+            String responseContentDisposition) {
+        return presignedUrl(objectKey, expiration, responseContentType, responseContentDisposition);
     }
 
     /**
@@ -180,10 +189,14 @@ public class S3ObjectStorageService implements ObjectStorageService {
      * the secret: this method logs the object key only, never the URL.
      */
     private String presignedUrl(String objectKey, Duration expiration) {
-        return presignedUrl(objectKey, expiration, null);
+        return presignedUrl(objectKey, expiration, null, null);
     }
 
-    private String presignedUrl(String objectKey, Duration expiration, String responseContentType) {
+    private String presignedUrl(
+            String objectKey,
+            Duration expiration,
+            String responseContentType,
+            String responseContentDisposition) {
         validateObjectKey(objectKey);
         Duration ttl;
         if (expiration != null) {
@@ -197,6 +210,9 @@ public class S3ObjectStorageService implements ObjectStorageService {
                     .key(objectKey);
             if (responseContentType != null && !responseContentType.isBlank()) {
                 getObject.responseContentType(responseContentType);
+            }
+            if (responseContentDisposition != null && !responseContentDisposition.isBlank()) {
+                getObject.responseContentDisposition(responseContentDisposition);
             }
             GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
                     .signatureDuration(ttl)
