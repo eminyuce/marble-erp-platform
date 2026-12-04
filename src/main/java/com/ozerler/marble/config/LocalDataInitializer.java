@@ -477,9 +477,9 @@ public class LocalDataInitializer implements CommandLineRunner {
                     .build();
         }
 
-        factoryWorkOrderRepository.save(fwo1);
+        fwo1 = factoryWorkOrderRepository.saveAndFlush(fwo1);
         if (fwo2 != null) {
-            factoryWorkOrderRepository.save(fwo2);
+            fwo2 = factoryWorkOrderRepository.saveAndFlush(fwo2);
         }
 
         FactoryOperation op1 = FactoryOperation.builder()

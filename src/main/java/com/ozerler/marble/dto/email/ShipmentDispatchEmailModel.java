@@ -49,7 +49,7 @@ public class ShipmentDispatchEmailModel implements BaseEmailModel {
         vars.put("driverName", Objects.requireNonNullElse(driverName, ""));
         vars.put("driverPhone", Objects.requireNonNullElse(driverPhone, ""));
         vars.put("palletCount", Objects.requireNonNullElse(palletCount, "0"));
-        vars.put("totalM2", Objects.requireNonNullElse(totalM2, "0.00"));
+        vars.put("totalM2", Objects.requireNonNullElse(totalM2, "0,00"));
         vars.put("totalWeightKg", Objects.requireNonNullElse(totalWeightKg, "0"));
         vars.put("destinationAddress", Objects.requireNonNullElse(destinationAddress, ""));
         vars.put("trackingUrl", Objects.requireNonNullElse(trackingUrl, "#"));
@@ -67,7 +67,7 @@ public class ShipmentDispatchEmailModel implements BaseEmailModel {
                 .driverName("Salih Demir")
                 .driverPhone("+90 544 555 66 77")
                 .palletCount("14")
-                .totalM2("380.00")
+                .totalM2("380,00")
                 .totalWeightKg("26.450")
                 .destinationAddress("Bodrum Yalıkavak Marina Villa Projesi, Şantiye Alanı No: 12 Muğla")
                 .trackingUrl("https://erp.ozerlermermer.com/shipments/IRS-2026-0418")

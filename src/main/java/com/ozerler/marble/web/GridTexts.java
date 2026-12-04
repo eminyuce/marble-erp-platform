@@ -1,12 +1,11 @@
 package com.ozerler.marble.web;
 
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+
+import com.ozerler.marble.util.TurkishNumbers;
 
 /**
  * Display text for grid cells. Blank results render as a dash in the fragment.
@@ -30,11 +29,7 @@ public final class GridTexts {
         if (value == null) {
             return "";
         }
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.forLanguageTag("tr-TR"));
-        symbols.setDecimalSeparator(',');
-        symbols.setGroupingSeparator('.');
-        DecimalFormat format = new DecimalFormat("#,##0.00", symbols);
-        return format.format(value) + " ₺";
+        return TurkishNumbers.money(value) + " ₺";
     }
 
     public static String date(LocalDate value) {
@@ -55,6 +50,6 @@ public final class GridTexts {
         if (value == null) {
             return "";
         }
-        return value.stripTrailingZeros().toPlainString();
+        return TurkishNumbers.quantity(value);
     }
 }

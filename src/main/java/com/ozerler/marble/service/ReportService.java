@@ -50,6 +50,7 @@ import com.ozerler.marble.repository.StockItemRepository;
 import com.ozerler.marble.util.Csvs;
 import com.ozerler.marble.util.DateTimes;
 import com.ozerler.marble.util.MessageUtils;
+import com.ozerler.marble.util.TurkishNumbers;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -172,29 +173,12 @@ public class ReportService {
                 for (Block b : blocks) {
                     String varianceStr = "-";
                     if (b.getWeightDeviationPct() != null) {
-                        varianceStr = String.format("%.2f%%", b.getWeightDeviationPct().doubleValue());
+                        varianceStr = TurkishNumbers.percent(b.getWeightDeviationPct());
                     }
-                    String theoTon = "0.00 t";
-                    if (b.getTheoreticalWeightKg() != null) {
-                        theoTon =
-                                b.getTheoreticalWeightKg()
-                                                .divide(
-                                                        new BigDecimal("1000"),
-                                                        2,
-                                                        RoundingMode.HALF_UP)
-                                                .toString()
-                                        + " t";
-                    }
+                    String theoTon = tonnes(b.getTheoreticalWeightKg()) + " t";
                     String actualTon = "-";
                     if (b.getActualWeightKg() != null) {
-                        actualTon =
-                                b.getActualWeightKg()
-                                                .divide(
-                                                        new BigDecimal("1000"),
-                                                        2,
-                                                        RoundingMode.HALF_UP)
-                                                .toString()
-                                        + " t";
+                        actualTon = tonnes(b.getActualWeightKg()) + " t";
                     }
                     String stoneType;
                     if (b.getStoneType() != null) {
@@ -257,22 +241,11 @@ public class ReportService {
                     if (b.getStatus() == BlockStatus.AT_FACTORY || b.getStatus() == BlockStatus.FACTORY_STOCK) {
                         String ton;
                         if (b.getActualWeightKg() != null) {
-                            ton =
-                                    b.getActualWeightKg()
-                                            .divide(new BigDecimal("1000"), 2, RoundingMode.HALF_UP)
-                                            .toString();
+                            ton = tonnes(b.getActualWeightKg());
+                        } else if (b.getTheoreticalWeightKg() != null) {
+                            ton = tonnes(b.getTheoreticalWeightKg());
                         } else {
-                            if (b.getTheoreticalWeightKg() != null) {
-                                ton =
-                                        b.getTheoreticalWeightKg()
-                                                .divide(
-                                                        new BigDecimal("1000"),
-                                                        2,
-                                                        RoundingMode.HALF_UP)
-                                                .toString();
-                            } else {
-                                ton = "0.00";
-                            }
+                            ton = tonnes(null);
                         }
                         String cust;
                         if (b.getCustomer() != null) {
@@ -339,12 +312,7 @@ public class ReportService {
                     } else {
                         src = "-";
                     }
-                    String valueValue2;
-                    if (sl.getAreaM2() != null) {
-                        valueValue2 = sl.getAreaM2().toString();
-                    } else {
-                        valueValue2 = "0.00";
-                    }
+                    String valueValue2 = measure(sl.getAreaM2());
                     String label;
                     if (sl.getStatus() != null) {
                         label = sl.getStatus().getLabel();
@@ -385,12 +353,7 @@ public class ReportService {
                     } else {
                         src = "-";
                     }
-                    String valueValue3;
-                    if (si.getQuantity() != null) {
-                        valueValue3 = si.getQuantity().toString();
-                    } else {
-                        valueValue3 = "0.00";
-                    }
+                    String valueValue3 = measure(si.getQuantity());
                     int pieceCount;
                     if (si.getPieceCount() != null) {
                         pieceCount = si.getPieceCount();
@@ -405,7 +368,7 @@ public class ReportService {
                             dims,
                             valueValue3,
                             Objects.requireNonNullElse(si.getUnit(), "m2"),
-                            String.valueOf(pieceCount),
+                            TurkishNumbers.integer(pieceCount),
                             cust,
                             Objects.requireNonNullElse(si.getStatus(), "-")
                     });
@@ -430,12 +393,11 @@ public class ReportService {
                     } else {
                         cust = "-";
                     }
-                    String amt;
-                    if (inv.getTotalAmount() != null) {
-                        amt = String.format("%,.2f TL", inv.getTotalAmount().doubleValue());
-                    } else {
-                        amt = "0,00 TL";
+                    BigDecimal invoiceTotal = inv.getTotalAmount();
+                    if (invoiceTotal == null) {
+                        invoiceTotal = BigDecimal.ZERO;
                     }
+                    String amt = TurkishNumbers.commercial(invoiceTotal);
                     String valueValue4;
                     if (inv.getInvoiceDate() != null) {
                         valueValue4 = inv.getInvoiceDate().toString();
@@ -491,12 +453,11 @@ public class ReportService {
                     } else {
                         cust = "-";
                     }
-                    String amt;
-                    if (col.getAmount() != null) {
-                        amt = String.format("%,.2f TL", col.getAmount().doubleValue());
-                    } else {
-                        amt = "0,00 TL";
+                    BigDecimal collectionAmount = col.getAmount();
+                    if (collectionAmount == null) {
+                        collectionAmount = BigDecimal.ZERO;
                     }
+                    String amt = TurkishNumbers.commercial(collectionAmount);
                     String checkNo;
                     if (col.getCheckRecord() != null && col.getCheckRecord().getCheckNumber() != null) {
                         checkNo = col.getCheckRecord().getCheckNumber();
@@ -587,12 +548,7 @@ public class ReportService {
                                     + "x"
                                     + Objects.requireNonNullElse(wo.getLengthCm(), 0)
                                     + " cm";
-                    String valueValue8;
-                    if (wo.getPlannedQuantity() != null) {
-                        valueValue8 = wo.getPlannedQuantity().toString();
-                    } else {
-                        valueValue8 = "0";
-                    }
+                    String valueValue8 = measure(wo.getPlannedQuantity());
                     String qty = valueValue8 + " " + Objects.requireNonNullElse(wo.getUnit(), "m2");
                     String displayNameValue4;
                     if (wo.getDepartment() != null) {
@@ -655,12 +611,7 @@ public class ReportService {
                     } else {
                         title = "";
                     }
-                    String valueValue10;
-                    if (s.getScrapAreaM2() != null) {
-                        valueValue10 = s.getScrapAreaM2().toString();
-                    } else {
-                        valueValue10 = "0.00";
-                    }
+                    String valueValue10 = measure(s.getScrapAreaM2());
                     String loggedBy;
                     if (s.getLoggedBy() != null) {
                         loggedBy = s.getLoggedBy();
@@ -726,18 +677,8 @@ public class ReportService {
                 };
                 List<Project> projects = BoundedReads.all(projectRepository);
                 for (Project p : projects) {
-                    String valueValue12;
-                    if (p.getContractValue() != null) {
-                        valueValue12 = p.getContractValue().toString() + " ₺";
-                    } else {
-                        valueValue12 = "0.00 ₺";
-                    }
-                    String valueValue13;
-                    if (p.getActualCost() != null) {
-                        valueValue13 = p.getActualCost().toString() + " ₺";
-                    } else {
-                        valueValue13 = "0.00 ₺";
-                    }
+                    String valueValue12 = moneyLira(p.getContractValue());
+                    String valueValue13 = moneyLira(p.getActualCost());
                     String valueValue14;
                     if (p.getStartDate() != null) {
                         valueValue14 = p.getStartDate().toString();
@@ -783,19 +724,14 @@ public class ReportService {
                     BigDecimal recPrice =
                             unitCost.divide(
                                     BigDecimal.valueOf(TARGET_COST_RATIO), 2, RoundingMode.HALF_UP);
-                    String valueValue17;
-                    if (cc.getMonthlyBudget() != null) {
-                        valueValue17 = cc.getMonthlyBudget().toString() + " ₺";
-                    } else {
-                        valueValue17 = "0.00 ₺";
-                    }
+                    String valueValue17 = moneyLira(cc.getMonthlyBudget());
                     data.rows.add(new String[]{
                             Objects.requireNonNullElse(cc.getName(), ""),
                             Objects.requireNonNullElse(cc.getCode(), ""),
                             Objects.requireNonNullElse(cc.getDescription(), "-"),
                             valueValue17,
-                            unitCost.toString() + " ₺/m²",
-                            recPrice.toString() + " ₺/m²"
+                            TurkishNumbers.money(unitCost) + " ₺/m²",
+                            TurkishNumbers.money(recPrice) + " ₺/m²"
                     });
                 }
             }
@@ -843,9 +779,9 @@ public class ReportService {
                     }
                     String valueValue19;
                     if (sl.getCostPerM2() != null) {
-                        valueValue19 = sl.getCostPerM2().toString() + " ₺";
+                        valueValue19 = moneyLira(sl.getCostPerM2());
                     } else {
-                        valueValue19 = "1365.00 ₺";
+                        valueValue19 = moneyLira(new BigDecimal("1365.00"));
                     }
                     String labelValue3;
                     if (sl.getStatus() != null) {
@@ -976,5 +912,28 @@ public class ReportService {
         }
 
         return sw.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String tonnes(BigDecimal kilograms) {
+        if (kilograms == null) {
+            return TurkishNumbers.fixed(BigDecimal.ZERO, 2);
+        }
+        return TurkishNumbers.fixed(
+                kilograms.divide(new BigDecimal("1000"), 2, RoundingMode.HALF_UP), 2);
+    }
+
+    private static String measure(BigDecimal value) {
+        if (value == null) {
+            return TurkishNumbers.fixed(BigDecimal.ZERO, 2);
+        }
+        return TurkishNumbers.quantity(value);
+    }
+
+    private static String moneyLira(BigDecimal value) {
+        BigDecimal amount = value;
+        if (amount == null) {
+            amount = BigDecimal.ZERO;
+        }
+        return TurkishNumbers.money(amount) + " ₺";
     }
 }

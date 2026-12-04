@@ -213,16 +213,16 @@
                 </div>
                 <div>
                     <dt class="text-xs font-semibold text-slate-500">Hacim</dt>
-                    <dd th:text="${block.volumeM3 + ' m³'}">—</dd>
+                    <dd th:text="${block.volumeM3 != null ? #numbers.formatDecimal(block.volumeM3, 1, 'POINT', 3, 'COMMA') + ' m³' : '—'}">—</dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold text-slate-500">Yaklaşık / fiili tonaj</dt>
-                    <dd th:text="${(block.actualWeightKg != null and block.actualWeightKg > 0) ? (block.approximateTonnage + ' / ' + block.actualTonnage + ' ton') : (block.approximateTonnage + ' ton (Kantar tartımı yok)')}">—</dd>
+                    <dd th:text="${(block.actualWeightKg != null and block.actualWeightKg > 0) ? (#numbers.formatDecimal(block.approximateTonnage, 1, 'POINT', 2, 'COMMA') + ' / ' + #numbers.formatDecimal(block.actualTonnage, 1, 'POINT', 2, 'COMMA') + ' ton') : (block.approximateTonnage != null ? #numbers.formatDecimal(block.approximateTonnage, 1, 'POINT', 2, 'COMMA') + ' ton (Kantar tartımı yok)' : '—')}">—</dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold text-slate-500">Sapma</dt>
                     <dd>
-                        <span th:text="${(block.actualWeightKg != null and block.actualWeightKg > 0) ? (block.weightDeviationPct + '%') : '—'}">0%</span>
+                        <span th:text="${(block.actualWeightKg != null and block.actualWeightKg > 0) ? ('%' + #numbers.formatDecimal(block.weightDeviationPct, 1, 'POINT', 2, 'COMMA')) : '—'}">%0,00</span>
                         <span th:if="${weightWarning}" class="ml-2 text-xs font-semibold text-rose-700">%5 kantar uyarısı</span>
                     </dd>
                 </div>

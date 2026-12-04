@@ -44,9 +44,9 @@ public class InvoiceIssuedEmailModel implements BaseEmailModel {
         vars.put("invoiceNumber", Objects.requireNonNullElse(invoiceNumber, ""));
         vars.put("invoiceDate", Objects.requireNonNullElse(invoiceDate, ""));
         vars.put("dueDate", Objects.requireNonNullElse(dueDate, ""));
-        vars.put("subtotalAmount", Objects.requireNonNullElse(subtotalAmount, "0.00"));
-        vars.put("taxAmount", Objects.requireNonNullElse(taxAmount, "0.00"));
-        vars.put("grandTotal", Objects.requireNonNullElse(grandTotal, "0.00"));
+        vars.put("subtotalAmount", Objects.requireNonNullElse(subtotalAmount, "0,00"));
+        vars.put("taxAmount", Objects.requireNonNullElse(taxAmount, "0,00"));
+        vars.put("grandTotal", Objects.requireNonNullElse(grandTotal, "0,00"));
         vars.put("currency", Objects.requireNonNullElse(currency, "TL"));
         vars.put("bankName", Objects.requireNonNullElse(bankName, ""));
         vars.put("bankIban", Objects.requireNonNullElse(bankIban, ""));

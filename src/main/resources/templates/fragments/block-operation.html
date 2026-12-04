@@ -34,16 +34,16 @@
         </div>
         <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-100">
             <dt class="text-xs font-semibold text-slate-500">Hacim</dt>
-            <dd class="font-bold text-slate-800 mt-1" th:text="${block.volumeM3 + ' m³'}">—</dd>
+            <dd class="font-bold text-slate-800 mt-1" th:text="${block.volumeM3 != null ? #numbers.formatDecimal(block.volumeM3, 1, 'POINT', 3, 'COMMA') + ' m³' : '—'}">—</dd>
         </div>
         <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-100">
             <dt class="text-xs font-semibold text-slate-500">Yaklaşık / Fiili Tonaj</dt>
             <dd class="font-bold text-slate-800 mt-1"
-                th:text="${(block.actualWeightKg != null and block.actualWeightKg > 0) ? (block.approximateTonnage + ' / ' + block.actualTonnage + ' t') : (block.approximateTonnage + ' t')}">—</dd>
+                th:text="${(block.actualWeightKg != null and block.actualWeightKg > 0) ? (#numbers.formatDecimal(block.approximateTonnage, 1, 'POINT', 2, 'COMMA') + ' / ' + #numbers.formatDecimal(block.actualTonnage, 1, 'POINT', 2, 'COMMA') + ' t') : (block.approximateTonnage != null ? #numbers.formatDecimal(block.approximateTonnage, 1, 'POINT', 2, 'COMMA') + ' t' : '—')}">—</dd>
         </div>
         <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-100">
             <dt class="text-xs font-semibold text-slate-500">Yaklaşık Tonaj</dt>
-            <dd class="font-bold text-slate-800 mt-1" th:text="${block.approximateTonnage + ' ton'}">—</dd>
+            <dd class="font-bold text-slate-800 mt-1" th:text="${block.approximateTonnage != null ? #numbers.formatDecimal(block.approximateTonnage, 1, 'POINT', 2, 'COMMA') + ' ton' : '—'}">—</dd>
         </div>
         <div class="col-span-2 sm:col-span-4 lg:col-span-1 bg-slate-50/70 p-3 rounded-xl border border-slate-100">
             <dt class="text-xs font-semibold text-slate-500">Renk / Seleksiyon</dt>

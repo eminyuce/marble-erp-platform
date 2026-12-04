@@ -59,6 +59,7 @@ import com.ozerler.marble.repository.StockItemRepository;
 import com.ozerler.marble.repository.StockLocationRepository;
 import com.ozerler.marble.repository.StockMovementRepository;
 import com.ozerler.marble.repository.SupplierRepository;
+import com.ozerler.marble.util.TurkishNumbers;
 import com.ozerler.marble.util.UniqueCodes;
 import com.ozerler.marble.web.GridColumnFilterContext;
 import com.ozerler.marble.web.GridFilterCatalog;
@@ -581,10 +582,10 @@ public class InvoiceService {
                             && totalNeeded.subtract(currentQty).compareTo(new BigDecimal("0.01")) > 0) {
                         throw new IllegalArgumentException(String.format(
                                     "Yetersiz stok. Mevcut stok: %s %s (İstenen Satış: %s, Fire: %s).",
-                                    currentQty.stripTrailingZeros().toPlainString(),
+                                    TurkishNumbers.quantity(currentQty),
                                     Objects.requireNonNullElse(st.getUnit(), "adet"),
-                                    deduction.stripTrailingZeros().toPlainString(),
-                                    wasteQty.stripTrailingZeros().toPlainString()
+                                    TurkishNumbers.quantity(deduction),
+                                    TurkishNumbers.quantity(wasteQty)
                             ));
                     }
                 }

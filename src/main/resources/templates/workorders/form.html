@@ -277,7 +277,7 @@
                                     </td>
                                     <td class="p-2 text-center font-mono text-[11px] space-y-0.5">
                                         <div class="px-1.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded font-bold"
-                                             x-text="calcRowM2(row) + ' m²'">0,00 m²</div>
+                                             x-text="formatTurkishNumber(calcRowM2(row), 2) + ' m²'">0,00 m²</div>
                                         <div class="px-1.5 py-0.5 bg-blue-50 border border-blue-200 text-blue-800 rounded font-bold"
                                              x-text="calcRowMt(row) + ' m.t.'">0,00 m.t.</div>
                                     </td>
@@ -307,7 +307,7 @@
                         <div class="flex items-center gap-1.5">
                             <span class="text-slate-600 font-bold">Toplam Alan:</span>
                             <span class="px-2.5 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-xl font-black font-mono text-xs"
-                                  x-text="totalM2 + ' m²'">0.00 m²</span>
+                                  x-text="formatTurkishNumber(totalM2, 2) + ' m²'">0,00 m²</span>
                         </div>
                         <div class="flex items-center gap-1.5">
                             <span class="text-slate-600 font-bold">Toplam Metretül:</span>

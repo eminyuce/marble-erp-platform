@@ -1,5 +1,6 @@
 package com.ozerler.marble.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
@@ -9,6 +10,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
+
+import com.ozerler.marble.util.TurkishNumbers;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -173,11 +176,11 @@ public class FileStorage extends AuditableEntity {
         if (fileSize < KIB) {
             return fileSize + " B";
         } else if (fileSize < MIB) {
-            return String.format("%.1f KB", fileSize / (double) KIB);
+            return TurkishNumbers.fixed(BigDecimal.valueOf(fileSize / (double) KIB), 1) + " KB";
         } else if (fileSize < GIB) {
-            return String.format("%.2f MB", fileSize / (double) MIB);
+            return TurkishNumbers.fixed(BigDecimal.valueOf(fileSize / (double) MIB), 2) + " MB";
         } else {
-            return String.format("%.2f GB", fileSize / (double) GIB);
+            return TurkishNumbers.fixed(BigDecimal.valueOf(fileSize / (double) GIB), 2) + " GB";
         }
     }
 

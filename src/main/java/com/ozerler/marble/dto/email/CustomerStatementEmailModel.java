@@ -42,11 +42,11 @@ public class CustomerStatementEmailModel implements BaseEmailModel {
         vars.put("customerCode", Objects.requireNonNullElse(customerCode, ""));
         vars.put("customerName", Objects.requireNonNullElse(customerName, ""));
         vars.put("statementPeriod", Objects.requireNonNullElse(statementPeriod, ""));
-        vars.put("totalDebit", Objects.requireNonNullElse(totalDebit, "0.00"));
-        vars.put("totalCredit", Objects.requireNonNullElse(totalCredit, "0.00"));
-        vars.put("currentBalance", Objects.requireNonNullElse(currentBalance, "0.00"));
+        vars.put("totalDebit", Objects.requireNonNullElse(totalDebit, "0,00"));
+        vars.put("totalCredit", Objects.requireNonNullElse(totalCredit, "0,00"));
+        vars.put("currentBalance", Objects.requireNonNullElse(currentBalance, "0,00"));
         vars.put("currency", Objects.requireNonNullElse(currency, "TL"));
-        vars.put("overdueAmount", Objects.requireNonNullElse(overdueAmount, "0.00"));
+        vars.put("overdueAmount", Objects.requireNonNullElse(overdueAmount, "0,00"));
         vars.put("financeContactEmail", Objects.requireNonNullElse(financeContactEmail, "finans@ozerlermermer.com"));
         vars.put("confirmationDueDate", Objects.requireNonNullElse(confirmationDueDate, ""));
         vars.put("companyName", Objects.requireNonNullElse(companyName, "Özerler Mermer A.Ş."));

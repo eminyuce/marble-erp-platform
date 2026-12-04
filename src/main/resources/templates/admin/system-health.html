@@ -156,7 +156,7 @@
                     <span class="text-xl font-extrabold text-slate-900">
                         <span th:text="${usedMemMb}">128</span> / <span th:text="${totalMemMb}">512</span> MB
                     </span>
-                    <span class="text-xs font-bold text-indigo-700" th:text="${memPercent} + '%'">25%</span>
+                    <span class="text-xs font-bold text-indigo-700" th:text="'%' + ${memPercent}">%25</span>
                 </div>
                 <!-- Progress Bar -->
                 <div class="w-full bg-slate-100 rounded-full h-2 mt-2 overflow-hidden">
@@ -183,7 +183,7 @@
                     <span class="text-xl font-extrabold text-slate-900">
                         <span th:text="${usableDiskGb}">340</span> GB Boş
                     </span>
-                    <span class="text-xs font-bold text-teal-700" th:text="${diskPercent} + '%'">65%</span>
+                    <span class="text-xs font-bold text-teal-700" th:text="'%' + ${diskPercent}">%65</span>
                 </div>
                 <!-- Progress Bar -->
                 <div class="w-full bg-slate-100 rounded-full h-2 mt-2 overflow-hidden">

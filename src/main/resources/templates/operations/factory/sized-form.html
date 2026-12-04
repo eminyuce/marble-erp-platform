@@ -210,7 +210,7 @@
                                     <td class="p-2 text-center font-mono font-bold text-xs">
                                         <input type="hidden" name="rowQuantity" :value="calcRowM2(row)">
                                         <span class="px-2 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg inline-block whitespace-nowrap"
-                                              x-text="calcRowM2(row) + ' m²'">0,00 m²</span>
+                                              x-text="formatTurkishNumber(calcRowM2(row), 2) + ' m²'">0,00 m²</span>
                                     </td>
                                     <td class="p-2">
                                         <input type="text" name="rowSurfaceFinish" x-model="row.surfaceFinish" placeholder="Cilalı, Honlu..."
@@ -245,7 +245,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-slate-600 font-bold">Toplam Üretim Alanı:</span>
                         <span class="px-3 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-xl font-black font-mono text-sm"
-                              x-text="totalM2 + ' m²'">0.00 m²</span>
+                              x-text="formatTurkishNumber(totalM2, 2) + ' m²'">0,00 m²</span>
                     </div>
                 </div>
             </div>

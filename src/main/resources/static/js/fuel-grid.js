@@ -58,7 +58,7 @@ function initFuelGrid() {
             return erpGridAjaxResponse("fuel-table", response);
         },
         placeholder: "Bu kritere uygun mazot dolum kaydı bulunamadı.",
-        columns: [
+        columns: turkishExportColumns([
             erpResponsiveCollapseColumn(),
             erpIndexColumn(),
             {
@@ -202,7 +202,7 @@ function initFuelGrid() {
                         </button>`;
                 }
             }
-        ]
+        ])
     });
 
     attachTabulatorPagingAnimation(fuelTable);

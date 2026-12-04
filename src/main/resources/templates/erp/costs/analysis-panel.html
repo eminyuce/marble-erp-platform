@@ -111,7 +111,7 @@
                                      th:style="'width: ' + ${analysis.calculateCategorySharePct(entry.value)} + '%'"></div>
                             </div>
                             <span class="w-12 text-right font-mono text-[11px] text-slate-600 font-semibold"
-                                  th:text="${analysis.calculateCategorySharePct(entry.value)} + '%'">0%</span>
+                                  th:text="'%' + ${#numbers.formatDecimal(analysis.calculateCategorySharePct(entry.value), 1, 'POINT', 0, 'COMMA')}">%0</span>
                         </div>
                     </td>
                 </tr>
@@ -184,7 +184,7 @@
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold font-mono"
                               th:classappend="${y.yieldValue != null && y.yieldValue >= 70 ? 'bg-emerald-100 text-emerald-800' : (y.yieldValue != null && y.yieldValue >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}">
                             <span th:text="${y.yieldLabel != null ? y.yieldLabel : 'Verim:'}">Verim:</span>
-                            <span th:text="${y.yieldValue != null ? #numbers.formatDecimal(y.yieldValue, 1, 'POINT', 1, 'COMMA') + '%' : '—'}">—</span>
+                            <span th:text="${y.yieldValue != null ? '%' + #numbers.formatDecimal(y.yieldValue, 1, 'POINT', 1, 'COMMA') : '—'}">—</span>
                         </span>
                     </td>
                 </tr>

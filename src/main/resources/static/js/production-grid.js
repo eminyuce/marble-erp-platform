@@ -47,7 +47,7 @@ function initProductionGrid() {
             return erpGridAjaxResponse("production-table", response);
         },
         placeholder: "Fabrika iş emri kaydı bulunamadı.",
-        columns: [
+        columns: turkishExportColumns([
             erpResponsiveCollapseColumn(),
             erpIndexColumn(),
             {
@@ -114,7 +114,7 @@ function initProductionGrid() {
                     ]);
                 }
             }
-        ]
+        ])
     });
 
     attachTabulatorPagingAnimation(productionTable);

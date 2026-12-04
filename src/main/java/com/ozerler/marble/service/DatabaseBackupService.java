@@ -9,6 +9,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.io.Writer;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -50,6 +51,7 @@ import com.ozerler.marble.exception.StorageException;
 import com.ozerler.marble.exception.StoredFileNotFoundException;
 import com.ozerler.marble.storage.ObjectStorageService;
 import com.ozerler.marble.storage.RustFsBrowserAccess;
+import com.ozerler.marble.util.TurkishNumbers;
 
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
@@ -801,7 +803,8 @@ public class DatabaseBackupService {
         }
         int exp = (int) (Math.log(bytes) / Math.log(BYTES_PER_UNIT));
         char pre = "KMGTPE".charAt(exp - 1);
-        return String.format(Locale.US, "%.1f %cB", bytes / Math.pow(BYTES_PER_UNIT, exp), pre);
+        return TurkishNumbers.fixed(
+                BigDecimal.valueOf(bytes / Math.pow(BYTES_PER_UNIT, exp)), 1) + " " + pre + "B";
     }
 
     private record DbConnectionInfo(

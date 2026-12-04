@@ -45,7 +45,7 @@ public class QuotationProposalEmailModel implements BaseEmailModel {
         vars.put("validUntilDate", Objects.requireNonNullElse(validUntilDate, ""));
         vars.put("projectReference", Objects.requireNonNullElse(projectReference, ""));
         vars.put("itemsSummary", Objects.requireNonNullElse(itemsSummary, ""));
-        vars.put("totalPrice", Objects.requireNonNullElse(totalPrice, "0.00"));
+        vars.put("totalPrice", Objects.requireNonNullElse(totalPrice, "0,00"));
         vars.put("currency", Objects.requireNonNullElse(currency, "USD"));
         vars.put("paymentTerms", Objects.requireNonNullElse(paymentTerms, "%50 Peşin, %50 Yükleme Öncesi"));
         vars.put("salesEngineerName", Objects.requireNonNullElse(salesEngineerName, ""));

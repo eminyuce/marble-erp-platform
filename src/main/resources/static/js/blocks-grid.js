@@ -75,7 +75,7 @@ function initBlocksGrid() {
             return erpGridAjaxResponse("blocks-table", response);
         },
         placeholder: "Blok kaydı bulunamadı.",
-        columns: [
+        columns: turkishExportColumns([
             erpResponsiveCollapseColumn(),
             erpIndexColumn(),
             {
@@ -288,7 +288,7 @@ function initBlocksGrid() {
                     return gridActionsHtml(items);
                 }
             }
-        ]
+        ])
     });
 
     attachTabulatorPagingAnimation(blocksTable);

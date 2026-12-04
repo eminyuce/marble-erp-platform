@@ -43,8 +43,8 @@ public class ProductionCompletedEmailModel implements BaseEmailModel {
         vars.put("marbleType", Objects.requireNonNullElse(marbleType, ""));
         vars.put("sourceBlockNo", Objects.requireNonNullElse(sourceBlockNo, ""));
         vars.put("producedItemType", Objects.requireNonNullElse(producedItemType, ""));
-        vars.put("totalProcessedM2", Objects.requireNonNullElse(totalProcessedM2, "0.00"));
-        vars.put("scrapM2", Objects.requireNonNullElse(scrapM2, "0.00"));
+        vars.put("totalProcessedM2", Objects.requireNonNullElse(totalProcessedM2, "0,00"));
+        vars.put("scrapM2", Objects.requireNonNullElse(scrapM2, "0,00"));
         vars.put("efficiencyRate", Objects.requireNonNullElse(efficiencyRate, "0"));
         vars.put("operatorName", Objects.requireNonNullElse(operatorName, ""));
         vars.put("targetStockLocation", Objects.requireNonNullElse(targetStockLocation, ""));
@@ -59,9 +59,9 @@ public class ProductionCompletedEmailModel implements BaseEmailModel {
                 .marbleType("Afyon Şeker Klasik")
                 .sourceBlockNo("BLK-2026-042")
                 .producedItemType("2 cm Honlu Katrak Plakası")
-                .totalProcessedM2("214.80")
-                .scrapM2("18.40")
-                .efficiencyRate("92.1")
+                .totalProcessedM2("214,80")
+                .scrapM2("18,40")
+                .efficiencyRate("%92,1")
                 .operatorName("Kemal Usta (1. Vardiya Katrak)")
                 .targetStockLocation("Fabrika A Kapalı Sundurma - Palet Alanı 4")
                 .completionDate("07.10.2026 16:45")

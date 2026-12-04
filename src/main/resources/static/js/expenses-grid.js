@@ -59,7 +59,7 @@ function initExpensesGrid() {
             return erpGridAjaxResponse("expenses-table", response);
         },
         placeholder: "Gider kaydı bulunamadı.",
-        columns: [
+        columns: turkishExportColumns([
             erpResponsiveCollapseColumn(),
             erpIndexColumn(),
             {
@@ -204,7 +204,7 @@ function initExpensesGrid() {
                     return gridActionsHtml(items);
                 }
             }
-        ]
+        ])
     });
 
     attachTabulatorPagingAnimation(expensesTable);

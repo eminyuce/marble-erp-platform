@@ -165,7 +165,7 @@
         const sumEl = document.getElementById('polish-summary-text');
         if (inp > 0) {
             const firePct = (waste / inp) * 100;
-            sumEl.textContent = 'Fire Oranı: %' + firePct.toFixed(1) + ' (Net Çıkan: ' + out.toFixed(2) + ' m²)';
+            sumEl.textContent = 'Fire Oranı: %' + formatTurkishNumber(firePct, 1) + ' (Net Çıkan: ' + formatTurkishNumber(out, 2) + ' m²)';
             sumEl.className = firePct > 15 ? 'text-xs text-rose-700 font-bold' : 'text-xs text-emerald-700 font-bold';
         }
     }

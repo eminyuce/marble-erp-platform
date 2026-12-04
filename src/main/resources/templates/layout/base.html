@@ -568,7 +568,7 @@
         </div>
     </main>
     <footer class="admin-app-footer">
-        <span>Sürüm <strong th:text="${appVersion}">1.0.14</strong></span>
+        <span>Sürüm <strong th:text="${appVersion}">1.0.15</strong></span>
     </footer>
 </div>
 
@@ -689,7 +689,9 @@
     }
     if (typeof window.gridArea !== "function") {
         window.gridArea = function (value) {
-            var amount = window.gridNumber(value, function (n) { return n.toFixed(2); });
+            var amount = window.gridNumber(value, function (n) {
+                return n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            });
             return amount === "—" ? "—" : amount + " m²";
         };
     }

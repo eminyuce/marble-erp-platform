@@ -114,7 +114,7 @@
             <div>
                 <strong th:text="${op.processType != null ? op.processType.label : 'Operasyon'}">Köprü</strong>
                 <div class="text-xs text-slate-500"
-                     th:text="${op.inputAreaM2 + ' → ' + op.outputAreaM2 + ' m² · fire ' + op.wasteAreaM2 + ' m²'}">giriş/çıkış</div>
+                     th:text="${#numbers.formatDecimal(op.inputAreaM2, 1, 'POINT', 2, 'COMMA') + ' → ' + #numbers.formatDecimal(op.outputAreaM2, 1, 'POINT', 2, 'COMMA') + ' m² · fire ' + #numbers.formatDecimal(op.wasteAreaM2, 1, 'POINT', 2, 'COMMA') + ' m²'}">giriş/çıkış</div>
             </div>
             <span th:text="${op.status != null ? op.status.label : ''}">Tamamlandı</span>
         </div>

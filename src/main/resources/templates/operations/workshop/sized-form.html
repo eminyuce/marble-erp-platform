@@ -141,7 +141,7 @@
                         Hammadde Tüketim Miktarı (m²) <span class="text-slate-400 font-normal">(Opsiyonel - Boşsa Üretilen + Fire)</span>
                     </label>
                     <input type="number" step="0.01" min="0" name="consumedQuantity" x-model="consumedQuantity"
-                           :placeholder="'Otomatik: ' + effectiveConsumed + ' m²'"
+                           :placeholder="'Otomatik: ' + formatTurkishNumber(effectiveConsumed, 2) + ' m²'"
                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
                 </div>
                 <div>
@@ -267,7 +267,7 @@
                                         <input type="number" min="1" name="rowPieceCount" x-model.number="row.count" required
                                                class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none text-right" />
                                     </td>
-                                    <td class="p-2 text-center font-mono font-bold text-emerald-800 bg-emerald-50/40" x-text="calcRowM2(row)">
+                                    <td class="p-2 text-center font-mono font-bold text-emerald-800 bg-emerald-50/40" x-text="formatTurkishNumber(calcRowM2(row), 2)">
                                         3.60
                                     </td>
                                     <td class="p-2">
@@ -309,11 +309,11 @@
                     </div>
                     <div>
                         <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Toplam Üretilen Alan</div>
-                        <div class="text-base font-black text-emerald-700 font-mono" x-text="totalM2 + ' m²'"></div>
+                        <div class="text-base font-black text-emerald-700 font-mono" x-text="formatTurkishNumber(totalM2, 2) + ' m²'"></div>
                     </div>
                     <div x-show="sourceType !== 'NONE'">
                         <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Düşülecek Hammadde</div>
-                        <div class="text-sm font-black text-amber-900 font-mono" x-text="effectiveConsumed + ' m²'"></div>
+                        <div class="text-sm font-black text-amber-900 font-mono" x-text="formatTurkishNumber(effectiveConsumed, 2) + ' m²'"></div>
                     </div>
                 </div>
             </div>
