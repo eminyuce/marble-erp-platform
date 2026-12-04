@@ -13,19 +13,8 @@ COPY src/main/resources/templates /src/src/main/resources/templates
 COPY src/main/resources/static/js /src/src/main/resources/static/js
 RUN npm run build
 
-FROM eclipse-temurin:24-jdk-noble AS build
+FROM maven:3.9.16-eclipse-temurin-25-noble AS build
 WORKDIR /build
-
-# The repo mvnw script only execs a Maven already on PATH. The JDK image has none.
-# Pin the same distribution declared in .mvn/wrapper/maven-wrapper.properties.
-ARG MAVEN_VERSION=3.9.9
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && curl -fsSL -o /tmp/maven.tgz "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/${MAVEN_VERSION}/apache-maven-${MAVEN_VERSION}-bin.tar.gz" \
-    && tar -xzf /tmp/maven.tgz -C /opt \
-    && ln -s "/opt/apache-maven-${MAVEN_VERSION}/bin/mvn" /usr/local/bin/mvn \
-    && rm -f /tmp/maven.tgz
 
 COPY pom.xml .
 RUN mvn -B -DskipTests dependency:resolve
@@ -38,7 +27,7 @@ RUN printf 'git.commit.id=%s\n' "$GIT_COMMIT_SHA" > src/main/resources/git.prope
 COPY config ./config
 RUN mvn -B -DskipTests package
 
-FROM eclipse-temurin:24-jre-noble AS runtime
+FROM eclipse-temurin:25-jre-noble AS runtime
 WORKDIR /app
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \

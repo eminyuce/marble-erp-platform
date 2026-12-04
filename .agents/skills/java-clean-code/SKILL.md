@@ -99,7 +99,7 @@ catch (Exception e) {
 
 ### Lambda Expressions vs. Method References for Null Safety
 
-Under Spring Boot 4.x / Spring Framework 7 / Java 24, annotation-based null analysis (JSpecify / Eclipse JDT) inspects receiver parameters (`this`) in unbound instance method references. When an instance method is passed as a method reference (e.g. `String::trim`, `BigDecimal::add`), the receiver parameter `this` produces unchecked conversion warnings:
+Under Spring Boot 4.x / Spring Framework 7 / Java 25, annotation-based null analysis (JSpecify / Eclipse JDT) inspects receiver parameters (`this`) in unbound instance method references. When an instance method is passed as a method reference (e.g. `String::trim`, `BigDecimal::add`), the receiver parameter `this` produces unchecked conversion warnings:
 `Null type safety: parameter 'this' provided via method descriptor ... needs unchecked conversion to conform to '@NonNull ...'`
 
 **Strict Policy:**

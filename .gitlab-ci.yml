@@ -27,7 +27,7 @@ cache:
 
 unit-and-integration-tests:
   stage: test
-  image: eclipse-temurin:24-jdk-noble
+  image: eclipse-temurin:25-jdk-noble
   script:
     - ./mvnw -B test
   rules:
@@ -37,7 +37,7 @@ unit-and-integration-tests:
 
 code-quality-pmd:
   stage: quality
-  image: eclipse-temurin:24-jdk-noble
+  image: eclipse-temurin:25-jdk-noble
   script:
     - ./mvnw -B pmd:check
   rules:

@@ -13,14 +13,13 @@
 
     <groupId>com.ozerler</groupId>
     <artifactId>marble-erp-platform</artifactId>
-    <version>1.0.15</version>
+    <version>1.0.16</version>
     <name>Özerler Mermer ERP</name>
     <description>Enterprise Marble ERP Platform - Physical Traceability, Waste Management &amp; Dynamic Cost Accounting</description>
 
     <properties>
-        <java.version>24</java.version>
-        <maven.compiler.source>24</maven.compiler.source>
-        <maven.compiler.target>24</maven.compiler.target>
+        <java.version>25</java.version>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <awssdk.version>2.59.7</awssdk.version>
         <mapstruct.version>1.6.3</mapstruct.version>
@@ -387,7 +386,7 @@
                         <configuration>
                             <rules>
                                 <requireJavaVersion>
-                                    <version>[24,)</version>
+                                    <version>[25,)</version>
                                 </requireJavaVersion>
                                 <requireMavenVersion>
                                     <version>[3.6.3,)</version>

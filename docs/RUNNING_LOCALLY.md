@@ -10,14 +10,14 @@ Ensure the following tools are installed on your workstation:
 
 | Dependency | Minimum Version | Notes |
 | :--- | :--- | :--- |
-| **Java Development Kit (JDK)** | **24+** | Recommended: [Eclipse Temurin 24](https://adoptium.net/) |
+| **Java Development Kit (JDK)** | **25** | Recommended: [Eclipse Temurin 25](https://adoptium.net/) |
 | **Docker Desktop / Docker Engine** | **24.0+** | Required for PostgreSQL 16 and RustFS containers |
 | **Node.js & npm** *(Optional)* | **22.x+** | Only needed if modifying Tailwind CSS in `frontend/` |
 | **Git** | Any modern version | Source code version control |
 
 Verify your environment by running:
 ```bash
-# Verify Java version (must report 24 or newer)
+# Verify Java version (must report 25)
 java -version
 
 # Verify Docker daemon is running
