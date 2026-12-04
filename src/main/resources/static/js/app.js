@@ -255,14 +255,63 @@ function gridDate(value) {
     return String(value);
 }
 
+function parseDisplayNumber(val) {
+    if (typeof val === "number") {
+        return val;
+    }
+    const raw = String(val).trim();
+    if (raw.includes(",")) {
+        return parseFloat(raw.replace(/\./g, "").replace(",", "."));
+    }
+    if (/^-?\d+\.\d{1,2}$/.test(raw)) {
+        return parseFloat(raw);
+    }
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(raw)) {
+        return parseFloat(raw.replace(/\./g, ""));
+    }
+    return parseFloat(raw);
+}
+
 function formatTurkishNumber(val, decimals = null) {
     if (val === undefined || val === null || val === "") return "";
-    const n = typeof val === "number" ? val : parseFloat(String(val).replace(/\./g, "").replace(",", "."));
+    const n = parseDisplayNumber(val);
     if (isNaN(n)) return String(val);
     if (decimals !== null) {
         return n.toLocaleString("tr-TR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
     return n.toLocaleString("tr-TR");
+}
+
+function plainExportText(rendered) {
+    const text = String(rendered == null ? "" : rendered).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    if (text === "—" || text === "–" || text === "-") {
+        return "";
+    }
+    return text;
+}
+
+function turkishExportColumns(columns) {
+    return (columns || []).map(function (column) {
+        if (!column || column.accessorDownload || typeof column.formatter !== "function") {
+            return column;
+        }
+        const formatter = column.formatter;
+        return Object.assign({}, column, {
+            accessorDownload: function (value, data) {
+                const rowData = data || {};
+                const cell = {
+                    getValue: function () { return value; },
+                    getData: function () { return rowData; },
+                    getRow: function () { return { getData: function () { return rowData; } }; }
+                };
+                try {
+                    return plainExportText(formatter(cell));
+                } catch (error) {
+                    return value == null ? "" : String(value);
+                }
+            }
+        });
+    });
 }
 
 function erpStatusBadge(status, label) {
@@ -689,6 +738,7 @@ window.gridNumber = gridNumber;
 window.gridMoney = gridMoney;
 window.gridArea = gridArea;
 window.formatTurkishNumber = formatTurkishNumber;
+window.turkishExportColumns = turkishExportColumns;
 window.erpStatusBadge = erpStatusBadge;
 window.erpResponsiveCollapseColumn = erpResponsiveCollapseColumn;
 window.erpIndexColumn = erpIndexColumn;

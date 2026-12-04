@@ -192,13 +192,15 @@
                     <span class="font-bold text-slate-800 font-mono" th:text="${invoice.subtotalAmount != null ? #numbers.formatDecimal(invoice.subtotalAmount, 1, 'POINT', 2, 'COMMA') + ' TL' : '0,00 TL'}">15.000,00 TL</span>
                 </div>
                 <div class="flex justify-between items-center text-slate-700 border-t border-slate-200 pt-2">
-                    <span th:text="${'KDV (%' + (invoice.taxRate != null ? #numbers.formatDecimal(invoice.taxRate, 1, 'POINT', 0, 'COMMA') : '20') + '):'}">KDV (%20):</span>
+                    <span th:text="${'KDV %' + (invoice.taxRate != null ? #numbers.formatDecimal(invoice.taxRate, 1, 'POINT', 0, 'COMMA') : '20') + ':'}">KDV %20:</span>
                     <span class="font-bold font-mono text-slate-900" th:text="${invoice.taxAmount != null ? #numbers.formatDecimal(invoice.taxAmount, 1, 'POINT', 2, 'COMMA') + ' TL' : '0,00 TL'}">3.000,00 TL</span>
                 </div>
                 <div class="flex justify-between items-center text-base font-black text-slate-900 border-t-2 border-slate-300 pt-2">
                     <span>Genel Toplam:</span>
                     <span class="text-xl text-emerald-600 font-mono" th:text="${invoice.totalAmount != null ? #numbers.formatDecimal(invoice.totalAmount, 1, 'POINT', 2, 'COMMA') + ' TL' : '0,00 TL'}">18.000,00 TL</span>
                 </div>
+                <p class="text-[11px] leading-snug text-slate-500 font-medium"
+                   th:text="${invoice.totalAmount != null ? T(com.ozerler.marble.util.TurkishNumbers).moneyWords(invoice.totalAmount) : 'sıfırTL'}">onsekizbinTL</p>
             </div>
         </div>
 

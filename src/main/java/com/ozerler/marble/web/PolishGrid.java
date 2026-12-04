@@ -8,6 +8,7 @@ import java.util.List;
 
 import com.ozerler.marble.dto.view.BlockView;
 import com.ozerler.marble.dto.view.FactoryOperationView;
+import com.ozerler.marble.util.TurkishNumbers;
 
 /**
  * Silim ve ebatlama geçmişi. The list is already loaded and paged in memory. Columns are not sortable.
@@ -123,7 +124,7 @@ public final class PolishGrid {
             return amount;
         }
         BigDecimal percent = waste.multiply(BigDecimal.valueOf(100)).divide(input, 1, RoundingMode.HALF_UP);
-        return amount + " (%" + percent.toPlainString() + ")";
+        return amount + " (" + TurkishNumbers.percent(percent) + ")";
     }
 
     private record OperationView(Long id, Long workOrderId, String orderNo, String blockCode, String processLabel,

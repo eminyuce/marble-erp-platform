@@ -43,9 +43,9 @@ public class OrderConfirmationEmailModel implements BaseEmailModel {
         vars.put("orderNumber", Objects.requireNonNullElse(orderNumber, ""));
         vars.put("orderDate", Objects.requireNonNullElse(orderDate, ""));
         vars.put("deliveryDate", Objects.requireNonNullElse(deliveryDate, ""));
-        vars.put("totalM2", Objects.requireNonNullElse(totalM2, "0.00"));
+        vars.put("totalM2", Objects.requireNonNullElse(totalM2, "0,00"));
         vars.put("itemsSummary", Objects.requireNonNullElse(itemsSummary, ""));
-        vars.put("totalAmount", Objects.requireNonNullElse(totalAmount, "0.00"));
+        vars.put("totalAmount", Objects.requireNonNullElse(totalAmount, "0,00"));
         vars.put("currency", Objects.requireNonNullElse(currency, "TL"));
         vars.put("salesRepresentative", Objects.requireNonNullElse(salesRepresentative, ""));
         vars.put("notes", Objects.requireNonNullElse(notes, ""));
@@ -59,7 +59,7 @@ public class OrderConfirmationEmailModel implements BaseEmailModel {
                 .orderNumber("SIP-2026-0842")
                 .orderDate("07.10.2026")
                 .deliveryDate("25.10.2026")
-                .totalM2("420.50")
+                .totalM2("420,50")
                 .itemsSummary("Afyon Beyaz Honlu Plaka (3cm) & Muğla Beyaz Ebatlı (60x60)")
                 .totalAmount("845.250,00")
                 .currency("TL")

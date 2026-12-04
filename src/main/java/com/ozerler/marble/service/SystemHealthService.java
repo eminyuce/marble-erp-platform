@@ -323,7 +323,7 @@ public class SystemHealthService {
                         "usableGb",
                         usableDiskGb,
                         "usedPercent",
-                        diskPercent + "%"));
+                        "%" + diskPercent));
         compMap.put(
                 "jvmMemory",
                 Map.of(
@@ -334,7 +334,7 @@ public class SystemHealthService {
                         "maxMb",
                         maxMemMb,
                         "percent",
-                        memPercent + "%"));
+                        "%" + memPercent));
         compMap.put("threads", Map.of("active", Thread.activeCount(), "processors", runtime.availableProcessors()));
         compMap.put("quarryService", Map.of("status", "UP"));
         compMap.put("factoryService", Map.of("status", "UP"));

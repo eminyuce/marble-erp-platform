@@ -42,7 +42,7 @@ public class QualityScrapAlertEmailModel implements BaseEmailModel {
         vars.put("quarryName", Objects.requireNonNullElse(quarryName, ""));
         vars.put("defectType", Objects.requireNonNullElse(defectType, ""));
         vars.put("affectedCount", Objects.requireNonNullElse(affectedCount, "0"));
-        vars.put("scrapM2", Objects.requireNonNullElse(scrapM2, "0.00"));
+        vars.put("scrapM2", Objects.requireNonNullElse(scrapM2, "0,00"));
         vars.put("inspectorName", Objects.requireNonNullElse(inspectorName, ""));
         vars.put("inspectionDate", Objects.requireNonNullElse(inspectionDate, ""));
         vars.put("quarantineLocation", Objects.requireNonNullElse(quarantineLocation, ""));
@@ -57,7 +57,7 @@ public class QualityScrapAlertEmailModel implements BaseEmailModel {
                 .quarryName("İscehisar Gri Mermer Ocağı - Kademe 3")
                 .defectType("Derin Kılcal Damar Çatlağı (Fissure Defect)")
                 .affectedCount("16")
-                .scrapM2("44.80")
+                .scrapM2("44,80")
                 .inspectorName("Müh. Serkan Varol")
                 .inspectionDate("07.10.2026 11:15")
                 .quarantineLocation("Kalite Kontrol Karantina Sahası K-2")

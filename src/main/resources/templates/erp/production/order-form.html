@@ -277,7 +277,7 @@
                 // Hacim (m3) = inTon / density. Kalınlık (m) = thickCm / 100
                 const theoreticalGrossM2 = inTon / (density * (thickCm / 100));
                 if (theoreticalM2El) {
-                    theoreticalM2El.textContent = theoreticalGrossM2.toFixed(1) + ' m²';
+                    theoreticalM2El.textContent = formatTurkishNumber(theoreticalGrossM2, 1) + ' m²';
                 }
 
                 if (outM2 > 0) {
@@ -285,9 +285,9 @@
                     const firePct = (fire / theoreticalGrossM2) * 100;
 
                     if (wasteQuantity) wasteQuantity.value = fire.toFixed(2);
-                    if (fireM2El) fireM2El.textContent = fire.toFixed(1) + ' m²';
+                    if (fireM2El) fireM2El.textContent = formatTurkishNumber(fire, 1) + ' m²';
                     if (firePctEl) {
-                        firePctEl.textContent = '%' + firePct.toFixed(1);
+                        firePctEl.textContent = '%' + formatTurkishNumber(firePct, 1);
                         if (firePct > 20) {
                             firePctEl.parentElement.className = 'bg-rose-600 text-white px-4 py-2 rounded-lg text-center shadow-xs';
                         } else {

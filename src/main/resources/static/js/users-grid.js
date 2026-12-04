@@ -35,7 +35,7 @@ function initUsersGrid() {
             return erpGridAjaxResponse("users-table", response);
         },
         placeholder: "Kullanıcı kaydı bulunamadı.",
-        columns: [
+        columns: turkishExportColumns([
             erpResponsiveCollapseColumn(),
             erpIndexColumn(),
             {title: "ID", field: "id", width: 70, sorter: "number"},
@@ -106,7 +106,7 @@ function initUsersGrid() {
                     ]);
                 }
             }
-        ]
+        ])
     });
 
     attachTabulatorPagingAnimation(usersTable);

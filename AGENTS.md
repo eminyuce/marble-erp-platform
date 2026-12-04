@@ -17,6 +17,7 @@ Skills and the shared Java rule:
 - [`.agents/skills/e2e-page-audit-repair/SKILL.md`](.agents/skills/e2e-page-audit-repair/SKILL.md) — page audit, console errors, and repair
 - [`.agents/skills/pr-release-protocol/SKILL.md`](.agents/skills/pr-release-protocol/SKILL.md) — checklist before a pull request
 - [`.agents/skills/local-approval-gate/SKILL.md`](.agents/skills/local-approval-gate/SKILL.md) — local test and user approval before pushing to `main`
+- [`.agents/skills/tdk-number-format/SKILL.md`](.agents/skills/tdk-number-format/SKILL.md) — TDK number format for screens, Excel, PDF, and other output
 
 ### [`.cursor`](.cursor)
 

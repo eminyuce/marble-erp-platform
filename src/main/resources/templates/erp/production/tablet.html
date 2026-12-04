@@ -534,15 +534,15 @@
                 summaryHtml = `
                     <div class="space-y-1">
                         <div class="font-bold text-slate-900 text-sm">
-                            Otomatik Katrak Firesi Hesaplandı: <strong>${waste.toFixed(2)} Ton</strong>
+                            Otomatik Katrak Firesi Hesaplandı: <strong>${formatTurkishNumber(waste, 2)} Ton</strong>
                         </div>
                         <div class="text-xs text-slate-700">
-                            <strong>Giren Blok:</strong> ${inp.toFixed(2)} Ton &nbsp;|&nbsp;
-                            <strong>Çıkan Plaka:</strong> ${out.toFixed(2)} m² (Net Taş: ~${stoneWeightTon.toFixed(2)} Ton) &nbsp;|&nbsp;
-                            <strong>Fire Oranı:</strong> %${firePct.toFixed(1)}
+                            <strong>Giren Blok:</strong> ${formatTurkishNumber(inp, 2)} Ton &nbsp;|&nbsp;
+                            <strong>Çıkan Plaka:</strong> ${formatTurkishNumber(out, 2)} m² (Net Taş: ~${formatTurkishNumber(stoneWeightTon, 2)} Ton) &nbsp;|&nbsp;
+                            <strong>Fire Oranı:</strong> %${formatTurkishNumber(firePct, 1)}
                         </div>
                         <div class="text-[11px] text-emerald-800 font-semibold">
-                            ✓ Verimlilik / Randıman: %${yieldPct.toFixed(1)} (1 Ton mermer bloğundan ${m2PerTon.toFixed(2)} m² plaka elde edildi)
+                            ✓ Verimlilik / Randıman: %${formatTurkishNumber(yieldPct, 1)} (1 Ton mermer bloğundan ${formatTurkishNumber(m2PerTon, 2)} m² plaka elde edildi)
                         </div>
                     </div>`;
             } else if (unit === 'KG') {
@@ -554,12 +554,12 @@
                 summaryHtml = `
                     <div class="space-y-1">
                         <div class="font-bold text-slate-900 text-sm">
-                            Otomatik Katrak Firesi Hesaplandı: <strong>${waste.toFixed(0)} kg</strong>
+                            Otomatik Katrak Firesi Hesaplandı: <strong>${formatTurkishNumber(waste, 0)} kg</strong>
                         </div>
                         <div class="text-xs text-slate-700">
-                            <strong>Giren Blok:</strong> ${inpKg.toFixed(0)} kg &nbsp;|&nbsp;
-                            <strong>Çıkan Plaka:</strong> ${out.toFixed(2)} m² (~${stoneWeightKg.toFixed(0)} kg net taş) &nbsp;|&nbsp;
-                            <strong>Fire Oranı:</strong> %${firePct.toFixed(1)}
+                            <strong>Giren Blok:</strong> ${formatTurkishNumber(inpKg, 0)} kg &nbsp;|&nbsp;
+                            <strong>Çıkan Plaka:</strong> ${formatTurkishNumber(out, 2)} m² (~${formatTurkishNumber(stoneWeightKg, 0)} kg net taş) &nbsp;|&nbsp;
+                            <strong>Fire Oranı:</strong> %${formatTurkishNumber(firePct, 1)}
                         </div>
                     </div>`;
             } else { // SQUARE_METER
@@ -570,12 +570,12 @@
                 summaryHtml = `
                     <div class="space-y-1">
                         <div class="font-bold text-slate-900 text-sm">
-                            Otomatik Katrak Firesi Hesaplandı: <strong>${waste.toFixed(2)} m²</strong>
+                            Otomatik Katrak Firesi Hesaplandı: <strong>${formatTurkishNumber(waste, 2)} m²</strong>
                         </div>
                         <div class="text-xs text-slate-700">
-                            <strong>Giren Potansiyel Alan:</strong> ~${theorTotalM2.toFixed(1)} m² &nbsp;|&nbsp;
-                            <strong>Kesilen Sağlam Plaka:</strong> ${out.toFixed(2)} m² &nbsp;|&nbsp;
-                            <strong>Fire Oranı:</strong> %${firePct.toFixed(1)}
+                            <strong>Giren Potansiyel Alan:</strong> ~${formatTurkishNumber(theorTotalM2, 1)} m² &nbsp;|&nbsp;
+                            <strong>Kesilen Sağlam Plaka:</strong> ${formatTurkishNumber(out, 2)} m² &nbsp;|&nbsp;
+                            <strong>Fire Oranı:</strong> %${formatTurkishNumber(firePct, 1)}
                         </div>
                     </div>`;
             }
@@ -588,13 +588,13 @@
             summaryHtml = `
                 <div class="space-y-1">
                     <div class="font-bold text-slate-900 text-sm">
-                        Otomatik Fire Hesaplandı: <strong>${waste.toFixed(2)} m²</strong>
+                        Otomatik Fire Hesaplandı: <strong>${formatTurkishNumber(waste, 2)} m²</strong>
                     </div>
                     <div class="text-xs text-slate-700">
-                        <strong>Giriş Alanı:</strong> ${inp.toFixed(2)} m² &nbsp;|&nbsp;
-                        <strong>Çıkış Sağlam Alan:</strong> ${out.toFixed(2)} m² &nbsp;|&nbsp;
-                        <strong>Fire Oranı:</strong> %${firePct.toFixed(1)} &nbsp;|&nbsp;
-                        <strong>Verim:</strong> %${yieldPct.toFixed(1)}
+                        <strong>Giriş Alanı:</strong> ${formatTurkishNumber(inp, 2)} m² &nbsp;|&nbsp;
+                        <strong>Çıkış Sağlam Alan:</strong> ${formatTurkishNumber(out, 2)} m² &nbsp;|&nbsp;
+                        <strong>Fire Oranı:</strong> %${formatTurkishNumber(firePct, 1)} &nbsp;|&nbsp;
+                        <strong>Verim:</strong> %${formatTurkishNumber(yieldPct, 1)}
                     </div>
                 </div>`;
         }

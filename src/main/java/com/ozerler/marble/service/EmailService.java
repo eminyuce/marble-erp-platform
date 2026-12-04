@@ -544,16 +544,16 @@ public class EmailService {
         sampleVars.put("affectedCount", "12");
         sampleVars.put("orderNumber", "WO-2026-015");
         sampleVars.put("reason", "FR-01 (Damar Catlagi)");
-        sampleVars.put("scrapM2", "18.50 m2");
+        sampleVars.put("scrapM2", "18,50 m²");
 
         // Projects & Site
         sampleVars.put("projectName", "Hilton Bomonti Rezidans");
         sampleVars.put("siteName", "Hilton Bomonti Rezidans");
         sampleVars.put("locationName", "A Blok Zemin Lobi");
-        sampleVars.put("plannedArea", "350.00");
-        sampleVars.put("availableStock", "210.00");
-        sampleVars.put("shortfall", "140.00");
-        sampleVars.put("completedM2", "145.00 m2");
+        sampleVars.put("plannedArea", "350,00");
+        sampleVars.put("availableStock", "210,00");
+        sampleVars.put("shortfall", "140,00");
+        sampleVars.put("completedM2", "145,00 m²");
 
         // Merge standard enterprise catalog samples
         for (EmailTemplateCatalog.TemplateMeta meta : EmailTemplateCatalog.getAll()) {

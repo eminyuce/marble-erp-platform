@@ -38,6 +38,7 @@ import com.ozerler.marble.repository.ShipmentItemRepository;
 import com.ozerler.marble.repository.SiteInstallationRepository;
 import com.ozerler.marble.repository.SlabRepository;
 import com.ozerler.marble.util.MessageUtils;
+import com.ozerler.marble.util.TurkishNumbers;
 
 import lombok.RequiredArgsConstructor;
 
@@ -267,7 +268,7 @@ public class GenealogyService {
     private GenealogyNodeDto buildCostNode(CostTransaction tx) {
         String status;
         if (tx.getAmount() != null) {
-            status = tx.getAmount().toPlainString();
+            status = TurkishNumbers.money(tx.getAmount());
         } else {
             status = "0";
         }

@@ -95,7 +95,7 @@ public final class EmailTemplateCatalog {
                                                 .key("totalM2")
                                                 .label("Toplam Metraj")
                                                 .type("String / Double")
-                                                .sampleValue("420.50")
+                                                .sampleValue("420,50")
                                                 .description(
                                                         "Siparişin m² cinsinden toplam büyüklüğü")
                                                 .build(),
@@ -240,7 +240,7 @@ public final class EmailTemplateCatalog {
                                                 .key("totalM2")
                                                 .label("Toplam Metraj")
                                                 .type("String / Double")
-                                                .sampleValue("380.00")
+                                                .sampleValue("380,00")
                                                 .description("Araçtaki net mermer metrajı")
                                                 .build(),
                                         PlaceholderDef.builder()
@@ -554,14 +554,14 @@ public final class EmailTemplateCatalog {
                                                 .key("currentStock")
                                                 .label("Kalan Miktar")
                                                 .type("String")
-                                                .sampleValue("45.00")
+                                                .sampleValue("45,00")
                                                 .description("Depoda fiilen kalan miktar")
                                                 .build(),
                                         PlaceholderDef.builder()
                                                 .key("minimumThreshold")
                                                 .label("Kritik Eşik")
                                                 .type("String")
-                                                .sampleValue("150.00")
+                                                .sampleValue("150,00")
                                                 .description("Sistemde tanımlı güvenlik stoku")
                                                 .build(),
                                         PlaceholderDef.builder()
@@ -582,7 +582,7 @@ public final class EmailTemplateCatalog {
                                                 .key("suggestedReorderQuantity")
                                                 .label("Önerilen Sipariş")
                                                 .type("String")
-                                                .sampleValue("300.00")
+                                                .sampleValue("300,00")
                                                 .description("Ekonomik sipariş miktarı")
                                                 .build(),
                                         PlaceholderDef.builder()
@@ -661,21 +661,21 @@ public final class EmailTemplateCatalog {
                                                 .key("totalProcessedM2")
                                                 .label("Net Metraj")
                                                 .type("String")
-                                                .sampleValue("214.80")
+                                                .sampleValue("214,80")
                                                 .description("Üretilen sağlam ürün alanı (m²)")
                                                 .build(),
                                         PlaceholderDef.builder()
                                                 .key("scrapM2")
                                                 .label("Fire Metrajı")
                                                 .type("String")
-                                                .sampleValue("18.40")
+                                                .sampleValue("18,40")
                                                 .description("Kırık/kusurlu ayrılan fire alanı")
                                                 .build(),
                                         PlaceholderDef.builder()
                                                 .key("efficiencyRate")
                                                 .label("Verimlilik Oranı")
                                                 .type("String")
-                                                .sampleValue("92.1")
+                                                .sampleValue("%92,1")
                                                 .description("Yüzde olarak verimlilik skoru")
                                                 .build(),
                                         PlaceholderDef.builder()
@@ -770,7 +770,7 @@ public final class EmailTemplateCatalog {
                                                 .key("scrapM2")
                                                 .label("Tahmini Fire")
                                                 .type("String")
-                                                .sampleValue("44.80")
+                                                .sampleValue("44,80")
                                                 .description("Kusur nedeniyle ziyan olan metraj")
                                                 .build(),
                                         PlaceholderDef.builder()

@@ -429,7 +429,7 @@
                 const density = getSelectedDensity();
 
                 if (calcDensityEl) {
-                    calcDensityEl.textContent = density.toFixed(2) + ' t/m³';
+                    calcDensityEl.textContent = formatTurkishNumber(density, 2) + ' t/m³';
                 }
 
                 if (w > 0 && l > 0 && h > 0) {
@@ -438,12 +438,12 @@
                     const theoreticalKg = tonnage * 1000;
                     currentTheoreticalKg = theoreticalKg;
 
-                    if (calcVolumeEl) calcVolumeEl.textContent = volumeM3.toFixed(3) + ' m³';
-                    if (calcTonnageEl) calcTonnageEl.textContent = tonnage.toFixed(2) + ' ton';
+                    if (calcVolumeEl) calcVolumeEl.textContent = formatTurkishNumber(volumeM3, 3) + ' m³';
+                    if (calcTonnageEl) calcTonnageEl.textContent = formatTurkishNumber(tonnage, 2) + ' ton';
                     if (calcTheoreticalEl) calcTheoreticalEl.textContent = Math.round(theoreticalKg).toLocaleString('tr-TR') + ' kg';
 
                     if (actualWeightInput && (!actualWeightInput.value || parseFloat(actualWeightInput.value) <= 0)) {
-                        actualWeightInput.placeholder = 'Örn: ' + theoreticalKg.toFixed(2) + ' kg (Boş bırakılırsa yaklaşık tonaj geçerlidir)';
+                        actualWeightInput.placeholder = 'Örn: ' + formatTurkishNumber(theoreticalKg, 2) + ' kg (Boş bırakılırsa yaklaşık tonaj geçerlidir)';
                     }
                 } else {
                     currentTheoreticalKg = null;
@@ -468,8 +468,7 @@
 
                 const diff = actual - currentTheoreticalKg;
                 const devPct = (diff / currentTheoreticalKg) * 100;
-                const sign = devPct > 0 ? '+' : '';
-                const text = 'Kantar Sapması: ' + sign + devPct.toFixed(2) + '% (' + (diff > 0 ? '+' : '') + Math.round(diff).toLocaleString('tr-TR') + ' kg)';
+                const text = 'Kantar Sapması: %' + formatTurkishNumber(devPct, 2) + ' (' + (diff > 0 ? '+' : '') + Math.round(diff).toLocaleString('tr-TR') + ' kg)';
 
                 deviationBadge.classList.remove('hidden');
                 if (Math.abs(devPct) > 5) {

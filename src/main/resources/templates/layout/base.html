@@ -689,7 +689,9 @@
     }
     if (typeof window.gridArea !== "function") {
         window.gridArea = function (value) {
-            var amount = window.gridNumber(value, function (n) { return n.toFixed(2); });
+            var amount = window.gridNumber(value, function (n) {
+                return n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            });
             return amount === "—" ? "—" : amount + " m²";
         };
     }
