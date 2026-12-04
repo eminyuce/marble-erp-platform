@@ -1,5 +1,30 @@
 # Agent instructions
 
+## Agent references
+
+Read these two directories before changing this repository. They are the project rules for agents.
+
+### [`.agents`](.agents)
+
+Skills and the shared Java rule:
+
+- [`.agents/skills/erp-ui-standards/SKILL.md`](.agents/skills/erp-ui-standards/SKILL.md) — UI, lists, Tabulator, and field language
+- [`.agents/skills/erp-page-crud-protocol/SKILL.md`](.agents/skills/erp-page-crud-protocol/SKILL.md) — full-page create and edit; no modal forms
+- [`.agents/skills/form-error-preservation/SKILL.md`](.agents/skills/form-error-preservation/SKILL.md) — keep submitted values when a form fails
+- [`.agents/skills/java-clean-code/SKILL.md`](.agents/skills/java-clean-code/SKILL.md) — Java clean code
+- [`.agents/rules/java-clean-code.md`](.agents/rules/java-clean-code.md) — same clean-code rule, short form
+- [`.agents/skills/playwright-e2e/SKILL.md`](.agents/skills/playwright-e2e/SKILL.md) — Playwright end-to-end tests
+- [`.agents/skills/e2e-page-audit-repair/SKILL.md`](.agents/skills/e2e-page-audit-repair/SKILL.md) — page audit, console errors, and repair
+- [`.agents/skills/pr-release-protocol/SKILL.md`](.agents/skills/pr-release-protocol/SKILL.md) — checklist before a pull request
+- [`.agents/skills/local-approval-gate/SKILL.md`](.agents/skills/local-approval-gate/SKILL.md) — local test and user approval before pushing to `main`
+
+### [`.cursor`](.cursor)
+
+Cursor rules that always apply:
+
+- [`.cursor/rules/architecture.mdc`](.cursor/rules/architecture.mdc) — stack, layers, schema, money, and tests
+- [`.cursor/rules/version-bump.mdc`](.cursor/rules/version-bump.mdc) — one patch bump per pull request
+
 ## Development standards
 
 Every change must follow [docs/DEVELOPMENT_STANDARDS.md](docs/DEVELOPMENT_STANDARDS.md). The 12 mandatory rules and the per-feature checklist in that document are required for UI, API, and data changes.
