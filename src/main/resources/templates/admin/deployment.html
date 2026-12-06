@@ -163,9 +163,9 @@
                 },
                 startButtonLabel() {
                     if (this.status.state === 'RUNNING' || this.starting) {
-                        return 'Yayın sürüyor...';
+                        return 'Güncelleme sürüyor...';
                     }
-                    return this.confirming ? "Evet, imajı çek ve yenile" : "Güncel imajı yayına al";
+                    return this.confirming ? 'Evet, Güncellemeyi Başlat' : 'Yeni Sürümü Canlıya Al';
                 },
                 actionHint() {
                     if (this.downtime) {
