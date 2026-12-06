@@ -20,8 +20,8 @@ spring:
     enabled: false
   session:
     jdbc:
-      # This profile uses an H2 file database and does not run Flyway.
-      # embedded creates SPRING_SESSION only when the database is embedded.
+      # A file URL is not embedded, so this setting does not create SPRING_SESSION.
+      # LocalSessionSchemaInitializer creates those tables before the first request.
       initialize-schema: embedded
   thymeleaf:
     cache: false

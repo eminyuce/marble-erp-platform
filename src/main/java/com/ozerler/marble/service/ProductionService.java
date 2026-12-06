@@ -8,8 +8,6 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import jakarta.persistence.EntityNotFoundException;
-
 import org.hibernate.Hibernate;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -24,6 +22,7 @@ import com.ozerler.marble.dto.SlabLabelDto;
 import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.view.ProductionOrderView;
 import com.ozerler.marble.dto.view.SlabView;
+import com.ozerler.marble.exception.SlabNotFoundException;
 import com.ozerler.marble.mapper.ProductionOrderMapper;
 import com.ozerler.marble.mapper.SlabMapper;
 import com.ozerler.marble.model.ProductionOrder;
@@ -271,13 +270,13 @@ public class ProductionService {
     public Slab getSlabWithDetails(Long id) {
         Objects.requireNonNull(id, getMessage("error.slab.id.required"));
         return slabRepository.findWithDetailsById(id)
-                .orElseThrow(() -> new EntityNotFoundException(getMessage("error.slab.entity_not_found", id)));
+                .orElseThrow(() -> new SlabNotFoundException(id));
     }
 
     @Transactional(readOnly = true)
     public SlabLabelDto getSlabLabelData(Long id, String passportBaseUrl) {
         Slab slab = slabRepository.findByIdWithBlockAndQuarry(id)
-                .orElseThrow(() -> new EntityNotFoundException(getMessage("error.slab.entity_not_found", id)));
+                .orElseThrow(() -> new SlabNotFoundException(id));
 
         String baseUrl;
         if (passportBaseUrl != null && !passportBaseUrl.isBlank()) {
@@ -334,7 +333,7 @@ public class ProductionService {
         Objects.requireNonNull(slabCode, getMessage("error.slab.code.required"));
 
         Slab slab = slabRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(getMessage("error.slab.entity_not_found", id)));
+                .orElseThrow(() -> new SlabNotFoundException(id));
 
         slab.setSlabCode(slabCode.trim());
         if (thicknessCm != null) {
