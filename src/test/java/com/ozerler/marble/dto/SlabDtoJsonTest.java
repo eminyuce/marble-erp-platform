@@ -4,16 +4,18 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ozerler.marble.model.Slab;
 import com.ozerler.marble.model.enums.QualityGrade;
 import com.ozerler.marble.model.enums.SlabStatus;
 import com.ozerler.marble.model.enums.SurfaceFinish;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
 class SlabDtoJsonTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     @DisplayName("SlabDto keeps enum codes and serializes Turkish labels for the grid")
@@ -31,12 +33,12 @@ class SlabDtoJsonTest {
 
         JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(dto));
 
-        Assertions.assertThat(json.path("status").asText()).isEqualTo("AVAILABLE");
-        Assertions.assertThat(json.path("statusLabel").asText()).isEqualTo("Serbest Stok");
-        Assertions.assertThat(json.path("surfaceFinish").asText()).isEqualTo("RAW");
-        Assertions.assertThat(json.path("surfaceFinishLabel").asText()).isEqualTo("Ham (Testere Çıkışı)");
-        Assertions.assertThat(json.path("qualityGrade").asText()).isEqualTo("EXTRA");
-        Assertions.assertThat(json.path("qualityGradeLabel").asText()).isEqualTo("Ekstra");
+        Assertions.assertThat(json.path("status").asString()).isEqualTo("AVAILABLE");
+        Assertions.assertThat(json.path("statusLabel").asString()).isEqualTo("Serbest Stok");
+        Assertions.assertThat(json.path("surfaceFinish").asString()).isEqualTo("RAW");
+        Assertions.assertThat(json.path("surfaceFinishLabel").asString()).isEqualTo("Ham (Testere Çıkışı)");
+        Assertions.assertThat(json.path("qualityGrade").asString()).isEqualTo("EXTRA");
+        Assertions.assertThat(json.path("qualityGradeLabel").asString()).isEqualTo("Ekstra");
     }
 
     @Test

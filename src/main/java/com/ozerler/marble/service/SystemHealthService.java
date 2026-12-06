@@ -22,7 +22,6 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ozerler.marble.dto.DependencyHealth;
 import com.ozerler.marble.dto.HealthResponse;
 import com.ozerler.marble.storage.ObjectStorageService;
@@ -32,6 +31,8 @@ import com.ozerler.marble.util.MessageUtils;
 import javax.sql.DataSource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Service orchestrating system diagnostic metrics, JVM runtime stats, database,
@@ -42,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class SystemHealthService {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
     private static final int BYTES_PER_KIB = 1024;
     private static final int DEFAULT_SERVER_PORT = 81;
     private static final int UNREACHABLE_LATENCY_MS = 999;

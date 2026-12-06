@@ -8,11 +8,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 class BackEndResponseTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     @DisplayName("Should correctly instantiate and access BackEndResponse fields")
@@ -57,7 +58,7 @@ class BackEndResponseTest {
         String json = objectMapper.writeValueAsString(ber);
 
         Assertions.assertThat(json).contains("\"serviceStatus\"");
-        Assertions.assertThat(json).contains("\"httpStatus\":\"OK\"");
+        Assertions.assertThat(json).contains("\"httpStatus\":\"200 OK\"");
         Assertions.assertThat(json).contains("\"message\":\"Retrieval successful\"");
         Assertions.assertThat(json).contains("\"errorCode\":\"0\"");
         Assertions.assertThat(json).contains("\"response\"");
