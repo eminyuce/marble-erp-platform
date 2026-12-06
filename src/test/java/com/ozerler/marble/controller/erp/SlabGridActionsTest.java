@@ -45,6 +45,9 @@ class SlabGridActionsTest {
 
         Assertions.assertThat(html).contains("slab.qualityGrade.label");
         Assertions.assertThat(html).contains("slab.surfaceFinish.label");
+        Assertions.assertThat(html).contains("slab.dimensionsLabel");
+        Assertions.assertThat(html).contains("slab.areaLabel");
+        Assertions.assertThat(html).doesNotContain("#numbers.formatDecimal");
         Assertions.assertThat(html).doesNotContain("th:text=\"${slab.qualityGrade}\"");
         Assertions.assertThat(html).doesNotContain("th:text=\"${slab.surfaceFinish}\"");
     }

@@ -6,8 +6,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import jakarta.persistence.EntityNotFoundException;
-
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +23,7 @@ import org.springframework.data.domain.Pageable;
 import com.ozerler.marble.dto.OrderChildAggregate;
 import com.ozerler.marble.dto.ProductionOrderDto;
 import com.ozerler.marble.dto.TabulatorResponse;
+import com.ozerler.marble.exception.SlabNotFoundException;
 import com.ozerler.marble.model.Block;
 import com.ozerler.marble.model.ProductionOrder;
 import com.ozerler.marble.model.Slab;
@@ -223,7 +222,7 @@ class ProductionServiceTest {
         Assertions.assertThatThrownBy(() -> productionService.updateSlab(
                 99L, "SLB-1", BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE,
                 SurfaceFinish.RAW, QualityGrade.A, 0, BigDecimal.ONE, SlabStatus.AVAILABLE))
-                .isInstanceOf(EntityNotFoundException.class);
+                .isInstanceOf(SlabNotFoundException.class);
     }
 
     @Test
@@ -232,7 +231,10 @@ class ProductionServiceTest {
         Mockito.when(slabRepository.findWithDetailsById(99L)).thenReturn(Optional.empty());
 
         Assertions.assertThatThrownBy(() -> productionService.getSlabWithDetails(99L))
-                .isInstanceOf(EntityNotFoundException.class);
+                .isInstanceOf(SlabNotFoundException.class)
+                .hasMessage("Plaka bulunamadı: 99");
+        Assertions.assertThat(new SlabNotFoundException(1000L))
+                .hasMessage("Plaka bulunamadı: 1000");
     }
 
     private static ProductionOrder sampleOrder(Long id, String orderNo) {

@@ -63,8 +63,8 @@ class BrandLayoutRenderTest {
         Assertions.assertEquals(1, count(megaBrand, BRAND),
                 "mega menu body should show the brand once above search:\n" + megaBrand);
         Assertions.assertTrue(megaBrand.contains("admin-mega-brand-version"), megaBrand);
-        Assertions.assertTrue(megaBrand.contains("1.0.16"), megaBrand);
-        Assertions.assertTrue(footer.contains("1.0.16"), footer);
+        Assertions.assertTrue(megaBrand.contains("1.0.17"), megaBrand);
+        Assertions.assertTrue(footer.contains("1.0.17"), footer);
         Assertions.assertEquals(0, count(footer, BRAND), "footer should not repeat the brand:\n" + footer);
         Assertions.assertTrue(footer.contains("Sürüm"), footer);
         Assertions.assertEquals(1, count(stripTitle(html), BRAND),
@@ -97,7 +97,7 @@ class BrandLayoutRenderTest {
                 "login guide eyebrow should not repeat the brand");
         Assertions.assertTrue(html.contains("admin-login__brand"), html);
         Assertions.assertTrue(html.contains("Sürüm"), html);
-        Assertions.assertTrue(html.contains("1.0.16"), html);
+        Assertions.assertTrue(html.contains("1.0.17"), html);
         Assertions.assertTrue(html.contains("/brand/logo-ozerler.png"), html);
         Assertions.assertTrue(html.contains("name=\"robots\""), html);
         Assertions.assertTrue(html.contains("noindex, nofollow"), html);

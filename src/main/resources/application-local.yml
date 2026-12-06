@@ -20,9 +20,11 @@ spring:
     enabled: false
   session:
     jdbc:
-      # This profile uses an H2 file database and does not run Flyway.
-      # embedded creates SPRING_SESSION only when the database is embedded.
-      initialize-schema: embedded
+      # A file URL is not embedded, so embedded never creates SPRING_SESSION.
+      # always runs Spring Session's own schema-h2.sql. continue-on-error stays
+      # at its default, so a later start does not fail when the tables exist.
+      # Production keeps initialize-schema=never and Flyway V33.
+      initialize-schema: always
   thymeleaf:
     cache: false
 

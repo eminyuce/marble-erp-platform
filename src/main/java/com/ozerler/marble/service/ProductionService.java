@@ -5,10 +5,9 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import jakarta.persistence.EntityNotFoundException;
 
 import org.hibernate.Hibernate;
 import org.springframework.context.MessageSource;
@@ -24,6 +23,7 @@ import com.ozerler.marble.dto.SlabLabelDto;
 import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.view.ProductionOrderView;
 import com.ozerler.marble.dto.view.SlabView;
+import com.ozerler.marble.exception.SlabNotFoundException;
 import com.ozerler.marble.mapper.ProductionOrderMapper;
 import com.ozerler.marble.mapper.SlabMapper;
 import com.ozerler.marble.model.ProductionOrder;
@@ -269,15 +269,12 @@ public class ProductionService {
 
     @Transactional(readOnly = true)
     public Slab getSlabWithDetails(Long id) {
-        Objects.requireNonNull(id, getMessage("error.slab.id.required"));
-        return slabRepository.findWithDetailsById(id)
-                .orElseThrow(() -> new EntityNotFoundException(getMessage("error.slab.entity_not_found", id)));
+        return requireSlab(id, slabId -> slabRepository.findWithDetailsById(slabId));
     }
 
     @Transactional(readOnly = true)
     public SlabLabelDto getSlabLabelData(Long id, String passportBaseUrl) {
-        Slab slab = slabRepository.findByIdWithBlockAndQuarry(id)
-                .orElseThrow(() -> new EntityNotFoundException(getMessage("error.slab.entity_not_found", id)));
+        Slab slab = requireSlab(id, slabId -> slabRepository.findByIdWithBlockAndQuarry(slabId));
 
         String baseUrl;
         if (passportBaseUrl != null && !passportBaseUrl.isBlank()) {
@@ -330,11 +327,8 @@ public class ProductionService {
                            Integer glossLevel,
                            BigDecimal costPerM2,
                            SlabStatus status) {
-        Objects.requireNonNull(id, getMessage("error.slab.id.required"));
         Objects.requireNonNull(slabCode, getMessage("error.slab.code.required"));
-
-        Slab slab = slabRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(getMessage("error.slab.entity_not_found", id)));
+        Slab slab = requireSlab(id, slabId -> slabRepository.findById(slabId));
 
         slab.setSlabCode(slabCode.trim());
         if (thicknessCm != null) {
@@ -363,6 +357,11 @@ public class ProductionService {
             slab.setStatus(status);
         }
         return slabRepository.save(slab);
+    }
+
+    private Slab requireSlab(Long id, Function<Long, Optional<Slab>> finder) {
+        Objects.requireNonNull(id, getMessage("error.slab.id.required"));
+        return finder.apply(id).orElseThrow(() -> new SlabNotFoundException(id));
     }
 
     /**
