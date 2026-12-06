@@ -81,6 +81,10 @@ services:
     container_name: marble-erp-app
     init: true
     stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: always
     depends_on:
       postgres:
@@ -91,8 +95,8 @@ services:
         condition: service_completed_successfully
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
-      PORT: "81"
-      SERVER_PORT: "81"
+      PORT: "8080"
+      SERVER_PORT: "8080"
       DB_HOST: postgres
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-marble_erp}
       DB_USERNAME: ${DB_USERNAME:-marbleuser}
@@ -118,12 +122,12 @@ services:
       SESSION_COOKIE_SECURE: "false"
       SESSION_CLEANUP_CRON: "${SESSION_CLEANUP_CRON:-0 * * * * *}"
     ports:
-      - "${APP_PORT:-81}:81"
+      - "${APP_PORT:-81}:8080"
     volumes:
       - uploads_data:/app/uploads
       - media_data:/app/media
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:81/health/ || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health/ || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3

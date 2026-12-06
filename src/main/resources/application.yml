@@ -176,13 +176,12 @@ app:
       captcha-ttl: 3m
   name: "Özerler Mermer ERP"
   company: "Özerler Mermer A.Ş."
-  version: "1.0.17"
+  version: "1.0.18"
   # Query-string cache buster for static assets (?v=). Keep in lockstep with app.version.
   asset-version: ${app.version}
   deployment:
     enabled: false
-    command: /usr/local/sbin/marble-erp-inapp-deploy
-    repo-dir: /home/eyuce/marble-erp-platform
+    trigger-file: ${APP_DEPLOYMENT_TRIGGER_FILE:/deploy-trigger/deploy.req}
     image-repository: ${DOCKERHUB_USERNAME:guvenulu}/marble-erp-platform
     image-tag: ${APP_TAG:latest}
     log-file: /opt/marble-erp/logs/inapp-deploy.log
@@ -190,7 +189,6 @@ app:
     lock-file: /opt/marble-erp/logs/inapp-deploy.lock
     git-remote: origin
     git-branch: main
-    use-sudo: true
     stale-running-minutes: 45
     log-chunk-bytes: 32768
   cors:

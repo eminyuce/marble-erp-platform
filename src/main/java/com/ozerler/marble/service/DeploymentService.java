@@ -3,8 +3,10 @@ package com.ozerler.marble.service;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -30,24 +32,22 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DeploymentService {
 
-    static final String PING_TOKEN = "READY";
-    private static final int COMMAND_TIMEOUT_SECONDS = 60;
-    private static final int PROBE_CACHE_SECONDS = 20;
+    private static final int SHORT_SHA_LENGTH = 7;
 
     private final DeploymentProperties properties;
-    private final HostCommandRunner hostCommandRunner;
-    private final Object probeLock = new Object();
-    private volatile ProbeSnapshot probeSnapshot;
 
     public DeploymentStatusDto currentStatus() {
         List<String> blockingReasons = new ArrayList<>();
         boolean linuxHost = isLinuxHost();
         boolean enabled = properties.isEnabled();
-        ProbeSnapshot probe = refreshProbeSnapshot();
-        boolean commandAvailable = probe.commandAvailable();
-        boolean sudoReady = probe.sudoReady();
-        GitHead gitHead = probe.gitHead();
+        Path triggerPath = triggerPath();
+        Path triggerDir = triggerPath.getParent();
+        boolean triggerDirExists = triggerDir != null && Files.isDirectory(triggerDir);
+        boolean triggerDirWritable = triggerDirExists && Files.isWritable(triggerDir);
+        boolean triggerPending = Files.isRegularFile(triggerPath);
+        GitHead gitHead = readReleaseHead();
         DeployFileStatus fileStatus = readStatusFile();
+        DeploymentState effectiveFileState = effectiveFileState(fileStatus.state(), triggerPending);
 
         if (!enabled) {
             blockingReasons.add("Üretim yayın ekranı bu ortamda kapalı (yalnızca Linux prod).");
@@ -55,28 +55,29 @@ public class DeploymentService {
         if (!linuxHost) {
             blockingReasons.add("Bu makina Linux üretim sunucusu değil.");
         }
-        if (!commandAvailable) {
-            blockingReasons.add("Yayın yardımcısı henüz yok. İmajın içinde marble-erp-inapp-deploy olmalı.");
-        } else if (!sudoReady) {
+        if (!triggerDirExists) {
             blockingReasons.add(
-                    "Yayın yardımcısı çalıştırılamadı. Konteynerde sudo kapalı olmalı, sunucuda şifresiz sudo "
-                            + "gerekir.");
+                    "Yayın tetikleme dizini bulunamadı. Sunucuda ops/systemd/install-host-updater.sh "
+                            + "kurulu olmalıdır.");
+        } else if (!triggerDirWritable) {
+            blockingReasons.add("Yayın tetikleme dizinine yazma izni yok (sahip 1001:1001 olmalıdır).");
         }
-        if (fileStatus.state() == DeploymentState.RUNNING) {
+        if (effectiveFileState == DeploymentState.RUNNING) {
             blockingReasons.add("Bir yayın işlemi zaten sürüyor.");
         }
 
-        boolean canStart = enabled && linuxHost && commandAvailable && sudoReady
-                && fileStatus.state() != DeploymentState.RUNNING;
+        boolean canStart = enabled && linuxHost && triggerDirExists && triggerDirWritable
+                && effectiveFileState != DeploymentState.RUNNING;
 
-        DeploymentState state = resolvePublicState(enabled, linuxHost, commandAvailable, sudoReady, fileStatus.state());
+        DeploymentState state = resolvePublicState(
+                enabled, linuxHost, triggerDirExists, triggerDirWritable, effectiveFileState);
         return DeploymentStatusDto.builder()
                 .state(state)
                 .canStart(canStart)
                 .linuxHost(linuxHost)
                 .enabled(enabled)
-                .commandAvailable(commandAvailable)
-                .sudoReady(sudoReady)
+                .commandAvailable(triggerDirExists)
+                .sudoReady(triggerDirWritable)
                 .branch(gitHead.branch())
                 .headCommit(gitHead.commit())
                 .headMessage(gitHead.message())
@@ -112,35 +113,35 @@ public class DeploymentService {
                     .build();
         }
 
-        List<String> argv = buildWrapperArgv();
-        Path repoDir = Path.of(properties.getRepoDir());
-        HostCommandRunner.HostCommandResult result = hostCommandRunner.run(
-                new HostCommandRunner.HostCommand(argv, repoDir, Duration.ofSeconds(COMMAND_TIMEOUT_SECONDS)));
-
-        if (!result.isSuccess()) {
+        try {
+            writeTriggerRequest(triggerPath());
+        } catch (IOException ex) {
+            log.error("Deploy trigger file could not be written: {}", properties.getTriggerFile(), ex);
             return DeploymentStartResult.builder()
                     .accepted(false)
                     .state(DeploymentState.FAILED)
-                    .message(startFailureMessage(result.output()))
+                    .message("Yayın tetikleme dosyası yazılamadı. Dizin izinlerini kontrol edin.")
                     .build();
         }
 
         return DeploymentStartResult.builder()
                 .accepted(true)
                 .state(DeploymentState.RUNNING)
-                .message("Yayın başlatıldı. Docker Hub imajı indirilip uygulama konteyneri yenilenecek.")
+                .message("Yayın isteği iletildi. Sunucu güncelleyici servisi Docker Hub imajını indirip "
+                        + "uygulamayı yenileyecek.")
                 .build();
     }
 
     public DeploymentLogDto readLog(long offset) {
         DeployFileStatus fileStatus = readStatusFile();
+        DeploymentState effectiveState = effectiveFileState(fileStatus.state(), Files.isRegularFile(triggerPath()));
         Path logPath = Path.of(properties.getLogFile());
         if (!Files.isRegularFile(logPath)) {
             return DeploymentLogDto.builder()
                     .offset(Math.max(0, offset))
                     .nextOffset(Math.max(0, offset))
                     .chunk("")
-                    .state(fileStatus.state())
+                    .state(effectiveState)
                     .startedAt(emptyToNull(fileStatus.startedAt()))
                     .finishedAt(emptyToNull(fileStatus.finishedAt()))
                     .build();
@@ -182,7 +183,7 @@ public class DeploymentService {
                     .offset(start)
                     .nextOffset(start + value)
                     .chunk(chunk)
-                    .state(fileStatus.state())
+                    .state(effectiveState)
                     .startedAt(emptyToNull(fileStatus.startedAt()))
                     .finishedAt(emptyToNull(fileStatus.finishedAt()))
                     .build();
@@ -191,115 +192,65 @@ public class DeploymentService {
                     .offset(Math.max(0, offset))
                     .nextOffset(Math.max(0, offset))
                     .chunk("")
-                    .state(fileStatus.state())
+                    .state(effectiveState)
                     .startedAt(emptyToNull(fileStatus.startedAt()))
                     .finishedAt(emptyToNull(fileStatus.finishedAt()))
                     .build();
         }
     }
 
-    private List<String> buildWrapperArgv() {
-        List<String> argv = new ArrayList<>();
-        if (properties.isUseSudo()) {
-            argv.add("sudo");
-            argv.add("-n");
+    private void writeTriggerRequest(Path target) throws IOException {
+        Path parent = target.getParent();
+        if (parent == null || !Files.isDirectory(parent)) {
+            throw new IOException("Trigger directory does not exist: " + target);
         }
-        argv.add(properties.getCommand());
-        argv.add("--repo");
-        argv.add(properties.getRepoDir());
-        argv.add("--log");
-        argv.add(properties.getLogFile());
-        argv.add("--status");
-        argv.add(properties.getStatusFile());
-        argv.add("--lock");
-        argv.add(properties.getLockFile());
-        argv.add("--remote");
-        argv.add(properties.getGitRemote());
-        argv.add("--branch");
-        argv.add(properties.getGitBranch());
-        return argv;
-    }
-
-    private ProbeSnapshot refreshProbeSnapshot() {
-        ProbeSnapshot cached = probeSnapshot;
-        if (cached != null && Instant.now().isBefore(cached.expiresAt())) {
-            return cached;
-        }
-        synchronized (probeLock) {
-            cached = probeSnapshot;
-            if (cached != null && Instant.now().isBefore(cached.expiresAt())) {
-                return cached;
+        String imageTag = sanitizeImageTag(properties.getImageTag());
+        String payload = "REQUESTED_AT=" + Instant.now() + "\n"
+                + "IMAGE_TAG=" + imageTag + "\n";
+        Path tempFile = Files.createTempFile(parent, ".deploy-", ".tmp");
+        try {
+            Files.writeString(tempFile, payload, StandardCharsets.UTF_8);
+            try {
+                Files.move(tempFile, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(tempFile, target, StandardCopyOption.REPLACE_EXISTING);
             }
-            boolean commandAvailable = Files.isRegularFile(commandPath());
-            boolean sudoReady = commandAvailable && pingWrapper();
-            GitHead gitHead = readGitHead();
-            ProbeSnapshot fresh = new ProbeSnapshot(
-                    Instant.now().plusSeconds(PROBE_CACHE_SECONDS),
-                    commandAvailable,
-                    sudoReady,
-                    gitHead
-            );
-            probeSnapshot = fresh;
-            return fresh;
+        } catch (IOException ex) {
+            Files.deleteIfExists(tempFile);
+            throw ex;
         }
     }
 
-    private boolean pingWrapper() {
-        List<String> argv = new ArrayList<>();
-        if (properties.isUseSudo()) {
-            argv.add("sudo");
-            argv.add("-n");
+    private static String sanitizeImageTag(String rawTag) {
+        if (rawTag == null || rawTag.isBlank()) {
+            return "latest";
         }
-        argv.add(properties.getCommand());
-        argv.add("--ping");
-        HostCommandRunner.HostCommandResult result = hostCommandRunner.run(
-                new HostCommandRunner.HostCommand(argv, Path.of(properties.getRepoDir()), Duration.ofSeconds(8)));
-        return result.isSuccess() && result.output().contains(PING_TOKEN);
+        String trimmed = rawTag.trim();
+        if (trimmed.matches("^[A-Za-z0-9._-]+$")) {
+            return trimmed;
+        }
+        return "latest";
     }
 
-    private GitHead readGitHead() {
-        Path repoDir = Path.of(properties.getRepoDir());
-        if (!Files.isDirectory(repoDir.resolve(".git"))) {
-            String envSha = System.getenv("APP_GIT_SHA");
-            String envVersion = System.getenv("APP_VERSION");
-            if (envSha != null && !envSha.isBlank() && !"unknown".equalsIgnoreCase(envSha)) {
-                String shortSha;
-                if (envSha.length() > 7) {
-                    shortSha = envSha.substring(0, 7);
-                } else {
-                    shortSha = envSha;
-                }
-                String msg;
-                if (envVersion != null && !envVersion.isBlank()) {
-                    msg = "v" + envVersion;
-                } else {
-                    msg = "docker-image";
-                }
-                return new GitHead(properties.getGitBranch(), shortSha, msg);
+    private GitHead readReleaseHead() {
+        String envSha = System.getenv("APP_GIT_SHA");
+        String envVersion = System.getenv("APP_VERSION");
+        if (envSha != null && !envSha.isBlank() && !"unknown".equalsIgnoreCase(envSha)) {
+            String shortSha;
+            if (envSha.length() > SHORT_SHA_LENGTH) {
+                shortSha = envSha.substring(0, SHORT_SHA_LENGTH);
+            } else {
+                shortSha = envSha;
             }
-            return GitHead.unknown();
+            String msg;
+            if (envVersion != null && !envVersion.isBlank()) {
+                msg = "v" + envVersion;
+            } else {
+                msg = "docker-image";
+            }
+            return new GitHead(properties.getGitBranch(), shortSha, msg);
         }
-        String branch = firstLine(runGit(repoDir, List.of("git", "rev-parse", "--abbrev-ref", "HEAD")));
-        String commit = firstLine(runGit(repoDir, List.of("git", "rev-parse", "--short", "HEAD")));
-        String message = firstLine(runGit(repoDir, List.of("git", "log", "-1", "--pretty=%s")));
-        if (branch.isBlank() && commit.isBlank()) {
-            return GitHead.unknown();
-        }
-        String gitBranch;
-        if (branch.isBlank()) {
-            gitBranch = properties.getGitBranch();
-        } else {
-            gitBranch = branch;
-        }
-        return new GitHead(
-                gitBranch,
-                commit,
-                message
-        );
-    }
-
-    private String runGit(Path repoDir, List<String> argv) {
-        return hostCommandRunner.run(new HostCommandRunner.HostCommand(argv, repoDir, Duration.ofSeconds(8))).output();
+        return GitHead.unknown();
     }
 
     private DeployFileStatus readStatusFile() {
@@ -330,6 +281,13 @@ public class DeploymentService {
         }
     }
 
+    private static DeploymentState effectiveFileState(DeploymentState fileState, boolean triggerPending) {
+        if (triggerPending) {
+            return DeploymentState.RUNNING;
+        }
+        return fileState;
+    }
+
     private static Map<String, String> readKeyValues(Path path) {
         Map<String, String> values = new LinkedHashMap<>();
         try {
@@ -357,14 +315,14 @@ public class DeploymentService {
         }
     }
 
-    private static DeploymentState resolvePublicState(boolean enabled, boolean linuxHost, boolean commandAvailable,
-                                                      boolean sudoReady, DeploymentState fileState) {
+    private static DeploymentState resolvePublicState(boolean enabled, boolean linuxHost, boolean triggerDirExists,
+                                                      boolean triggerDirWritable, DeploymentState fileState) {
         if (fileState == DeploymentState.RUNNING
                 || fileState == DeploymentState.SUCCESS
                 || fileState == DeploymentState.FAILED) {
             return fileState;
         }
-        if (!enabled || !linuxHost || !commandAvailable || !sudoReady) {
+        if (!enabled || !linuxHost || !triggerDirExists || !triggerDirWritable) {
             return DeploymentState.UNAVAILABLE;
         }
         return DeploymentState.IDLE;
@@ -387,18 +345,8 @@ public class DeploymentService {
         return "Yayın şu anda başlatılamaz.";
     }
 
-    private static String startFailureMessage(String output) {
-        if (output == null || output.isBlank()) {
-            return "Yayın süreci başlatılamadı.";
-        }
-        if (output.toLowerCase(Locale.ROOT).contains("password")) {
-            return "Yayın yardımcısı şifre istedi. Konteynerde sudo kapalı olmalı.";
-        }
-        return output.lines().findFirst().orElse("Yayın süreci başlatılamadı.");
-    }
-
-    private Path commandPath() {
-        return Path.of(properties.getCommand());
+    private Path triggerPath() {
+        return Path.of(properties.getTriggerFile());
     }
 
     boolean isLinuxHost() {
@@ -406,21 +354,11 @@ public class DeploymentService {
         return os.toLowerCase(Locale.ROOT).contains("linux");
     }
 
-    private static String firstLine(String text) {
-        if (text == null || text.isBlank()) {
-            return "";
-        }
-        return text.lines().map(line -> line.trim()).filter(line -> !line.isBlank()).findFirst().orElse("");
-    }
-
     private static String emptyToNull(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
         return value;
-    }
-
-    private record ProbeSnapshot(Instant expiresAt, boolean commandAvailable, boolean sudoReady, GitHead gitHead) {
     }
 
     private record GitHead(String branch, String commit, String message) {

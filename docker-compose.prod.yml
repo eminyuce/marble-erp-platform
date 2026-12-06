@@ -1,20 +1,24 @@
-# Production stack for the server. The image is built by GitHub Actions
-# and pulled from Docker Hub. This file does not compile the application.
+# Production stack for the server. The image is built and Trivy-scanned by
+# GitHub Actions and pulled from Docker Hub. This file does not compile the app.
 #
 #   docker compose -f docker-compose.prod.yml pull
 #   docker compose -f docker-compose.prod.yml up -d
 #
 # No .env file is required. Defaults live in application-prod.yml and in the
-# environment entries below. Override a secret by exporting it before compose
-# (for example DB_PASSWORD) or by injecting a Docker secret into that variable.
+# environment entries below. Host secret files under /opt/marble-erp/secrets
+# are checked/created on the host by scripts/ensure_secrets.sh and mounted
+# read-only under /run/secrets/*.
 #
 # The live server already stores Postgres in the external volume
 # docker_postgres_data and RustFS files in /opt/rustfs/data.
 # Keep those attachments. Never run "docker compose down -v".
 #
-# Open http://localhost:81
-# DB_HOST inside the app container is the service name "postgres", never localhost.
-# The in-app Yayınla button pulls this image and recreates the stack.
+# Socketless deployment architecture:
+#   - The app container has NO /var/run/docker.sock, NO DOCKER_GID, NO docker CLI.
+#   - Clicking "Yeni Gelişmeleri Sahaya Taşı" writes /deploy-trigger/deploy.req.
+#   - Host systemd (ops/systemd/marble-erp-updater.path) observes that file and
+#     runs /usr/local/sbin/marble-erp-host-rollout outside the container.
+#   - App listens on unprivileged internal port 8080; host still publishes 81.
 
 name: marble-erp
 
@@ -87,9 +91,10 @@ services:
     restart: "no"
     volumes:
       - ${MARBLE_HOST_LOG_DIR:-/opt/marble-erp/logs}:/logs
+      - ${MARBLE_DEPLOY_TRIGGER_DIR:-/opt/marble-erp/deploy-trigger}:/deploy-trigger
       - uploads_data:/uploads
       - media_data:/media
-    command: ["sh", "-c", "mkdir -p /logs /uploads /media && chown -R 1001:1001 /logs /uploads /media && chmod 755 /logs /uploads /media"]
+    command: ["sh", "-c", "mkdir -p /logs /deploy-trigger /uploads /media && chown -R 1001:1001 /logs /uploads /media /deploy-trigger && chmod 755 /logs /uploads /media && chmod 750 /deploy-trigger"]
     networks:
       - marble-network
 
@@ -100,14 +105,16 @@ services:
     mem_limit: 2g
     cpus: 2
     stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     deploy:
       resources:
         limits:
           cpus: "2"
           memory: 2g
     restart: unless-stopped
-    group_add:
-      - "${DOCKER_GID:-999}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -117,17 +124,12 @@ services:
         condition: service_completed_successfully
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      PORT: "81"
-      SERVER_PORT: "81"
+      PORT: "8080"
+      SERVER_PORT: "8080"
       DOCKERHUB_USERNAME: ${DOCKERHUB_USERNAME:-guvenulu}
       APP_TAG: ${APP_TAG:-latest}
-      MARBLE_IN_CONTAINER: "true"
-      MARBLE_HOST_STACK_DIR: ${MARBLE_HOST_STACK_DIR:-/opt/marble-erp}
-      MARBLE_HOST_LOG_DIR: ${MARBLE_HOST_LOG_DIR:-/opt/marble-erp/logs}
       APP_DEPLOYMENT_ENABLED: "true"
-      APP_DEPLOYMENT_USE_SUDO: "false"
-      APP_DEPLOYMENT_COMMAND: /usr/local/sbin/marble-erp-inapp-deploy
-      APP_DEPLOYMENT_REPO_DIR: /stack
+      APP_DEPLOYMENT_TRIGGER_FILE: /deploy-trigger/deploy.req
       APP_DEPLOYMENT_LOG_FILE: /opt/marble-erp/logs/inapp-deploy.log
       APP_DEPLOYMENT_STATUS_FILE: /opt/marble-erp/logs/inapp-deploy.status
       APP_DEPLOYMENT_LOCK_FILE: /opt/marble-erp/logs/inapp-deploy.lock
@@ -139,12 +141,7 @@ services:
       REMEMBER_ME_KEY_FILE: /run/secrets/remember_me_key
       RUSTFS_ACCESS_KEY_FILE: /run/secrets/rustfs_access_key
       RUSTFS_SECRET_KEY_FILE: /run/secrets/rustfs_secret_key
-      # The TOTP key is not a compose secret: a missing file would stop "up" before the
-      # container exists. The entrypoint creates it on the host when missing (through the
-      # docker socket, never overwriting) and copies it into this private path.
-      TOTP_ENCRYPTION_KEY_FILE: /tmp/marble-secrets/totp_encryption_key
-      MARBLE_HOST_SECRETS_DIR: ${SECRETS_DIR:-/opt/marble-erp/secrets}
-      MARBLE_SECRETS_HELPER_IMAGE: alpine:3.24.1
+      TOTP_ENCRYPTION_KEY_FILE: /run/secrets/totp_encryption_key
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-marble_erp}
       APP_UPLOAD_DIR: /app/uploads
       APP_MEDIA_DIR: /app/media
@@ -164,14 +161,14 @@ services:
       SESSION_CLEANUP_CRON: "${SESSION_CLEANUP_CRON:-0 * * * * *}"
       PG_DUMP_PATH: pg_dump
     ports:
-      - "${APP_PORT:-81}:81"
+      - "${APP_PORT:-81}:8080"
     volumes:
       - uploads_data:/app/uploads
       - media_data:/app/media
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ${MARBLE_HOST_LOG_DIR:-/opt/marble-erp/logs}:/opt/marble-erp/logs
+      - ${MARBLE_DEPLOY_TRIGGER_DIR:-/opt/marble-erp/deploy-trigger}:/deploy-trigger
+      - ${MARBLE_HOST_LOG_DIR:-/opt/marble-erp/logs}:/opt/marble-erp/logs:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:81/health/ || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health/ || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -181,6 +178,7 @@ services:
       - remember_me_key
       - rustfs_access_key
       - rustfs_secret_key
+      - totp_encryption_key
     networks:
       - marble-network
 
@@ -193,11 +191,8 @@ secrets:
     file: ${SECRETS_DIR:-/opt/marble-erp/secrets}/rustfs_access_key.txt
   rustfs_secret_key:
     file: ${SECRETS_DIR:-/opt/marble-erp/secrets}/rustfs_secret_key.txt
-
-# Host secret files that are not compose secrets but are still checked by
-# scripts/ensure_secrets.sh before every in-app deploy.
-x-marble-host-secrets:
-  totp_encryption_key: ${SECRETS_DIR:-/opt/marble-erp/secrets}/totp_encryption_key.txt
+  totp_encryption_key:
+    file: ${SECRETS_DIR:-/opt/marble-erp/secrets}/totp_encryption_key.txt
 
 networks:
   marble-network:

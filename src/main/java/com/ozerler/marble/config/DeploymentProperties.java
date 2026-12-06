@@ -8,6 +8,8 @@ import lombok.Setter;
 
 /**
  * In-app production deploy settings. Enabled only on the Linux host (prod profile).
+ * The application container writes a signal file into a shared trigger directory; a host
+ * systemd.path unit observes it and performs the Docker Compose rollout outside the container.
  */
 @Configuration
 @ConfigurationProperties(prefix = "app.deployment")
@@ -24,14 +26,9 @@ public class DeploymentProperties {
     private boolean enabled = false;
 
     /**
-     * Wrapper that pulls the Docker Hub image and recreates the Compose stack.
+     * Signal file written by the unprivileged app container and watched by host systemd.path.
      */
-    private String command = "/usr/local/sbin/marble-erp-inapp-deploy";
-
-    /**
-     * Directory that contains {@code docker-compose.prod.yml}.
-     */
-    private String repoDir = "/home/eyuce/marble-erp-platform";
+    private String triggerFile = "/deploy-trigger/deploy.req";
 
     /**
      * Image published by GitHub Actions. Shown on the deployment screen.
@@ -49,11 +46,6 @@ public class DeploymentProperties {
     private String gitRemote = "origin";
 
     private String gitBranch = "main";
-
-    /**
-     * The systemd service user is not root, so the wrapper is invoked with {@code sudo -n}.
-     */
-    private boolean useSudo = true;
 
     /**
      * Treat a RUNNING status older than this as stale (crash / reboot mid-deploy).
