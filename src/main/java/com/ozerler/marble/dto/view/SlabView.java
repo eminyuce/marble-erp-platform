@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import com.ozerler.marble.model.enums.QualityGrade;
 import com.ozerler.marble.model.enums.SlabStatus;
 import com.ozerler.marble.model.enums.SurfaceFinish;
+import com.ozerler.marble.util.TurkishNumbers;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -57,7 +58,15 @@ public class SlabView extends AuditView {
     }
 
     public String getWorkshopSizedOptionLabel() {
-        return sizedBaseLabel() + " | Alan: " + nullSafe(surfaceAreaM2) + " m² | " + getCustomerName();
+        return sizedBaseLabel() + " | Alan: " + getAreaLabel() + " | " + getCustomerName();
+    }
+
+    public String getDimensionsLabel() {
+        return measure(thicknessCm) + " × " + measure(widthCm) + " × " + measure(lengthCm) + " cm";
+    }
+
+    public String getAreaLabel() {
+        return measure(surfaceAreaM2) + " m²";
     }
 
     private String sizedBaseLabel() {
@@ -65,12 +74,16 @@ public class SlabView extends AuditView {
                 + " | "
                 + getDisplayStoneType()
                 + " | "
-                + nullSafe(thicknessCm)
+                + measure(thicknessCm)
                 + " cm ("
-                + nullSafe(widthCm)
+                + measure(widthCm)
                 + "x"
-                + nullSafe(lengthCm)
+                + measure(lengthCm)
                 + " cm)";
+    }
+
+    private static String measure(BigDecimal value) {
+        return TurkishNumbers.quantity(value);
     }
 
     private static String nullSafe(Object value) {

@@ -213,15 +213,11 @@
             </div>
             <div class="detail-row">
                 <span class="detail-label">Ebatlar</span>
-                <span class="detail-value"
-                      th:text="${slab.thicknessCm} + ' × ' + ${slab.widthCm} + ' × ' + ${slab.lengthCm} + ' cm'">
-                    2 × 60 × 240 cm
-                </span>
+                <span class="detail-value" th:text="${slab.dimensionsLabel}">2 × 60 × 240 cm</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Alan</span>
-                <span class="detail-value"
-                      th:text="${#numbers.formatDecimal(slab.surfaceAreaM2, 1, 2)} + ' m²'">1.44 m²</span>
+                <span class="detail-value" th:text="${slab.areaLabel}">1,44 m²</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Kalite</span>

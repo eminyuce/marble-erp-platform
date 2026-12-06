@@ -231,7 +231,10 @@ class ProductionServiceTest {
         Mockito.when(slabRepository.findWithDetailsById(99L)).thenReturn(Optional.empty());
 
         Assertions.assertThatThrownBy(() -> productionService.getSlabWithDetails(99L))
-                .isInstanceOf(SlabNotFoundException.class);
+                .isInstanceOf(SlabNotFoundException.class)
+                .hasMessage("Plaka bulunamadı: 99");
+        Assertions.assertThat(new SlabNotFoundException(1000L))
+                .hasMessage("Plaka bulunamadı: 1000");
     }
 
     private static ProductionOrder sampleOrder(Long id, String orderNo) {

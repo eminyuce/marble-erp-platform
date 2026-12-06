@@ -51,7 +51,21 @@ class ViewLabelsTest {
                 .contains("Mermer")
                 .contains("Genel Stok");
         Assertions.assertThat(slab.getWorkshopSizedOptionLabel())
-                .contains("Alan:")
-                .contains("2.00");
+                .contains("Alan: 2 m²");
+        Assertions.assertThat(slab.getDimensionsLabel()).isEqualTo("2 × 100 × 200 cm");
+        Assertions.assertThat(slab.getAreaLabel()).isEqualTo("2 m²");
+    }
+
+    @Test
+    @DisplayName("Slab measures use a thousands dot and a decimal comma")
+    void slabMeasuresUseTurkishNotation() {
+        SlabView slab = new SlabView();
+        slab.setThicknessCm(new BigDecimal("2.50"));
+        slab.setWidthCm(new BigDecimal("160"));
+        slab.setLengthCm(new BigDecimal("3200"));
+        slab.setSurfaceAreaM2(new BigDecimal("5120.5"));
+
+        Assertions.assertThat(slab.getDimensionsLabel()).isEqualTo("2,5 × 160 × 3.200 cm");
+        Assertions.assertThat(slab.getAreaLabel()).isEqualTo("5.120,5 m²");
     }
 }

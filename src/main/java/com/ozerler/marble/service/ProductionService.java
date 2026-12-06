@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -268,15 +269,12 @@ public class ProductionService {
 
     @Transactional(readOnly = true)
     public Slab getSlabWithDetails(Long id) {
-        Objects.requireNonNull(id, getMessage("error.slab.id.required"));
-        return slabRepository.findWithDetailsById(id)
-                .orElseThrow(() -> new SlabNotFoundException(id));
+        return requireSlab(id, slabId -> slabRepository.findWithDetailsById(slabId));
     }
 
     @Transactional(readOnly = true)
     public SlabLabelDto getSlabLabelData(Long id, String passportBaseUrl) {
-        Slab slab = slabRepository.findByIdWithBlockAndQuarry(id)
-                .orElseThrow(() -> new SlabNotFoundException(id));
+        Slab slab = requireSlab(id, slabId -> slabRepository.findByIdWithBlockAndQuarry(slabId));
 
         String baseUrl;
         if (passportBaseUrl != null && !passportBaseUrl.isBlank()) {
@@ -329,11 +327,8 @@ public class ProductionService {
                            Integer glossLevel,
                            BigDecimal costPerM2,
                            SlabStatus status) {
-        Objects.requireNonNull(id, getMessage("error.slab.id.required"));
         Objects.requireNonNull(slabCode, getMessage("error.slab.code.required"));
-
-        Slab slab = slabRepository.findById(id)
-                .orElseThrow(() -> new SlabNotFoundException(id));
+        Slab slab = requireSlab(id, slabId -> slabRepository.findById(slabId));
 
         slab.setSlabCode(slabCode.trim());
         if (thicknessCm != null) {
@@ -362,6 +357,11 @@ public class ProductionService {
             slab.setStatus(status);
         }
         return slabRepository.save(slab);
+    }
+
+    private Slab requireSlab(Long id, Function<Long, Optional<Slab>> finder) {
+        Objects.requireNonNull(id, getMessage("error.slab.id.required"));
+        return finder.apply(id).orElseThrow(() -> new SlabNotFoundException(id));
     }
 
     /**
