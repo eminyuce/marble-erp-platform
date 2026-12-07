@@ -28,7 +28,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/help")
 @RequiredArgsConstructor
-public class HelpController {
+public class HelpController extends AbstractController {
 
     private final HelpService helpService;
 

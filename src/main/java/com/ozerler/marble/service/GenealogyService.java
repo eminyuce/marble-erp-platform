@@ -44,7 +44,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class GenealogyService {
+public class GenealogyService extends AbstractService {
 
     private final BlockRepository blockRepository;
     private final BlockViews blockViews;

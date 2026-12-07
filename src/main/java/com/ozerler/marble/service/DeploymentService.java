@@ -30,7 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class DeploymentService {
+public class DeploymentService extends AbstractService {
 
     private static final int SHORT_SHA_LENGTH = 7;
 

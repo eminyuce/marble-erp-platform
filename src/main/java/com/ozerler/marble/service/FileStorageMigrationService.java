@@ -32,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class FileStorageMigrationService {
+public class FileStorageMigrationService extends AbstractService {
 
     private final FileStorageRepository fileStorageRepository;
     private final ObjectStorageService objectStorageService;

@@ -67,7 +67,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class FactoryProductionService {
+public class FactoryProductionService extends AbstractService {
 
     private static final int SCRAP_CODE_RANGE = 10_000;
     private static final int SEQUENCE_MODULUS = 10000;

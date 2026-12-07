@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/account/2fa")
 @RequiredArgsConstructor
-public class AccountTwoFactorController {
+public class AccountTwoFactorController extends AbstractController {
 
     private static final String REDIRECT_SELF = "redirect:/account/2fa";
     private static final String ERROR = "errorMessage";

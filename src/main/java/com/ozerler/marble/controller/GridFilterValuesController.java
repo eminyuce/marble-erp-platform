@@ -16,7 +16,7 @@ import com.ozerler.marble.web.GridFilterValue;
  */
 @RestController
 @PreAuthorize("isAuthenticated()")
-public class GridFilterValuesController {
+public class GridFilterValuesController extends AbstractController {
 
     private final GridColumnFilterValuesService valuesService;
 

@@ -44,7 +44,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class QuarryInventoryService {
+public class QuarryInventoryService extends AbstractService {
 
     public static final String FUEL_TANK_ITEM_CODE = "OCAK-MAZOT-DEPO";
     public static final String FUEL_TANK_LOCATION_CODE = "OCK-MZ-01";

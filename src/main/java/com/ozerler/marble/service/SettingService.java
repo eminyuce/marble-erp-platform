@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class SettingService {
+public class SettingService extends AbstractService {
 
     private final SystemSettingRepository settingRepository;
 

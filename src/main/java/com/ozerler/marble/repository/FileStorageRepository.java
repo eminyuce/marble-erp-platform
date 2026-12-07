@@ -4,13 +4,12 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.ozerler.marble.model.FileStorage;
 
 @Repository
-public interface FileStorageRepository extends JpaRepository<FileStorage, Long> {
+public interface FileStorageRepository extends BaseRepository<FileStorage, Long> {
 
     List<FileStorage> findByEntityTypeAndEntityIdAndDeletedFalseOrderByCreatedDateAsc(String entityType, Long entityId);
 

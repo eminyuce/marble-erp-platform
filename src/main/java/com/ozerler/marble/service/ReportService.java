@@ -58,7 +58,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 @Transactional(readOnly = true)
-public class ReportService {
+public class ReportService extends AbstractService {
 
     private static final int ROW_ACCESS_WINDOW = 100;
     private static final int MAX_COLUMN_WIDTH = 20000;

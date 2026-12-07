@@ -43,7 +43,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class ExpenseService {
+public class ExpenseService extends AbstractService {
 
     private final CostTransactionRepository costTransactionRepository;
     private final CostCenterRepository costCenterRepository;

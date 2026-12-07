@@ -4,14 +4,13 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.ozerler.marble.model.BlockCustomerMark;
 import com.ozerler.marble.model.enums.BlockMarkStatus;
 
 @Repository
-public interface BlockCustomerMarkRepository extends JpaRepository<BlockCustomerMark, Long> {
+public interface BlockCustomerMarkRepository extends BaseRepository<BlockCustomerMark, Long> {
 
     @EntityGraph(attributePaths = {"customer"})
     List<BlockCustomerMark> findByBlockIdOrderByMarkedAtDesc(Long blockId);

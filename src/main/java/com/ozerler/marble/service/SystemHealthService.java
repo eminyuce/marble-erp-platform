@@ -41,7 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class SystemHealthService {
+public class SystemHealthService extends AbstractService {
 
     private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
     private static final int BYTES_PER_KIB = 1024;

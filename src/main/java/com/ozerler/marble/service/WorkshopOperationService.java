@@ -74,7 +74,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class WorkshopOperationService {
+public class WorkshopOperationService extends AbstractService {
 
     private final WorkshopMaterialReceiptRepository receiptRepository;
     private final SupplierMapper supplierMapper;

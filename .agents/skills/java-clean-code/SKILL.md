@@ -218,6 +218,8 @@ Dependencies should point in a controlled direction and domain logic should not 
 
 ## Logging
 
+* Prefer Lombok's `@Slf4j` annotation on the class and use the generated lowercase `log` field.
+* Do NOT write manual `private static final Logger LOG = LoggerFactory.getLogger(SomeClass.class);` declarations.
 * Use meaningful structured logging.
 * Do not log passwords, tokens, credentials, personal data, or sensitive information.
 * Avoid excessive debug/info logging.

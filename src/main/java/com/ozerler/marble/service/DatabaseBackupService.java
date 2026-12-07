@@ -65,7 +65,7 @@ import software.amazon.awssdk.services.s3.model.PutBucketLifecycleConfigurationR
 
 @Service
 @Slf4j
-public class DatabaseBackupService {
+public class DatabaseBackupService extends AbstractService {
 
     private static final Pattern SAFE_BACKUP_FILE_NAME =
             Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,180}\\.sql\\.gz");

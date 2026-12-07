@@ -54,7 +54,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class FactoryStockService {
+public class FactoryStockService extends AbstractService {
 
     private static final int CM2_PER_M2 = 10000;
 

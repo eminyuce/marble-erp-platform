@@ -28,7 +28,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Service
 @RequiredArgsConstructor
-public class PassportService {
+public class PassportService extends AbstractService {
 
     private final PalletRepository palletRepository;
     private final SlabRepository slabRepository;

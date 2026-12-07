@@ -22,7 +22,7 @@ import com.ozerler.marble.web.GridFilterValue;
  * Loads distinct values for a whitelisted grid column, capped for the header-filter list.
  */
 @Service
-public class GridColumnFilterValuesService {
+public class GridColumnFilterValuesService extends AbstractService {
 
     public static final int LIMIT = 100;
 

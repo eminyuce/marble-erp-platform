@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.SalesOrderDto;
 import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.model.enums.SalesOrderStatus;
@@ -32,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/sales")
 @RequiredArgsConstructor
-public class SalesController {
+public class SalesController extends AbstractController {
 
     private final SalesService salesService;
     private final MessageSource messageSource;

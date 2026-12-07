@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.ExpenseType;
 import com.ozerler.marble.service.CostAccountingService;
@@ -34,7 +35,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/costs")
 @RequiredArgsConstructor
-public class CostController {
+public class CostController extends AbstractController {
 
     private final FormLookupService formLookup;
 

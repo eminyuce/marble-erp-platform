@@ -41,7 +41,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class GlobalSearchService {
+public class GlobalSearchService extends AbstractService {
 
     private static final int PREFIX_MATCH_SCORE = 80;
     private static final int SUBTITLE_MATCH_SCORE = 40;

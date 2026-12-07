@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class BlockCostCalculationService {
+public class BlockCostCalculationService extends AbstractService {
 
     private final BlockRepository blockRepository;
     private final CostTransactionRepository costTransactionRepository;
