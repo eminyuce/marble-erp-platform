@@ -287,11 +287,19 @@ EOF
         pg_running="$(docker inspect -f '{{.State.Running}}' marble-erp-postgres 2>/dev/null || echo false)"
         rustfs_running="$(docker inspect -f '{{.State.Running}}' marble-rustfs 2>/dev/null || echo false)"
         if [ "$pg_running" = "true" ] && [ "$rustfs_running" = "true" ]; then
-            echo "$ docker compose -f docker-compose.prod.yml up -d --no-deps app"
-            docker compose --project-directory "$STACK_DIR" -f "$COMPOSE_FILE" up -d --no-deps app || code=1
+            echo "$ docker compose -f docker-compose.prod.yml up -d --no-deps --wait postgres rustfs"
+            docker compose --project-directory "$STACK_DIR" -f "$COMPOSE_FILE" up -d --no-deps --wait postgres rustfs || code=1
+            if [ "$code" -eq 0 ]; then
+                echo "$ docker compose -f docker-compose.prod.yml up -d --no-deps app"
+                docker compose --project-directory "$STACK_DIR" -f "$COMPOSE_FILE" up -d --no-deps app || code=1
+            fi
         else
             echo "$ docker compose -f docker-compose.prod.yml up -d --no-recreate"
             docker compose --project-directory "$STACK_DIR" -f "$COMPOSE_FILE" up -d --no-recreate || code=1
+            if [ "$code" -eq 0 ]; then
+                echo "$ docker compose -f docker-compose.prod.yml up -d --no-deps --wait postgres rustfs"
+                docker compose --project-directory "$STACK_DIR" -f "$COMPOSE_FILE" up -d --no-deps --wait postgres rustfs || code=1
+            fi
             if [ "$code" -eq 0 ]; then
                 echo "$ docker compose -f docker-compose.prod.yml up -d --no-deps app"
                 docker compose --project-directory "$STACK_DIR" -f "$COMPOSE_FILE" up -d --no-deps app || code=1
