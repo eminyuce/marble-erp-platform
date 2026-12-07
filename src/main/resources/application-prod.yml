@@ -8,11 +8,15 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: ${DB_POOL_MAX:5}
+      maximum-pool-size: ${DB_POOL_MAX:15}
       minimum-idle: ${DB_POOL_MIN_IDLE:2}
       idle-timeout: 300000
       connection-timeout: 20000
       max-lifetime: 1200000
+      leak-detection-threshold: 30000
+      data-source-properties:
+        connectTimeout: 10
+        socketTimeout: 60
   flyway:
     enabled: true
     baseline-on-migrate: true
@@ -36,6 +40,11 @@ spring:
   web:
     locale: tr
     locale-resolver: fixed
+    error:
+      include-message: never
+      include-exception: false
+      include-stacktrace: never
+      include-binding-errors: never
   messages:
     basename: messages
     encoding: UTF-8
@@ -43,6 +52,13 @@ spring:
 
 server:
   port: ${PORT:${SERVER_PORT:10000}}
+  tomcat:
+    connection-timeout: 20s
+  error:
+    include-message: never
+    include-exception: false
+    include-stacktrace: never
+    include-binding-errors: never
   request:
     header:
       forwarded:
@@ -84,6 +100,8 @@ management:
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: true
 
 # Public endpoint must be https on a public host. Startup fails otherwise.
 # RUSTFS_ENDPOINT stays on the internal Docker DNS name.
@@ -100,3 +118,7 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+logging:
+  level:
+    com.ozerler.marble: ${APP_LOG_LEVEL:INFO}
