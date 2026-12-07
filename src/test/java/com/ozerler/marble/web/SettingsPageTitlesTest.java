@@ -30,7 +30,10 @@ class SettingsPageTitlesTest {
                 .contains("class=\"admin-page-title\"")
                 .contains("Uygulama Logları")
                 .contains("class=\"text-xs text-slate-500 font-medium\"")
-                .contains("Kayıtlı sistem olaylarını ve hata kayıtlarını inceleyin.");
+                .contains("Kayıtlı sistem olaylarını ve hata kayıtlarını inceleyin.")
+                .contains("fragments/list-chrome :: breadcrumb('Uygulama Logları & Analiz')");
+        Assertions.assertThat(logs.indexOf("list-chrome :: breadcrumb"))
+                .isLessThan(logs.indexOf("admin-page-title"));
         Assertions.assertThat(logs.indexOf("admin-page-title"))
                 .isLessThan(logs.indexOf("admin/settings/sidebar"));
 

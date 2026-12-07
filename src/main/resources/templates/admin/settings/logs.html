@@ -198,6 +198,8 @@
      :class="{ 'is-compact': density === 'compact' }"
      x-init="window.logsPageState = $data; openLogFromHash()">
 
+    <div th:replace="~{fragments/list-chrome :: breadcrumb('Uygulama Logları & Analiz')}"></div>
+
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
             <div class="flex items-center gap-2">
