@@ -51,6 +51,7 @@ class ApplicationLogAdminControllerTest {
         Assertions.assertThat(model.getAttribute("availableLevels"))
                 .isEqualTo(List.of("ERROR", "WARN", "INFO", "DEBUG"));
         Assertions.assertThat(model.getAttribute("currentSection")).isEqualTo("settings");
+        Assertions.assertThat(model.getAttribute("pageTitle")).isEqualTo("Uygulama Logları");
     }
 
     @Test
