@@ -25,9 +25,27 @@ class SettingsPageTitlesTest {
                 .contains("Yedekleme ve RustFS")
                 .contains("class=\"admin-page-title\"");
 
-        Assertions.assertThat(Files.readString(TEMPLATES.resolve("logs.html"), StandardCharsets.UTF_8))
-                .contains("class=\"admin-page-title")
-                .contains("Uygulama Logları");
+        String logs = Files.readString(TEMPLATES.resolve("logs.html"), StandardCharsets.UTF_8);
+        Assertions.assertThat(logs)
+                .contains("class=\"admin-page-title\"")
+                .contains("Uygulama Logları")
+                .contains("class=\"text-xs text-slate-500 font-medium\"")
+                .contains("Kayıtlı sistem olaylarını ve hata kayıtlarını inceleyin.")
+                .contains("fragments/list-chrome :: breadcrumb('Uygulama Logları & Analiz')");
+        Assertions.assertThat(logs.indexOf("list-chrome :: breadcrumb"))
+                .isLessThan(logs.indexOf("admin-page-title"));
+        Assertions.assertThat(logs.indexOf("admin-page-title"))
+                .isLessThan(logs.indexOf("admin/settings/sidebar"));
+
+        String deployment = Files.readString(
+                Path.of("src/main/resources/templates/admin/deployment.html"), StandardCharsets.UTF_8);
+        Assertions.assertThat(deployment)
+                .contains("class=\"admin-page-title\"")
+                .contains("Yeni Gelişmeleri Sahaya Taşı")
+                .contains("class=\"text-xs text-slate-500 font-medium\"")
+                .contains("Son sürümü sunucuya indirir ve uygulamayı yeniden başlatır.");
+        Assertions.assertThat(deployment.indexOf("admin-page-title"))
+                .isLessThan(deployment.indexOf("admin/settings/sidebar"));
         Assertions.assertThat(Files.readString(TEMPLATES.resolve("template-form.html"), StandardCharsets.UTF_8))
                 .contains("class=\"admin-page-title\"")
                 .contains("E-posta şablonunu düzenle");

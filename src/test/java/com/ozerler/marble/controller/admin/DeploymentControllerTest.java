@@ -48,6 +48,7 @@ class DeploymentControllerTest {
 
         Assertions.assertThat(view).isEqualTo("admin/deployment");
         Assertions.assertThat(model.get("currentSection")).isEqualTo("settings");
+        Assertions.assertThat(model.get("pageTitle")).isEqualTo("Yeni Gelişmeleri Sahaya Taşı");
         Assertions.assertThat(model.get("deploymentStatus")).isNotNull();
     }
 

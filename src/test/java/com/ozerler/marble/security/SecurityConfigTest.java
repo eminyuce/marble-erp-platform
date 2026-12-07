@@ -188,7 +188,10 @@ class SecurityConfigTest {
         mockMvc.perform(MockMvcRequestBuilders.get("/admin/deployment"))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.view().name("admin/deployment"))
-                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Üretim Yayını")))
+                .andExpect(MockMvcResultMatchers.content().string(
+                        Matchers.containsString("class=\"admin-page-title\">Yeni Gelişmeleri Sahaya Taşı")))
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString(
+                        "Son sürümü sunucuya indirir ve uygulamayı yeniden başlatır.")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("deployment-start-btn")));
 
         mockMvc.perform(MockMvcRequestBuilders.get("/admin/dashboard/systemhealth/"))

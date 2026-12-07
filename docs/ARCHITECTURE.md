@@ -26,5 +26,5 @@ The stack stays fixed: Java 25, Spring Boot 4.x (currently 4.2.0), Spring Securi
 - Do not change Spring Session configuration, session Flyway migrations, or session logic.
 - Docker image: multi-stage build, Maven on Temurin 25 to compile, Temurin 25 JRE to run, non-root user, `-XX:MaxRAMPercentage=75.0`. Compose uses an explicit network, keeps the existing `docker_postgres_data` volume and `RUSTFS_DATA_DIR` mount, and healthchecks Postgres with `pg_isready` and the app with its health endpoint.
 - Tests: JUnit 5 and AssertJ. Integration tests that need a database use PostgreSQL via Testcontainers. Every new service method that contains business logic has a test.
-- Every pull request bumps `pom.xml` `<version>` by one patch step. See the Version bump section in [AGENTS.md](../AGENTS.md).
+- The project version is not edited in a pull request or a direct push. See the Version bump section in [AGENTS.md](../AGENTS.md).
 - The production Postgres volume name `docker_postgres_data` and the RustFS host path `RUSTFS_DATA_DIR` stay attached to existing data.

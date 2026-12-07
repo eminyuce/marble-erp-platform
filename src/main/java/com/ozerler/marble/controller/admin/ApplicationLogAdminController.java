@@ -78,6 +78,7 @@ public class ApplicationLogAdminController extends AbstractController {
         ApplicationLogKpiDto kpis = applicationLogService.getKpiMetrics();
         model.addAttribute("kpis", kpis);
         model.addAttribute("availableLevels", AVAILABLE_LEVELS);
+        model.addAttribute("pageTitle", "Uygulama Logları");
         model.addAttribute("currentSection", "settings");
         model.addAttribute(
                 "grid",

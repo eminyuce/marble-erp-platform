@@ -29,6 +29,7 @@ public class DeploymentController extends AbstractController {
 
     @GetMapping({"", "/"})
     public String page(Model model) {
+        model.addAttribute("pageTitle", "Yeni Gelişmeleri Sahaya Taşı");
         model.addAttribute("currentSection", "settings");
         model.addAttribute("deploymentStatus", deploymentService.currentStatus());
         return "admin/deployment";

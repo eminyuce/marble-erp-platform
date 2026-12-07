@@ -198,43 +198,39 @@
      :class="{ 'is-compact': density === 'compact' }"
      x-init="window.logsPageState = $data; openLogFromHash()">
 
+    <div th:replace="~{fragments/list-chrome :: breadcrumb('Uygulama Logları & Analiz')}"></div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="p-2 bg-[#2b6cb0] text-white rounded-xl shadow-sm">
+                    <i data-lucide="scroll-text" class="w-5 h-5 text-white"></i>
+                </span>
+                <div>
+                    <h1 class="admin-page-title">Uygulama Logları</h1>
+                    <p class="text-xs text-slate-500 font-medium">Kayıtlı sistem olaylarını ve hata kayıtlarını inceleyin.</p>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <button type="button" @click="openCleanupModal()"
+                    class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4 text-slate-500"></i>
+                <span>Eski Logları Temizle</span>
+            </button>
+            <button type="button" @click="reloadGrid()"
+                    class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>Yenile</span>
+            </button>
+        </div>
+    </div>
+
     <div class="flex flex-col lg:flex-row gap-5">
         <aside class="w-full lg:w-[260px] flex-shrink-0">
             <nav th:replace="~{admin/settings/sidebar :: categories(current='logs')}"></nav>
         </aside>
         <div class="flex-1 min-w-0 space-y-5">
-
-    <!-- Header Section -->
-    <div class="erp-list-header">
-        <div class="erp-list-header-main">
-            <div th:replace="~{fragments/list-chrome :: breadcrumb('Uygulama Logları & Analiz')}"></div>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-2">
-                <div>
-                    <h2 class="admin-page-title flex items-center gap-2">
-                        <span class="p-2 bg-amber-100 text-amber-800 rounded-xl">
-                            <i data-lucide="scroll-text" class="w-6 h-6 inline-block"></i>
-                        </span>
-                        <span>Uygulama Logları &amp; Hata Analizi</span>
-                    </h2>
-                    <p class="erp-list-lead">
-                        Sistemde gerçekleşen olayları, veritabanı loglarını, hata yığınlarını inceleyin, arayın ve kopyalayın.
-                    </p>
-                </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
-                    <button type="button" @click="openCleanupModal()"
-                            class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 flex items-center gap-1.5 transition cursor-pointer">
-                        <i data-lucide="trash-2" class="w-4 h-4 text-slate-500"></i>
-                        <span>Eski Logları Temizle</span>
-                    </button>
-                    <button type="button" @click="reloadGrid()"
-                            class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition cursor-pointer">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                        <span>Yenile</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- KPI Summary Cards (Son 24 Saat) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" th:if="${kpis != null}">

@@ -1,5 +1,5 @@
 ---
-description: Every pull request bumps the application version by one patch step in pom.xml.
+description: Version bumps are a separate commit on main and must never be edited inside a pull request or a direct feature push.
 alwaysApply: true
 ---
 
