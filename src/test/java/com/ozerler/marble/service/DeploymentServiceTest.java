@@ -202,6 +202,7 @@ class DeploymentServiceTest {
 
         Assertions.assertThat(script).contains("ensure_secrets.sh");
         Assertions.assertThat(script).contains("pull app");
+        Assertions.assertThat(script).contains("up -d --no-deps --wait postgres rustfs");
         Assertions.assertThat(script).contains("up -d --no-deps app");
         Assertions.assertThat(script).contains("rollback-previous");
         Assertions.assertThat(script).contains("last-known-good.env");

@@ -63,7 +63,7 @@ ENV SERVER_PORT=8080 \
     APP_GIT_SHA="${GIT_COMMIT_SHA}" \
     APP_UPLOAD_DIR=/app/uploads \
     APP_MEDIA_DIR=/app/media \
-    JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+    JAVA_OPTS="-XX:MaxRAMPercentage=65.0 -XX:+ExitOnOutOfMemoryError"
 
 EXPOSE 8080
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<configuration scan="true" scanPeriod="30 seconds">
+<configuration>
 
     <!-- Read application name and active profiles from Spring Environment -->
     <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="marble-erp-platform"/>
