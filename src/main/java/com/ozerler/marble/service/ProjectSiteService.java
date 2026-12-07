@@ -37,7 +37,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class ProjectSiteService {
+public class ProjectSiteService extends AbstractService {
 
     private static final int CODE_SUFFIX_MODULUS = 100000;
 

@@ -43,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class FactoryInventoryService {
+public class FactoryInventoryService extends AbstractService {
 
     public static final String FACTORY_FUEL_TANK_LOCATION_CODE = "FB-MZ-01";
     public static final String FACTORY_FUEL_TANK_ITEM_CODE = "FABRIKA-MAZOT-DEPO";

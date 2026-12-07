@@ -65,7 +65,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 @Transactional(readOnly = true)
-public class MasterDataService {
+public class MasterDataService extends AbstractService {
 
     private static final Set<String> CORE_STOCK_LOCATION_CODES = Set.of(
             Constants.STOCK_LOCATION_PRODUCTION_YARD,

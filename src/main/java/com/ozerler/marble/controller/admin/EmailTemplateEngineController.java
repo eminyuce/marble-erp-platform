@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.EmailPlaceholderSample;
 import com.ozerler.marble.dto.EmailPreviewDto;
 import com.ozerler.marble.dto.EmailTemplateDto;
@@ -45,7 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 @PreAuthorize("hasAnyRole('ADMIN', 'EXECUTIVE')")
 @RequiredArgsConstructor
 @Slf4j
-public class EmailTemplateEngineController {
+public class EmailTemplateEngineController extends AbstractController {
 
     private final EmailService emailService;
     private final SettingService settingService;

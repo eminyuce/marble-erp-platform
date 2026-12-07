@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.ozerler.marble.model.MaterialLot;
@@ -13,7 +12,7 @@ import com.ozerler.marble.model.enums.MaterialLotStatus;
 import com.ozerler.marble.model.enums.ProductForm;
 
 @Repository
-public interface MaterialLotRepository extends JpaRepository<MaterialLot, Long> {
+public interface MaterialLotRepository extends BaseRepository<MaterialLot, Long> {
 
     Optional<MaterialLot> findByLotCode(String lotCode);
 

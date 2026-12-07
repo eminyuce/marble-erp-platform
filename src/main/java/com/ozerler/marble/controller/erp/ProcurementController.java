@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.CostCenterDto;
 import com.ozerler.marble.dto.PurchaseOrderDto;
 import com.ozerler.marble.dto.TabulatorResponse;
@@ -36,7 +37,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/procurement")
 @RequiredArgsConstructor
-public class ProcurementController {
+public class ProcurementController extends AbstractController {
 
     private final ProcurementService procurementService;
     private final MessageSource messageSource;

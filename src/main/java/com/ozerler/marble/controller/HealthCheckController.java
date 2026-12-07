@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-public class HealthCheckController {
+public class HealthCheckController extends AbstractController {
 
     private final SystemHealthService systemHealthService;
 

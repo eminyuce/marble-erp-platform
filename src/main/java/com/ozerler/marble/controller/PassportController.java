@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/passport")
 @RequiredArgsConstructor
-public class PassportController {
+public class PassportController extends AbstractController {
 
     private final PassportService passportService;
 

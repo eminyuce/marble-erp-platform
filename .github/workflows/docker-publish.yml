@@ -58,7 +58,31 @@ jobs:
           print(f"version={version}")
           PY
 
-      - name: Build and push
+      - name: Build image for Trivy scan
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          load: true
+          push: false
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+            APP_VERSION=${{ steps.appver.outputs.version }}
+          tags: marble-erp-platform:trivy-scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: marble-erp-platform:trivy-scan
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+
+      - name: Push scanned image to Docker Hub
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -70,4 +94,3 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max

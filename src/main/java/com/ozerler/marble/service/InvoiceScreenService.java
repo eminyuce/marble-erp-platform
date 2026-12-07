@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class InvoiceScreenService {
+public class InvoiceScreenService extends AbstractService {
 
     private static final int MAX_ROWS = 500;
 

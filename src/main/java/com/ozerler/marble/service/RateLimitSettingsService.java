@@ -23,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class RateLimitSettingsService {
+public class RateLimitSettingsService extends AbstractService {
 
     private static final List<String> OVERRIDE_KEYS = List.of(
             Constants.SETTING_KEY_RATE_LIMITING,

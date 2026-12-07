@@ -4,13 +4,12 @@ import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.ozerler.marble.model.SiteInstallation;
 
 @Repository
-public interface SiteInstallationRepository extends JpaRepository<SiteInstallation, Long> {
+public interface SiteInstallationRepository extends BaseRepository<SiteInstallation, Long> {
 
     @EntityGraph(attributePaths = {"location"})
     List<SiteInstallation> findByProjectIdOrderByInstalledOnDesc(Long projectId);

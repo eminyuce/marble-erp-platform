@@ -18,10 +18,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ozerler.marble.dto.DependencyHealth;
 import com.ozerler.marble.dto.HealthResponse;
 import com.ozerler.marble.service.SystemHealthService;
+
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class HealthCheckControllerTest {
@@ -31,7 +33,7 @@ class HealthCheckControllerTest {
 
     private MockMvc mockMvc;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @BeforeEach
     void setUp() {
@@ -132,8 +134,7 @@ class HealthCheckControllerTest {
                 .getContentAsString();
 
         var tree = objectMapper.readTree(json);
-        Assertions.assertThat(tree.fieldNames())
-                .toIterable()
+        Assertions.assertThat(tree.propertyNames())
                 .containsExactly("status");
     }
 

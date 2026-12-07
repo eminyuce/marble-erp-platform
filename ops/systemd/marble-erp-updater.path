@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch Ozerler Mermer ERP deploy trigger file
+
+[Path]
+PathExists=/opt/marble-erp/deploy-trigger/deploy.req
+Unit=marble-erp-updater.service
+
+[Install]
+WantedBy=multi-user.target

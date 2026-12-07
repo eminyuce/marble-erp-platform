@@ -13,7 +13,7 @@
 
     <groupId>com.ozerler</groupId>
     <artifactId>marble-erp-platform</artifactId>
-    <version>1.0.17</version>
+    <version>1.0.18</version>
     <name>Özerler Mermer ERP</name>
     <description>Enterprise Marble ERP Platform - Physical Traceability, Waste Management &amp; Dynamic Cost Accounting</description>
 
@@ -21,7 +21,7 @@
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <awssdk.version>2.59.7</awssdk.version>
+        <awssdk.version>2.60.0</awssdk.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
     </properties>
@@ -106,14 +106,10 @@
         </dependency>
         <dependency>
             <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- Lombok -->
+        <!-- MapStruct & Lombok -->
         <dependency>
             <groupId>org.mapstruct</groupId>
             <artifactId>mapstruct</artifactId>
@@ -123,12 +119,6 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
-        </dependency>
-
-        <!-- Jackson for JSON processing -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
         </dependency>
 
         <!-- ZXing for QR Code / Barcode Generation -->
@@ -143,7 +133,6 @@
             <version>3.5.4</version>
         </dependency>
 
-        <!-- Apache Tika for content-based media type detection -->
         <!-- Offline TOTP (RFC 6238). The library name only; it never calls a Google service.
              httpclient is excluded: it is only used by the library's QR URL helper, which we do not use. -->
         <dependency>
@@ -166,6 +155,8 @@
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
         </dependency>
+
+        <!-- Apache Tika for content-based media type detection -->
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-core</artifactId>
@@ -173,11 +164,6 @@
         </dependency>
 
         <!-- Apache POI for Excel (.xlsx) Report Generation -->
-        <dependency>
-            <groupId>org.apache.poi</groupId>
-            <artifactId>poi</artifactId>
-            <version>6.0.0</version>
-        </dependency>
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
@@ -221,10 +207,21 @@
             <version>9.0</version>
         </dependency>
 
-        <!-- S3-compatible object storage (RustFS / AWS S3) -->
+        <!-- S3-compatible object storage (RustFS / AWS S3).
+             Uses UrlConnectionHttpClient explicitly, so unused Netty and Apache HTTP clients are excluded. -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache5-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
@@ -244,11 +241,6 @@
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>testcontainers</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
@@ -260,7 +252,7 @@
         <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
-            <version>1.4.1</version>
+            <version>1.5.1</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -320,7 +312,6 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <systemPropertyVariables>
-                        <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <net.bytebuddy.experimental>true</net.bytebuddy.experimental>
                     </systemPropertyVariables>
                 </configuration>
@@ -401,7 +392,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- PMD Static Code Analysis -->
+            <!-- Checkstyle Static Code Analysis -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
@@ -432,6 +423,7 @@
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>
                 </configuration>
             </plugin>
+            <!-- PMD Static Code Analysis -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-pmd-plugin</artifactId>

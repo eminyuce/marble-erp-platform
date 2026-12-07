@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.domain.FactoryProcessRouting;
 import com.ozerler.marble.dto.ProductionOrderDto;
 import com.ozerler.marble.dto.SlabDto;
@@ -53,7 +54,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/production")
 @RequiredArgsConstructor
-public class ProductionController {
+public class ProductionController extends AbstractController {
 
     private final ProductionService productionService;
     private final FactoryProductionService factoryProductionService;

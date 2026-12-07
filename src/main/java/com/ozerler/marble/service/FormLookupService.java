@@ -66,7 +66,7 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class FormLookupService {
+public class FormLookupService extends AbstractService {
 
     private final CustomerRepository customerRepository;
     private final BlockViews blockViews;

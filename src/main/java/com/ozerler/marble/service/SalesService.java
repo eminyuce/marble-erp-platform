@@ -37,7 +37,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class SalesService {
+public class SalesService extends AbstractService {
 
     private static final int ORDER_NO_RANGE = 99999;
 

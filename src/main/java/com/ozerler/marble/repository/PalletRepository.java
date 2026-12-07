@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -12,7 +11,7 @@ import com.ozerler.marble.model.Pallet;
 import com.ozerler.marble.model.enums.StockLocationType;
 
 @Repository
-public interface PalletRepository extends JpaRepository<Pallet, Long> {
+public interface PalletRepository extends BaseRepository<Pallet, Long> {
     Optional<Pallet> findByPalletCode(String palletCode);
 
     boolean existsByPalletCode(String palletCode);

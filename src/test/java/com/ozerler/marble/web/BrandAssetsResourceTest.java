@@ -8,13 +8,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ozerler.marble.common.Constants;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 class BrandAssetsResourceTest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().build();
 
     @Test
     @DisplayName("packaged icons, wordmark and a valid web manifest are present")
@@ -49,12 +51,12 @@ class BrandAssetsResourceTest {
             manifestJson = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         JsonNode manifest = MAPPER.readTree(manifestJson);
-        Assertions.assertThat(manifest.get("name").asText()).isEqualTo("Özerler Mermer ERP");
-        Assertions.assertThat(manifest.get("short_name").asText()).isEqualTo("Özerler ERP");
-        Assertions.assertThat(manifest.get("theme_color").asText()).isEqualTo(Constants.THEME_COLOR);
-        Assertions.assertThat(manifest.get("background_color").asText()).isEqualTo("#ffffff");
+        Assertions.assertThat(manifest.get("name").asString()).isEqualTo("Özerler Mermer ERP");
+        Assertions.assertThat(manifest.get("short_name").asString()).isEqualTo("Özerler ERP");
+        Assertions.assertThat(manifest.get("theme_color").asString()).isEqualTo(Constants.THEME_COLOR);
+        Assertions.assertThat(manifest.get("background_color").asString()).isEqualTo("#ffffff");
         Assertions.assertThat(manifest.get("icons")).hasSize(3);
-        Assertions.assertThat(manifest.get("icons").get(2).get("purpose").asText()).isEqualTo("maskable");
+        Assertions.assertThat(manifest.get("icons").get(2).get("purpose").asString()).isEqualTo("maskable");
     }
 
     @Test

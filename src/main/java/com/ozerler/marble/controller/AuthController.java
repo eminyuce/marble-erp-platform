@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 @Controller
 @RequiredArgsConstructor
-public class AuthController {
+public class AuthController extends AbstractController {
 
     private final MessageSource messageSource;
     private final MathCaptchaService captchaService;

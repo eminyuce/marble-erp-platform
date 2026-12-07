@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class MachineFuelService {
+public class MachineFuelService extends AbstractService {
 
     private static final int DEFAULT_PAGE_SIZE = 25;
 

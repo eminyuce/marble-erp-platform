@@ -9,8 +9,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The deploy must check secrets before "compose up", and the TOTP key must not be a compose
- * secret (a missing compose secret file stops "up" before the container exists).
+ * Verifies the socketless secret wiring: the host updater prepares all secret files (including
+ * TOTP) before "compose up", Docker Compose mounts totp_encryption_key read-only via /run/secrets,
+ * and the container entrypoint never touches docker.sock.
  */
 class DeploySecretWiringTest {
 
@@ -19,44 +20,50 @@ class DeploySecretWiringTest {
     }
 
     @Test
-    @DisplayName("Compose no longer requires the TOTP key as a file secret but still lists it for the preflight")
+    @DisplayName("Compose mounts totp_encryption_key as a read-only secret without docker.sock")
     void composeWiring() throws IOException {
         String compose = read("docker-compose.prod.yml");
-        String appSecrets = compose.substring(compose.indexOf("  app:"), compose.indexOf("\nsecrets:"));
-        Assertions.assertThat(appSecrets)
-                .doesNotContain("- totp_encryption_key")
-                .contains("TOTP_ENCRYPTION_KEY_FILE: /tmp/marble-secrets/totp_encryption_key")
-                .contains("MARBLE_HOST_SECRETS_DIR:");
+        String appSection = compose.substring(compose.indexOf("  app:"), compose.indexOf("\nsecrets:"));
+        Assertions.assertThat(appSection)
+                .contains("- totp_encryption_key")
+                .contains("TOTP_ENCRYPTION_KEY_FILE: /run/secrets/totp_encryption_key")
+                .doesNotContain("/var/run/docker.sock")
+                .doesNotContain("DOCKER_GID")
+                .doesNotContain("MARBLE_HOST_SECRETS_DIR:");
+
         String topLevelSecrets = compose.substring(compose.indexOf("\nsecrets:"),
-                compose.indexOf("\nx-marble-host-secrets:"));
-        Assertions.assertThat(topLevelSecrets).doesNotContain("totp_encryption_key");
-        Assertions.assertThat(compose).contains("x-marble-host-secrets:\n  totp_encryption_key: ");
+                compose.indexOf("\nnetworks:"));
+        Assertions.assertThat(topLevelSecrets)
+                .contains("totp_encryption_key:")
+                .contains("totp_encryption_key.txt");
     }
 
     @Test
-    @DisplayName("The image ships the preflight script and the entrypoint prepares the TOTP key before Java")
-    void imageWiring() throws IOException {
-        Assertions.assertThat(read("Dockerfile")).contains("scripts/ensure_secrets.sh /stack/scripts/");
-        String entrypoint = read("scripts/docker-entrypoint.sh");
-        Assertions.assertThat(entrypoint.indexOf("ensure_totp_key\nfi"))
-                .isPositive()
-                .isLessThan(entrypoint.lastIndexOf("exec java"));
-        Assertions.assertThat(entrypoint).contains("< /stack/scripts/ensure_secrets.sh");
+    @DisplayName("Entrypoint is socketless and does not spawn helper containers")
+    void entrypointIsSocketless() throws IOException {
+        String entrypoint = read("scripts/docker-entrypoint.sh").lines()
+                .filter(line -> !line.stripLeading().startsWith("#"))
+                .reduce("", (left, right) -> left + "\n" + right);
+        Assertions.assertThat(entrypoint)
+                .doesNotContain("docker run")
+                .doesNotContain("ensure_totp_key")
+                .contains("exec java");
     }
 
     @Test
-    @DisplayName("The in-app rollout runs the preflight before pull and up, and keeps the rollback")
+    @DisplayName("Host rollout runs ensure_secrets preflight before pull and up, and keeps rollback")
     void rolloutRunsPreflightFirst() throws IOException {
-        String script = read("scripts/deploy_from_app.sh");
-        int preflight = script.indexOf("if ! preflight_secrets; then");
-        int composePull = script.indexOf("\\$STACK/docker-compose.prod.yml\" pull app");
-        int composeUp = script.indexOf("\\$STACK/docker-compose.prod.yml\" up -d --no-deps app");
+        String script = read("ops/systemd/rollout.sh");
+        int preflight = script.indexOf("sh \"$ENSURE_SECRETS\"");
+        int composePull = script.indexOf(
+                "docker compose --project-directory \"$STACK_DIR\" -f \"$COMPOSE_FILE\" pull app");
+        int composeUp = script.indexOf(
+                "docker compose --project-directory \"$STACK_DIR\" -f \"$COMPOSE_FILE\" up -d --no-deps app");
         Assertions.assertThat(preflight).isPositive().isLessThan(composePull).isLessThan(composeUp);
-        Assertions.assertThat(script).contains("/stack/scripts/ensure_secrets.sh").contains("rollback-previous");
+        Assertions.assertThat(script).contains("rollback-previous").contains("PREV_IMAGE_DIGEST");
 
-        int hostPreflight = script.indexOf("sh \"$REPO_ROOT/scripts/ensure_secrets.sh\"");
-        int hostPull = script.indexOf("docker compose \"${compose_args[@]}\" pull app");
-        Assertions.assertThat(hostPreflight).isPositive().isLessThan(hostPull);
+        String installer = read("ops/systemd/install-host-updater.sh");
+        Assertions.assertThat(installer).contains("ensure_secrets.sh").contains("totp_encryption_key.txt");
     }
 
     @Test

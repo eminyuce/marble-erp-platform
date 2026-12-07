@@ -43,7 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class QuarryOperationService {
+public class QuarryOperationService extends AbstractService {
 
     private final BlockRepository blockRepository;
     private final BlockViews blockViews;

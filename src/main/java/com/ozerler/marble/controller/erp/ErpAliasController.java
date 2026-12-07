@@ -3,8 +3,10 @@ package com.ozerler.marble.controller.erp;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import com.ozerler.marble.controller.AbstractController;
+
 @Controller
-public class ErpAliasController {
+public class ErpAliasController extends AbstractController {
 
     @GetMapping("/quarry")
     public String quarry() {

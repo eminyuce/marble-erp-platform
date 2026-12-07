@@ -16,7 +16,7 @@ import com.ozerler.marble.common.Constants;
  * the noindex / X-Robots-Tag signals; indexing itself is not permitted.
  */
 @Controller
-public class RobotsTxtController {
+public class RobotsTxtController extends AbstractController {
 
     /**
      * Returns the robots.txt body as UTF-8 text/plain with a one-day cache.

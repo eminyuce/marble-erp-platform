@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class TwoFactorSettingsService {
+public class TwoFactorSettingsService extends AbstractService {
 
     public static final String KEY_MODE = "security.2fa.mode";
     public static final String KEY_ENFORCED = "security.2fa.enforced";

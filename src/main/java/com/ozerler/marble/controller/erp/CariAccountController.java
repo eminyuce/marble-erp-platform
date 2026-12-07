@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.model.enums.BusinessUnit;
 
 /**
@@ -12,7 +13,7 @@ import com.ozerler.marble.model.enums.BusinessUnit;
  */
 @Controller("cariAccountController")
 @RequestMapping("/accounts")
-public class CariAccountController {
+public class CariAccountController extends AbstractController {
 
     @GetMapping
     public String accountsIndex(@RequestParam(value = "unit", required = false) BusinessUnit unit) {

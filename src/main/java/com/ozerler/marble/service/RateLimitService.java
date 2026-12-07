@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class RateLimitService {
+public class RateLimitService extends AbstractService {
 
     /**
      * İstek sınırlandırma katmanları — endpoint türüne göre farklı limitler uygulanır.

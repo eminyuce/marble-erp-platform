@@ -61,7 +61,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class QuarryBlockService {
+public class QuarryBlockService extends AbstractService {
 
     private static final String DEFAULT_QUARRY_SECTION = "A3";
     private static final int BLOCK_CODE_SEQUENCE_WIDTH = 3;

@@ -22,12 +22,12 @@ import com.ozerler.marble.model.StockMovement;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.StockMovementType;
 
-public class StockMovementRepositoryCustomImpl implements StockMovementRepositoryCustom {
-
-    private final EntityManager entityManager;
+public class StockMovementRepositoryCustomImpl
+        extends AbstractCustomRepository
+        implements StockMovementRepositoryCustom {
 
     public StockMovementRepositoryCustomImpl(EntityManager entityManager) {
-        this.entityManager = entityManager;
+        super(entityManager);
     }
 
     @Override
@@ -39,14 +39,14 @@ public class StockMovementRepositoryCustomImpl implements StockMovementRepositor
                                                LocalDateTime toDate,
                                                Pageable pageable) {
         MovementFilter filter = new MovementFilter(movementType, sourceDept, targetDept, customerId, fromDate, toDate);
-        CriteriaBuilder builder = entityManager.getCriteriaBuilder();
+        CriteriaBuilder builder = criteriaBuilder();
 
         CriteriaQuery<StockMovement> rows = builder.createQuery(StockMovement.class);
         Root<StockMovement> root = rows.from(StockMovement.class);
         rows.select(root).where(predicates(builder, root, filter));
         rows.orderBy(orders(builder, root, pageable.getSort()));
 
-        TypedQuery<StockMovement> query = entityManager.createQuery(rows);
+        TypedQuery<StockMovement> query = entityManager().createQuery(rows);
         query.setHint("jakarta.persistence.fetchgraph", movementGraph());
         query.setFirstResult((int) pageable.getOffset());
         query.setMaxResults(pageable.getPageSize());
@@ -55,12 +55,12 @@ public class StockMovementRepositoryCustomImpl implements StockMovementRepositor
         CriteriaQuery<Long> count = builder.createQuery(Long.class);
         Root<StockMovement> countRoot = count.from(StockMovement.class);
         count.select(builder.count(countRoot)).where(predicates(builder, countRoot, filter));
-        long total = entityManager.createQuery(count).getSingleResult();
+        long total = entityManager().createQuery(count).getSingleResult();
         return new PageImpl<>(content, pageable, total);
     }
 
     private EntityGraph<StockMovement> movementGraph() {
-        EntityGraph<StockMovement> graph = entityManager.createEntityGraph(StockMovement.class);
+        EntityGraph<StockMovement> graph = entityManager().createEntityGraph(StockMovement.class);
         graph.addAttributeNodes("block", "slab", "stockItem", "fromLocation", "toLocation", "customer", "invoice");
         return graph;
     }

@@ -11,8 +11,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
@@ -49,12 +47,13 @@ import com.ozerler.marble.util.MessageUtils;
 import com.ozerler.marble.util.UniqueCodes;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
-public class WorkshopCutService {
+public class WorkshopCutService extends AbstractService {
 
-    private static final Logger LOG = LoggerFactory.getLogger(WorkshopCutService.class);
     private static final int ITEM_CODE_RANGE = 10_000;
     private static final int SCRAP_SUFFIX_MODULUS = 10000;
 
@@ -325,7 +324,7 @@ public class WorkshopCutService {
         } else {
             cutOrderNo = "new";
         }
-        LOG.info("No posted workshop expenses for cut order {}; applying {} overhead fallback",
+        log.info("No posted workshop expenses for cut order {}; applying {} overhead fallback",
                 cutOrderNo, Constants.WORKSHOP_OVERHEAD_FACTOR);
         return baseCostPerM2
                 .multiply(Constants.WORKSHOP_OVERHEAD_FACTOR)
