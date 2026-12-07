@@ -5,6 +5,12 @@ services:
     image: postgres:16-alpine
     container_name: marble-erp-postgres
     restart: always
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1536m}
+    shm_size: 256m
+    deploy:
+      resources:
+        limits:
+          memory: ${POSTGRES_MEM_LIMIT:-1536m}
     environment:
       POSTGRES_DB: ${DB_NAME:-marble_erp}
       POSTGRES_USER: ${DB_USERNAME:-marbleuser}
@@ -37,6 +43,11 @@ services:
     image: rustfs/rustfs:1.0.1
     container_name: marble-rustfs
     restart: unless-stopped
+    mem_limit: ${RUSTFS_MEM_LIMIT:-512m}
+    deploy:
+      resources:
+        limits:
+          memory: ${RUSTFS_MEM_LIMIT:-512m}
     depends_on:
       rustfs-perms:
         condition: service_completed_successfully
@@ -80,11 +91,16 @@ services:
       dockerfile: Dockerfile
     container_name: marble-erp-app
     init: true
+    mem_limit: ${APP_MEM_LIMIT:-2g}
     stop_grace_period: 30s
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    deploy:
+      resources:
+        limits:
+          memory: ${APP_MEM_LIMIT:-2g}
     restart: always
     depends_on:
       postgres:
