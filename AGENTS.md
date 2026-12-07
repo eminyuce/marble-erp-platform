@@ -38,15 +38,16 @@ Every change must follow [docs/DEVELOPMENT_STANDARDS.md](docs/DEVELOPMENT_STANDA
 
 ## Version bump
 
-Every pull request bumps the application version by one patch step.
+A version change must never ride along in a feature commit. Pull requests and direct pushes to `main` leave the version lines untouched, so a bump cannot conflict with them.
 
-- Source of truth: `pom.xml` `<version>` (`major.minor.patch`).
-- Read the `pom.xml` `<version>` on the PR's base branch (`main` unless another base is named). Increase the patch component by exactly one. `1.0.0` becomes `1.0.1`, `1.0.5` becomes `1.0.6`. Do not skip numbers and do not bump major or minor unless a breaking or feature release is explicitly requested.
-- Set `<project><version>` in `pom.xml` to that new value. Do not change the Spring Boot parent version for this rule.
-- Also set `app.version` in `src/main/resources/application.yml` to that same value.
-- Do not invent another version in Java, workflows, or docs, and do not hardcode the new version anywhere else. Image builds and Docker/GitLab tags read `pom.xml`. Runtime version comes from Spring Boot `build-info` (`/actuator/info`, system health, deployment console), which the `spring-boot-maven-plugin` `build-info` goal generates from `pom.xml`.
-- Bump once per pull request, not once per commit. If this branch already bumped the version once for its PR, do not bump it again on later commits to the same PR.
-- `.github/workflows/version-bump.yml` rejects a PR to `main` whose `pom.xml` version is not greater than `main`.
+Code lands on `main` in either of two ways: a pull request is merged, or a developer pushes straight to `main`. Both are normal. Neither one edits the version by hand.
+
+- Source of truth: `pom.xml` `<version>` (`major.minor.patch`). `app.version` in `src/main/resources/application.yml` is that same value. `app.asset-version` stays `${app.version}`.
+- `.github/workflows/version-bump.yml` is the only writer of those two lines. After a push to `main` whose tip did not already change the version, the workflow increases the patch by one and pushes that as its own commit. A pull request that changes either line is rejected.
+- Do not set `<project><version>`, `app.version`, a template fallback, or a test expectation to a new number. Do not change the Spring Boot parent version for this rule.
+- The workflow commit message ends with `[skip version]`, so the bump does not bump itself. If that push races with another landing, the workflow resets to the latest `main` and bumps that tip once. It edits only the two version lines, which feature work does not edit.
+- Patch is the default. A landing commit whose message contains `Version: minor` or `Version: major` makes the workflow bump that component instead and reset the lower components. Do not request a major or minor bump unless that release was explicitly asked for.
+- Image builds and Docker tags read `pom.xml`. Runtime version comes from Spring Boot `build-info` (`/actuator/info`, system health, deployment console), which the `spring-boot-maven-plugin` `build-info` goal generates from `pom.xml`.
 
 ## Architecture
 

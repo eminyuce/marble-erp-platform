@@ -28,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class BarcodeService {
+public class BarcodeService extends AbstractService {
 
     private final MessageSource messageSource;
 

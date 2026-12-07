@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class HelpService {
+public class HelpService extends AbstractService {
 
     private static final Pattern PAGE_KEY_PATTERN = Pattern.compile("^[a-z0-9][a-z0-9-]{0,63}$");
 

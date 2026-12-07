@@ -41,7 +41,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class UserService {
+public class UserService extends AbstractService {
 
     private final UserRepository userRepository;
     private final RoleMapper roleMapper;

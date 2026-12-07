@@ -52,7 +52,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class PalletShipmentService {
+public class PalletShipmentService extends AbstractService {
 
     private final PalletRepository palletRepository;
     private final PalletItemRepository palletItemRepository;

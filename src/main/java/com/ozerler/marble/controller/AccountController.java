@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/account")
 @RequiredArgsConstructor
-public class AccountController {
+public class AccountController extends AbstractController {
 
     private final UserService userService;
     private final MessageSource messageSource;

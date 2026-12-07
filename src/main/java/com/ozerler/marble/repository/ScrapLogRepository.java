@@ -7,7 +7,6 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -16,7 +15,7 @@ import com.ozerler.marble.model.enums.ScrapReasonCode;
 import com.ozerler.marble.web.GridColumnFilterRewriter;
 
 @Repository
-public interface ScrapLogRepository extends JpaRepository<ScrapLog, Long> {
+public interface ScrapLogRepository extends BaseRepository<ScrapLog, Long> {
 
     Optional<ScrapLog> findByScrapCode(String scrapCode);
 

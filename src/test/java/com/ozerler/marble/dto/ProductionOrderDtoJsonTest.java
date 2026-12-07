@@ -6,15 +6,17 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ozerler.marble.model.Block;
 import com.ozerler.marble.model.ProductionOrder;
 import com.ozerler.marble.model.enums.ProcessType;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
 class ProductionOrderDtoJsonTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     @DisplayName("ProductionOrderDto keeps status as the API code and adds status_label")
@@ -28,8 +30,8 @@ class ProductionOrderDtoJsonTest {
 
         JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(dto));
 
-        Assertions.assertThat(json.path("status").asText()).isEqualTo("COMPLETED");
-        Assertions.assertThat(json.path("status_label").asText()).isEqualTo("Tamamlandı");
+        Assertions.assertThat(json.path("status").asString()).isEqualTo("COMPLETED");
+        Assertions.assertThat(json.path("status_label").asString()).isEqualTo("Tamamlandı");
         Assertions.assertThat(json.has("statusLabel")).isFalse();
     }
 

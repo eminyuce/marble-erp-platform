@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.BackupItemDto;
 import com.ozerler.marble.dto.BackupOperationStatus;
 import com.ozerler.marble.exception.StorageException;
@@ -38,7 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 @PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
 @Slf4j
-public class BackupAdminController {
+public class BackupAdminController extends AbstractController {
 
     private final DatabaseBackupService backupService;
 

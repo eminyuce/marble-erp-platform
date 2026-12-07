@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("${spring.web.error.path:${error.path:/error}}")
 @RequiredArgsConstructor
-public class AppErrorController implements ErrorController {
+public class AppErrorController extends AbstractController implements ErrorController {
 
     private static final ErrorAttributeOptions HTML_OPTIONS = ErrorAttributeOptions.of(
             Include.MESSAGE,

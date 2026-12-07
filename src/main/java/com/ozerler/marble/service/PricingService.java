@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import com.ozerler.marble.common.Constants;
 
 @Service
-public class PricingService {
+public class PricingService extends AbstractService {
 
     /**
      * Immutable result holding pricing simulation output

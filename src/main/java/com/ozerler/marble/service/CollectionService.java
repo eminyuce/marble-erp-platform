@@ -39,7 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class CollectionService {
+public class CollectionService extends AbstractService {
 
     private static final int CHECK_WARNING_DAYS = 15;
 

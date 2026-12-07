@@ -5,9 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,34 +23,29 @@ class DeploymentServiceTest {
     @TempDir
     private Path tempDir;
 
-    private Path commandFile;
-    private Path repoDir;
+    private Path triggerDir;
+    private Path triggerFile;
     private Path logFile;
     private Path statusFile;
-    private RecordingCommandRunner commandRunner;
     private DeploymentProperties properties;
     private DeploymentService deploymentService;
 
     @BeforeEach
     void setUp() throws Exception {
-        commandFile = tempDir.resolve("marble-erp-inapp-deploy");
-        Files.writeString(commandFile, "#!/bin/sh\necho READY\n", StandardCharsets.UTF_8);
-        repoDir = tempDir.resolve("repo");
-        Files.createDirectories(repoDir.resolve(".git"));
+        triggerDir = tempDir.resolve("deploy-trigger");
+        Files.createDirectories(triggerDir);
+        triggerFile = triggerDir.resolve("deploy.req");
         logFile = tempDir.resolve("inapp-deploy.log");
         statusFile = tempDir.resolve("inapp-deploy.status");
 
         properties = new DeploymentProperties();
         properties.setEnabled(true);
-        properties.setCommand(commandFile.toString());
-        properties.setRepoDir(repoDir.toString());
+        properties.setTriggerFile(triggerFile.toString());
         properties.setLogFile(logFile.toString());
         properties.setStatusFile(statusFile.toString());
         properties.setLockFile(tempDir.resolve("inapp-deploy.lock").toString());
-        properties.setUseSudo(false);
 
-        commandRunner = new RecordingCommandRunner();
-        deploymentService = new DeploymentService(properties, commandRunner);
+        deploymentService = new DeploymentService(properties);
     }
 
     @Test
@@ -68,23 +60,22 @@ class DeploymentServiceTest {
     }
 
     @Test
-    @DisplayName("currentStatus refuses to start when the wrapper binary is missing")
-    void currentStatusMissingCommandCannotStart() throws Exception {
-        Files.deleteIfExists(commandFile);
+    @DisplayName("currentStatus refuses to start when the trigger directory is missing")
+    void currentStatusMissingTriggerDirCannotStart() throws Exception {
+        Files.deleteIfExists(triggerDir);
 
         DeploymentStatusDto status = deploymentService.currentStatus();
 
         Assertions.assertThat(status.isCanStart()).isFalse();
-        Assertions.assertThat(status.getBlockingReasons()).anyMatch(reason -> reason.contains("yardımcısı"));
+        Assertions.assertThat(status.getBlockingReasons()).anyMatch(reason -> reason.contains("tetikleme dizini"));
         Assertions.assertThat(status.isCommandAvailable()).isFalse();
     }
 
     @Test
-    @DisplayName("startDeploy launches the wrapper and reports accepted when probes pass")
-    void startDeployWhenReadyStartsWrapper() {
-        commandRunner.pingOutput = DeploymentService.PING_TOKEN;
-        commandRunner.startExitCode = 0;
-        DeploymentService linuxService = new DeploymentService(properties, commandRunner) {
+    @DisplayName("startDeploy writes deploy.req atomically and reports accepted when ready")
+    void startDeployWhenReadyWritesTriggerFile() throws Exception {
+        properties.setImageTag("1.0.18");
+        DeploymentService linuxService = new DeploymentService(properties) {
             @Override
             boolean isLinuxHost() {
                 return true;
@@ -95,16 +86,33 @@ class DeploymentServiceTest {
 
         Assertions.assertThat(result.isAccepted()).isTrue();
         Assertions.assertThat(result.getState()).isEqualTo(DeploymentState.RUNNING);
-        Assertions.assertThat(commandRunner.startedCommands).isNotEmpty();
-        Assertions.assertThat(commandRunner.startedCommands.getLast()).contains(commandFile.toString());
-        Assertions.assertThat(commandRunner.startedCommands.getLast()).doesNotContain("sudo");
+        Assertions.assertThat(triggerFile).isRegularFile();
+        String content = Files.readString(triggerFile, StandardCharsets.UTF_8);
+        Assertions.assertThat(content).contains("REQUESTED_AT=").contains("IMAGE_TAG=1.0.18");
+    }
+
+    @Test
+    @DisplayName("startDeploy rejects duplicate trigger while deploy.req is pending")
+    void startDeployRejectsWhenTriggerPending() throws Exception {
+        Files.writeString(triggerFile, "REQUESTED_AT=2026-01-01T00:00:00Z\nIMAGE_TAG=latest\n", StandardCharsets.UTF_8);
+        DeploymentService linuxService = new DeploymentService(properties) {
+            @Override
+            boolean isLinuxHost() {
+                return true;
+            }
+        };
+
+        DeploymentStartResult result = linuxService.startDeploy();
+
+        Assertions.assertThat(result.isAccepted()).isFalse();
+        Assertions.assertThat(result.getState()).isEqualTo(DeploymentState.RUNNING);
     }
 
     @Test
     @DisplayName("currentStatus on a non-Linux host cannot start a production deploy")
     void currentStatusNonLinuxCannotStart() {
         properties.setEnabled(true);
-        DeploymentService windowsService = new DeploymentService(properties, commandRunner) {
+        DeploymentService windowsService = new DeploymentService(properties) {
             @Override
             boolean isLinuxHost() {
                 return false;
@@ -134,8 +142,7 @@ class DeploymentServiceTest {
 
         Assertions.assertThat(result.isAccepted()).isFalse();
         Assertions.assertThat(result.getState()).isEqualTo(DeploymentState.RUNNING);
-        Assertions.assertThat(commandRunner.startedCommands)
-                .noneMatch(argv -> argv.contains(commandFile.toString()) && !argv.contains("--ping"));
+        Assertions.assertThat(triggerFile).doesNotExist();
     }
 
     @Test
@@ -170,32 +177,30 @@ class DeploymentServiceTest {
     }
 
     @Test
-    @DisplayName("docker-compose.prod.yml avoids /stack file bind mounts and fixes volume permissions recursively")
-    void prodComposeAvoidsStackFileMountsAndFixesVolumePerms() throws Exception {
-        String compose = Files.readString(Path.of("docker-compose.prod.yml"), StandardCharsets.UTF_8);
+    @DisplayName("docker-compose.prod.yml removes docker.sock, hardens app container, and mounts trigger dir")
+    void prodComposeIsSocketlessAndHardened() throws Exception {
+        String compose = stripComments(Files.readString(Path.of("docker-compose.prod.yml"), StandardCharsets.UTF_8));
 
+        Assertions.assertThat(compose).doesNotContain("/var/run/docker.sock");
+        Assertions.assertThat(compose).doesNotContain("DOCKER_GID");
         Assertions.assertThat(compose).doesNotContain("./docker-compose.prod.yml:/stack/docker-compose.prod.yml");
         Assertions.assertThat(compose).doesNotContain("./.env:/stack/.env");
-        Assertions.assertThat(compose).contains("chown -R 1001:1001 /logs /uploads /media");
+        Assertions.assertThat(compose).contains("no-new-privileges:true");
+        Assertions.assertThat(compose).contains("cap_drop:");
+        Assertions.assertThat(compose).contains("- ALL");
+        Assertions.assertThat(compose).contains(":/deploy-trigger");
+        Assertions.assertThat(compose).contains(":/opt/marble-erp/logs:ro");
+        Assertions.assertThat(compose).contains("\"${APP_PORT:-81}:8080\"");
+        Assertions.assertThat(compose).contains("SERVER_PORT: \"8080\"");
+        Assertions.assertThat(compose).contains("chown -R 1001:1001 /logs /uploads /media /deploy-trigger");
     }
 
     @Test
-    @DisplayName("deploy_from_app.sh syncs compose file from pulled image and marks status FAILED if docker run fails")
-    void deployFromAppScriptSyncsComposeFileAndHandlesLaunchFailure() throws Exception {
-        String script = Files.readString(Path.of("scripts/deploy_from_app.sh"), StandardCharsets.UTF_8);
+    @DisplayName("Host systemd rollout script performs app-only update, deep health check, and automatic rollback")
+    void hostRolloutScriptUsesAppOnlyUpdateAndAutomaticRollback() throws Exception {
+        String script = stripComments(Files.readString(Path.of("ops/systemd/rollout.sh"), StandardCharsets.UTF_8));
 
-        Assertions.assertThat(script).contains("-v \"${host_stack}:${host_stack}\"");
-        Assertions.assertThat(script).contains("docker cp \"\\$cid:/stack/docker-compose.prod.yml\"");
-        Assertions.assertThat(script).contains("write_status \"FAILED\" \"$started_at\"");
-        Assertions.assertThat(script).contains("chown -R 1001:1001 /logs");
-    }
-
-    @Test
-    @DisplayName(
-            "deploy_from_app.sh performs app-only update with --no-deps app, deep health check, and automatic rollback")
-    void deployFromAppScriptUsesAppOnlyUpdateAndAutomaticRollback() throws Exception {
-        String script = Files.readString(Path.of("scripts/deploy_from_app.sh"), StandardCharsets.UTF_8);
-
+        Assertions.assertThat(script).contains("ensure_secrets.sh");
         Assertions.assertThat(script).contains("pull app");
         Assertions.assertThat(script).contains("up -d --no-deps app");
         Assertions.assertThat(script).contains("rollback-previous");
@@ -210,35 +215,41 @@ class DeploymentServiceTest {
         Assertions.assertThat(script).contains("Spring Framework:");
         Assertions.assertThat(script).contains("Git commit:");
         Assertions.assertThat(script).contains("Flyway şema sürümü");
-        Assertions.assertThat(script).doesNotContain("RUSTFS_SECRET_KEY");
-        Assertions.assertThat(script).doesNotContain("DB_PASSWORD");
         Assertions.assertThat(script).doesNotContain("down -v");
         Assertions.assertThat(script).doesNotContain("volume rm");
         Assertions.assertThat(script).doesNotContain("volume prune");
     }
 
     @Test
-    @DisplayName("Dockerfile and .dockerignore bundle compose files, scripts, and docker-compose v2 plugin")
-    void dockerfileAndDockerignoreBundleStackAndComposePlugin() throws Exception {
-        String dockerfile = Files.readString(Path.of("Dockerfile"), StandardCharsets.UTF_8);
+    @DisplayName("Dockerfile strips docker CLI and deploy scripts, runs non-root on port 8080")
+    void dockerfileIsSocketlessAndUsesUnprivilegedPort() throws Exception {
+        String dockerfile = stripComments(Files.readString(Path.of("Dockerfile"), StandardCharsets.UTF_8));
         String dockerignore = Files.readString(Path.of(".dockerignore"), StandardCharsets.UTF_8);
 
         Assertions.assertThat(dockerignore).doesNotContain("!.env.example");
-        Assertions.assertThat(dockerfile).contains("/usr/local/lib/docker/cli-plugins/docker-compose");
-        Assertions.assertThat(dockerfile).contains("COPY docker-compose.prod.yml /stack/docker-compose.prod.yml");
-        Assertions.assertThat(dockerfile).contains("COPY docker/docker-compose.yml /stack/docker-compose.yml");
+        Assertions.assertThat(dockerfile).doesNotContain("download.docker.com/linux/static");
+        Assertions.assertThat(dockerfile).doesNotContain("/usr/local/lib/docker/cli-plugins/docker-compose");
+        Assertions.assertThat(dockerfile).doesNotContain("marble-erp-inapp-deploy");
         Assertions.assertThat(dockerfile).doesNotContain(".env.example");
+        Assertions.assertThat(dockerfile).contains("USER 1001:1001");
+        Assertions.assertThat(dockerfile).contains("EXPOSE 8080");
+        Assertions.assertThat(dockerfile).contains("http://127.0.0.1:8080/health/");
+        Assertions.assertThat(dockerfile).contains("postgresql-client");
         Assertions.assertThat(dockerfile).contains("ENTRYPOINT [\"/usr/local/bin/docker-entrypoint.sh\"]");
     }
 
     @Test
-    @DisplayName("Production compose, CI/CD pipelines, and operational scripts enforce zero-data-loss rules")
-    void productionInfrastructureEnforcesZeroDataLossRules() throws Exception {
+    @DisplayName("Production compose, CI/CD pipelines, systemd units, and operational scripts enforce security rules")
+    void productionInfrastructureEnforcesZeroDataLossAndSecurityRules() throws Exception {
         String prodCompose = Files.readString(Path.of("docker-compose.prod.yml"), StandardCharsets.UTF_8);
         String githubWorkflow =
                 Files.readString(
                         Path.of(".github/workflows/docker-publish.yml"), StandardCharsets.UTF_8);
-        String gitlabCi = Files.readString(Path.of(".gitlab-ci.yml"), StandardCharsets.UTF_8);
+        String pathUnit = Files.readString(Path.of("ops/systemd/marble-erp-updater.path"), StandardCharsets.UTF_8);
+        String serviceUnit =
+                Files.readString(Path.of("ops/systemd/marble-erp-updater.service"), StandardCharsets.UTF_8);
+        String installer =
+                Files.readString(Path.of("ops/systemd/install-host-updater.sh"), StandardCharsets.UTF_8);
         String backupScript = Files.readString(Path.of("scripts/backup_production.sh"), StandardCharsets.UTF_8);
         String rollbackScript = Files.readString(Path.of("scripts/rollback_production.sh"), StandardCharsets.UTF_8);
         String freshInstallScript = Files.readString(Path.of("scripts/init_fresh_install.sh"), StandardCharsets.UTF_8);
@@ -247,43 +258,21 @@ class DeploymentServiceTest {
         Assertions.assertThat(prodCompose).contains("external: true");
         Assertions.assertThat(githubWorkflow).contains("type=sha");
         Assertions.assertThat(githubWorkflow).contains("GIT_COMMIT_SHA=${{ github.sha }}");
-        Assertions.assertThat(gitlabCi).contains("./scripts/deploy_from_app.sh --foreground");
+        Assertions.assertThat(githubWorkflow).contains("aquasecurity/trivy-action");
+        Assertions.assertThat(githubWorkflow).contains("severity: CRITICAL,HIGH");
+        Assertions.assertThat(pathUnit).contains("PathExists=/opt/marble-erp/deploy-trigger/deploy.req");
+        Assertions.assertThat(serviceUnit).contains("ExecStart=/usr/local/sbin/marble-erp-host-rollout");
+        Assertions.assertThat(installer).contains("marble-erp-updater.path");
+        Assertions.assertThat(installer).contains("ensure_secrets.sh");
         Assertions.assertThat(backupScript).contains("-Fc");
         Assertions.assertThat(backupScript).contains("pg_restore --list");
         Assertions.assertThat(rollbackScript).contains("up -d --no-deps app");
         Assertions.assertThat(freshInstallScript).contains("Existing production installation detected");
     }
 
-    private static final class RecordingCommandRunner implements HostCommandRunner {
-        private final List<List<String>> startedCommands = new ArrayList<>();
-        private String pingOutput = DeploymentService.PING_TOKEN;
-        private int startExitCode = 0;
-        private final AtomicInteger gitCalls = new AtomicInteger();
-
-        @Override
-        public HostCommandResult run(HostCommand command) {
-            List<String> argv = command.argv();
-            startedCommands.add(List.copyOf(argv));
-            if (argv.contains("--ping")) {
-                return new HostCommandResult(0, pingOutput);
-            }
-            if (!argv.isEmpty() && "git".equals(argv.getFirst())) {
-                gitCalls.incrementAndGet();
-                if (argv.contains("--abbrev-ref")) {
-                    return new HostCommandResult(0, "main");
-                }
-                if (argv.contains("--short")) {
-                    return new HostCommandResult(0, "abc1234");
-                }
-                return new HostCommandResult(0, "latest commit");
-            }
-            String value;
-            if (startExitCode == 0) {
-                value = "started";
-            } else {
-                value = "failed";
-            }
-            return new HostCommandResult(startExitCode, value);
-        }
+    private static String stripComments(String text) {
+        return text.lines()
+                .filter(line -> !line.stripLeading().startsWith("#"))
+                .reduce("", (left, right) -> left + "\n" + right);
     }
 }

@@ -57,7 +57,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class FileStorageService {
+public class FileStorageService extends AbstractService {
 
     private final FileStorageRepository fileStorageRepository;
     private final MessageSource messageSource;

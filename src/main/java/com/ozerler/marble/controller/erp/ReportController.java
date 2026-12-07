@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.service.ReportService;
 import com.ozerler.marble.util.ExportFilenames;
 import com.ozerler.marble.util.HttpDownloads;
@@ -32,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 @PreAuthorize("hasAnyRole('ADMIN', 'EXECUTIVE', 'FINANCE', 'FACTORY_MANAGER')")
 @RequiredArgsConstructor
 @Slf4j
-public class ReportController {
+public class ReportController extends AbstractController {
 
     private final ReportService reportService;
 

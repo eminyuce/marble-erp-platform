@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.CutOrderDto;
 import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.view.CutOrderView;
@@ -37,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/workshop")
 @RequiredArgsConstructor
-public class WorkshopController {
+public class WorkshopController extends AbstractController {
 
     private final WorkshopCutService workshopCutService;
     private final WorkshopOperationService workshopOperationService;

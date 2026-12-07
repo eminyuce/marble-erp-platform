@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.DeploymentLogDto;
 import com.ozerler.marble.dto.DeploymentStartResult;
 import com.ozerler.marble.dto.DeploymentStatusDto;
@@ -22,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/admin/deployment")
 @PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
-public class DeploymentController {
+public class DeploymentController extends AbstractController {
 
     private final DeploymentService deploymentService;
 

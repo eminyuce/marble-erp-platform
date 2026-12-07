@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.GenealogyNodeDto;
 import com.ozerler.marble.service.GenealogyService;
 
@@ -18,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @Controller
 @RequestMapping("/genealogy")
 @RequiredArgsConstructor
-public class GenealogyController {
+public class GenealogyController extends AbstractController {
 
     private final GenealogyService genealogyService;
     private final MessageSource messageSource;

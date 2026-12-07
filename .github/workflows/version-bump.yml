@@ -4,52 +4,74 @@ on:
   pull_request:
     branches:
       - main
-
-permissions:
-  contents: read
+  push:
+    branches:
+      - main
 
 jobs:
-  pom-version-increased:
+  reject-hand-edited-version:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Require pom.xml version greater than main
+      - name: Require the project version to stay equal to main
         run: |
           git fetch origin main
-          python3 - <<'PY'
-          import subprocess
-          import xml.etree.ElementTree as ET
+          python3 .github/scripts/app-version.py check origin/main
 
-          NS = {"m": "http://maven.apache.org/POM/4.0.0"}
+  bump-after-landing:
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip version]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: version-bump-main
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
 
-          def project_version(xml_text):
-              root = ET.fromstring(xml_text)
-              node = root.find("m:version", NS)
-              if node is None or not node.text or not node.text.strip():
-                  raise SystemExit("pom.xml is missing the project version")
-              return node.text.strip()
-
-          def parse(version):
-              parts = version.split(".")
-              if len(parts) != 3 or not all(part.isdigit() for part in parts):
-                  raise SystemExit(
-                      f"pom.xml version must be numeric major.minor.patch, got {version}"
-                  )
-              return tuple(int(part) for part in parts)
-
-          current = project_version(open("pom.xml", encoding="utf-8").read())
-          base_xml = subprocess.check_output(
-              ["git", "show", "origin/main:pom.xml"], text=True
-          )
-          base = project_version(base_xml)
-          if parse(current) <= parse(base):
-              raise SystemExit(
-                  f"pom.xml version {current} must be greater than main ({base}). "
-                  "Bump the patch component by one."
-              )
-          print(f"pom.xml version {current} is greater than main ({base})")
-          PY
+      - name: Bump the patch and push
+        run: |
+          set -eu
+          prepare_bump() {
+            version="$(python3 .github/scripts/app-version.py bump)"
+            if [ -z "$version" ]; then
+              return 0
+            fi
+            git add pom.xml src/main/resources/application.yml
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "chore: bump app version to ${version} [skip version]"
+            printf '%s' "$version" > "$RUNNER_TEMP/version-bumped"
+          }
+          git fetch origin main
+          git reset --hard origin/main
+          rm -f "$RUNNER_TEMP/version-bumped"
+          prepare_bump
+          if [ ! -f "$RUNNER_TEMP/version-bumped" ]; then
+            echo "version already advanced by the landing commit"
+            exit 0
+          fi
+          for _attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            git fetch origin main
+            git reset --hard origin/main
+            rm -f "$RUNNER_TEMP/version-bumped"
+            prepare_bump
+            if [ ! -f "$RUNNER_TEMP/version-bumped" ]; then
+              exit 0
+            fi
+          done
+          echo "could not push the version bump"
+          exit 1

@@ -479,7 +479,7 @@ docker compose -f docker/docker-compose.yml up -d postgres rustfs
 
 `/actuator/info` herkese açıktır. `release` altında pom sürümü (`build-info`), derleme zamanı, `APP_GIT_SHA` (yoksa `unknown`), dal, Spring Boot ve Spring Framework sürümleri, Java, aktif profil, depolama tipi, kova, `sessionStore` (`JDBC`) ve imaj adı vardır. Gizli anahtar yoktur.
 
-Her pull request yama sürümünü bir artırır. `pom.xml` içindeki `<version>` ile `application.yml` içindeki `app.version` aynıdır. Şu an **1.0.2**. Aynı PR’da ikinci kez artırılmaz. `major` veya `minor` ancak istenirse değişir. Taban daldan büyük olmayan sürüm `.github/workflows/version-bump.yml` ile reddedilir. `/actuator/info` sürümü `pom.xml` üzerinden `build-info` ile okunur; sürümü başka dosyaya elle yazmayın.
+Sürüm satırı bir pull request’e veya `main`’e yapılan doğrudan gönderime yazılmaz; böylece sürüm artışı çakışma çıkarmaz. Kod `main`’e pull request ile ya da doğrudan push ile inebilir. İnişten sonra `.github/workflows/version-bump.yml` yama sürümünü kendi commit’inde bir artırır. `pom.xml` içindeki `<version>` ile `application.yml` içindeki `app.version` aynıdır. `major` veya `minor` ancak açıkça istenirse, iniş commit mesajında `Version: major` veya `Version: minor` ile istenir. `/actuator/info` sürümü `pom.xml` üzerinden `build-info` ile okunur.
 
 ---
 

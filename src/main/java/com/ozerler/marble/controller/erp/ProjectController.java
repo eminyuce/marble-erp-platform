@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ozerler.marble.common.Constants;
+import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.ProjectDto;
 import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.model.enums.ConsumptionType;
@@ -39,7 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/projects")
 @RequiredArgsConstructor
 @Slf4j
-public class ProjectController {
+public class ProjectController extends AbstractController {
 
     private final FormLookupService formLookup;
 

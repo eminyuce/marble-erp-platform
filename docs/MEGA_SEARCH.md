@@ -1925,8 +1925,8 @@ Rollback: set `app.search.mega.enabled=false`; the top bar falls back to the old
 
 ### PR checklist (repo rules)
 
-- Bump `pom.xml` `<version>` by one patch (e.g., `1.0.13` → `1.0.14`) and set `app.version` in `application.yml` to the same value.
-- Recompile Tailwind after adding classes; bump the asset version so `?v=` cache-busting changes.
+- Do not edit `pom.xml` `<version>` or `app.version`. The version-bump workflow on `main` increases the patch after the change lands, which also changes `?v=` because `app.asset-version` is `${app.version}`.
+- Recompile Tailwind after adding classes.
 - Export any new shared JS functions on `window` if templates call them.
 - Run `./mvnw verify` (Checkstyle, PMD, ArchUnit, JaCoCo) and the Playwright suite.
 - Add the new Flyway migration and update `FlywayPostgresSliceTest` expectations.

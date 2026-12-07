@@ -6,13 +6,15 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ozerler.marble.model.CutOrder;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 class CutOrderDtoJsonTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
     @DisplayName("CutOrderDto serializes workshop grid fields as snake_case")
@@ -32,12 +34,12 @@ class CutOrderDtoJsonTest {
 
         JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(dto));
 
-        Assertions.assertThat(json.path("cut_order_no").asText()).isEqualTo("CUT-2026-0001");
-        Assertions.assertThat(json.path("project_name").asText()).isEqualTo("Villa");
+        Assertions.assertThat(json.path("cut_order_no").asString()).isEqualTo("CUT-2026-0001");
+        Assertions.assertThat(json.path("project_name").asString()).isEqualTo("Villa");
         Assertions.assertThat(json.path("item_count").asInt()).isEqualTo(4);
         Assertions.assertThat(json.path("total_area_m2").decimalValue()).isEqualByComparingTo("3.8400");
-        Assertions.assertThat(json.path("status").asText()).isEqualTo("COMPLETED");
-        Assertions.assertThat(json.path("status_label").asText()).isEqualTo("Tamamlandı");
+        Assertions.assertThat(json.path("status").asString()).isEqualTo("COMPLETED");
+        Assertions.assertThat(json.path("status_label").asString()).isEqualTo("Tamamlandı");
         Assertions.assertThat(json.has("cutOrderNo")).isFalse();
         Assertions.assertThat(json.has("statusLabel")).isFalse();
         Assertions.assertThat(json.has("projectName")).isFalse();

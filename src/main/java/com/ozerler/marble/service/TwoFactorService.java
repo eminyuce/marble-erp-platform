@@ -34,7 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class TwoFactorService {
+public class TwoFactorService extends AbstractService {
 
     private static final String SECRET_CONTEXT = "totp-secret:";
     private static final String BACKUP_CONTEXT = "backup-codes:";

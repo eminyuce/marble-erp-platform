@@ -58,10 +58,10 @@ Temel ilke: **Kullanıcı lokal ortamda test edip açık onay vermeden HİÇBİR
 
 ### Adım 4: Onay Sonrası Sürüm ve Push Protokolü
 - SADECE kullanıcıdan onay alındıktan sonra:
-  1. `app.asset-version` güncellenir (`pr-release-protocol` gereği).
+  1. `pom.xml` sürümü ve `app.version` elle değiştirilmez. Değişiklik `main`’e inince sürüm iş akışı yamayı kendi commit’inde artırır.
   2. Tailwind CSS derlenir (`npm run build`).
   3. Testler çalıştırılır (`./mvnw test`).
-  4. Git commit ve push adımları kullanıcının belirlediği dal ve yöntemle gerçekleştirilir.
+  4. Git commit ve push adımları kullanıcının belirlediği dal ve yöntemle gerçekleştirilir. Doğrudan `main`’e push da geçerlidir; sürüm satırına dokunulmaz.
 
 ---
 

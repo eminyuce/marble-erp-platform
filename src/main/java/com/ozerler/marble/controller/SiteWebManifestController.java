@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
  * servlet containers and reverse proxies do not infer from the file extension.
  */
 @Controller
-public class SiteWebManifestController {
+public class SiteWebManifestController extends AbstractController {
 
     private static final MediaType MANIFEST_JSON =
             new MediaType("application", "manifest+json", StandardCharsets.UTF_8);

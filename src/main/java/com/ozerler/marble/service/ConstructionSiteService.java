@@ -51,7 +51,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class ConstructionSiteService {
+public class ConstructionSiteService extends AbstractService {
 
     private final ProjectRepository projectRepository;
     private final SiteMapper siteMapper;

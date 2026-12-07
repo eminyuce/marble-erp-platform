@@ -90,6 +90,7 @@ Prefer `calculateProductionCost()` over `calcProdCost()`.
 
 ## Logging & Comments
 
+* Prefer Lombok's `@Slf4j` annotation on the class and use the generated lowercase `log` field; do NOT write `private static final Logger LOG = LoggerFactory.getLogger(...);`.
 * Use meaningful structured logging (no sensitive data, no `System.out.println()`).
 * Prefer self-explanatory code over redundant comments.
 

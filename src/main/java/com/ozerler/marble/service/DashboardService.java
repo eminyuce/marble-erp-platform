@@ -34,7 +34,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Service
 @RequiredArgsConstructor
-public class DashboardService {
+public class DashboardService extends AbstractService {
 
     private static final int CHECK_WARNING_DAYS = 15;
 

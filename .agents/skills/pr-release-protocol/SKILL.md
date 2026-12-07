@@ -40,19 +40,10 @@ If `assetVersion` is not updated:
 
 Before creating any Pull Request, verify every item in this checklist:
 
-### Checklist Item 1: Bump `app.asset-version`
-If any `.js`, `.css`, `.html`, or `frontend/` file is modified:
-1. Update `app.asset-version` in `src/main/resources/application.yml`:
-   ```yaml
-   app:
-     asset-version: "YYYYMMDD-<feature-slug>" # e.g. 20260916-multifile-grid
-   ```
-2. Update the default value in `src/main/java/com/ozerler/marble/config/GlobalModelAttributes.java`:
-   ```java
-   @Value("${app.asset-version:YYYYMMDD-<feature-slug>}")
-   private String configuredAssetVersion;
-   ```
-3. Ensure all static asset links in templates use the cache-buster:
+### Checklist Item 1: Leave the version lines alone
+Do not edit `pom.xml` `<version>`, `app.version`, or `app.asset-version` in a pull request or a direct push. `app.asset-version` is `${app.version}`. After the change lands on `main`, `.github/workflows/version-bump.yml` increases the patch in its own commit, and that becomes the next `?v=` value. A hand edit conflicts with the next landing.
+
+Ensure all static asset links in templates use the cache-buster:
    - `<link rel="stylesheet" th:href="@{/css/app.css(v=${assetVersion})}">`
    - `<script th:src="@{/js/app.js(v=${assetVersion})}"></script>`
    - `<script th:src="@{/js/filepond-setup.js(v=${assetVersion})}"></script>`
@@ -130,9 +121,8 @@ cd frontend && npm run build && cd ..
 # 2. Verify git status and check modified frontend files
 git status
 
-# 3. If JS/CSS/templates changed, bump assetVersion in:
-#    - src/main/resources/application.yml
-#    - src/main/java/com/ozerler/marble/config/GlobalModelAttributes.java
+# 3. Do not edit pom.xml <version> or app.version.
+#    The main branch workflow bumps the patch after the change lands.
 
 # 4. Run Maven tests
 ./mvnw test

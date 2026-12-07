@@ -32,7 +32,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class BlockCustomerMarkService {
+public class BlockCustomerMarkService extends AbstractService {
 
     private static final int ORDER_SUFFIX_MODULUS = 100000;
 

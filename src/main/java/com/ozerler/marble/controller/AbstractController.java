@@ -5,6 +5,8 @@ import java.util.Objects;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.ui.Model;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ozerler.marble.common.Constants;
 import com.ozerler.marble.model.response.BackEndResponse;
@@ -12,10 +14,43 @@ import com.ozerler.marble.model.response.ServiceStatus;
 import com.ozerler.marble.model.response.Status;
 
 /**
- * Base abstract controller providing standardized BackEndResponse builders
- * aligned with enterprise controller conventions.
+ * Base abstract controller providing shared MVC attributes, flash-message helpers,
+ * redirect builders, and standardized {@link BackEndResponse} builders across all controllers.
  */
 public abstract class AbstractController {
+
+    protected static final String FLASH_SUCCESS = "successMessage";
+    protected static final String FLASH_ERROR = "errorMessage";
+    protected static final String ATTR_ACTIVE_NAV = "activeNav";
+    private static final String REDIRECT_PREFIX = "redirect:";
+
+    protected void addSuccessMessage(RedirectAttributes redirectAttributes, String message) {
+        if (redirectAttributes != null && message != null && !message.isBlank()) {
+            redirectAttributes.addFlashAttribute(FLASH_SUCCESS, message);
+        }
+    }
+
+    protected void addErrorMessage(RedirectAttributes redirectAttributes, String message) {
+        if (redirectAttributes != null && message != null && !message.isBlank()) {
+            redirectAttributes.addFlashAttribute(FLASH_ERROR, message);
+        }
+    }
+
+    protected void setActiveNav(Model model, String activeNav) {
+        if (model != null && activeNav != null) {
+            model.addAttribute(ATTR_ACTIVE_NAV, activeNav);
+        }
+    }
+
+    protected String redirectTo(String path) {
+        if (path == null || path.isBlank()) {
+            return REDIRECT_PREFIX + "/";
+        }
+        if (path.startsWith(REDIRECT_PREFIX)) {
+            return path;
+        }
+        return REDIRECT_PREFIX + path;
+    }
 
     protected BackEndResponse buildFatalResponse(BackEndResponse ber, ServiceStatus serviceStatus, Status status,
                                                  String action, String code) {

@@ -1,0 +1,11 @@
+[Unit]
+Description=Ozerler Mermer ERP Host Rollout Updater
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/marble-erp
+ExecStart=/usr/local/sbin/marble-erp-host-rollout
+StandardOutput=journal
+StandardError=journal

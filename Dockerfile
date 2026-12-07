@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# Marble ERP production image.
-# GitHub Actions builds this file and pushes it to Docker Hub.
-# The server does not compile anything; it only pulls and runs the image.
+# Marble ERP production image (socketless, non-root, unprivileged port 8080).
+# GitHub Actions builds, Trivy-scans, and pushes this image to Docker Hub.
+# The server does not compile anything; host systemd pulls and runs the image.
 
 FROM node:22-bookworm-slim AS frontend
 WORKDIR /src/frontend
@@ -41,27 +41,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && mkdir -p /app/uploads /app/media \
     && chown -R 1001:1001 /app
 
-# Static docker client + docker compose v2 CLI plugin so the admin page and
-# container diagnostics have full Docker and Compose CLI support.
-ARG TARGETARCH=amd64
-ARG DOCKER_CLI_VERSION=27.5.1
-ARG DOCKER_COMPOSE_VERSION=v2.32.4
-RUN arch="x86_64" \
-    && if [ "$TARGETARCH" = "arm64" ]; then arch="aarch64"; fi \
-    && curl -fsSL -o /tmp/docker.tgz "https://download.docker.com/linux/static/stable/${arch}/docker-${DOCKER_CLI_VERSION}.tgz" \
-    && tar -xzf /tmp/docker.tgz -C /tmp \
-    && mv /tmp/docker/docker /usr/local/bin/docker \
-    && chmod 755 /usr/local/bin/docker \
-    && rm -rf /tmp/docker /tmp/docker.tgz \
-    && mkdir -p /usr/local/lib/docker/cli-plugins /stack/scripts \
-    && curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose "https://github.com/docker/compose/releases/download/${DOCKER_COMPOSE_VERSION}/docker-compose-linux-${arch}" \
-    && chmod 755 /usr/local/lib/docker/cli-plugins/docker-compose
-
 COPY --chmod=755 scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-COPY --chmod=755 scripts/deploy_from_app.sh /usr/local/sbin/marble-erp-inapp-deploy
-COPY --chmod=755 scripts/deploy_from_app.sh scripts/backup_production.sh scripts/restore_production.sh scripts/rollback_production.sh scripts/init_fresh_install.sh scripts/ensure_secrets.sh /stack/scripts/
-COPY docker-compose.prod.yml /stack/docker-compose.prod.yml
-COPY docker/docker-compose.yml /stack/docker-compose.yml
 COPY --from=build --chown=1001:1001 --link /build/target/marble-erp-platform-*.jar /app/app.jar
 
 ARG APP_VERSION=1.0.0
@@ -75,9 +55,9 @@ LABEL org.opencontainers.image.title="Marble ERP Platform" \
 
 USER 1001:1001
 
-# application-prod.yml uses PORT when it is set, otherwise SERVER_PORT.
-# Do not set PORT here; Compose pins both so the process listens on 81.
-ENV SERVER_PORT=81 \
+# Unprivileged container port 8080 (compatible with cap_drop: [ALL]).
+# Host Compose maps "${APP_PORT:-81}:8080" so upstream Nginx/proxy keeps port 81.
+ENV SERVER_PORT=8080 \
     SPRING_PROFILES_ACTIVE=prod \
     APP_VERSION="${APP_VERSION}" \
     APP_GIT_SHA="${GIT_COMMIT_SHA}" \
@@ -85,9 +65,9 @@ ENV SERVER_PORT=81 \
     APP_MEDIA_DIR=/app/media \
     JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
 
-EXPOSE 81
+EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:81/health/ || exit 1
+  CMD curl -fsS http://127.0.0.1:8080/health/ || exit 1
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

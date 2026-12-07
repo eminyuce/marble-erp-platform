@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ozerler.marble.common.Constants;
 import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.TabulatorResponse;
@@ -44,6 +43,8 @@ import com.ozerler.marble.web.ListQuery;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 @Controller
 @RequestMapping("/invoices")
@@ -147,7 +148,7 @@ public class InvoiceController extends AbstractController {
                         department = po.getBusinessUnit();
                     }
                     model.addAttribute("prefillPurchaseOrder", po);
-                    ObjectMapper mapper = new ObjectMapper();
+                    ObjectMapper mapper = JsonMapper.builder().build();
                     List<Map<String, Object>> itemMaps = po.getItems().stream().map(it -> {
                         Map<String, Object> m = new HashMap<>();
                         m.put("itemName", it.getItemName());
