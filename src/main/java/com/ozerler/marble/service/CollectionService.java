@@ -156,7 +156,7 @@ public class CollectionService extends AbstractService {
                                                     LocalDate startDate, LocalDate endDate,
                                                     String search, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("collections-table"))) {
             return collectionRepository.searchCollections(
                     method, customerId, startDate, endDate, search, pageable);
@@ -168,7 +168,7 @@ public class CollectionService extends AbstractService {
                                           LocalDate startDate, LocalDate endDate,
                                           String search, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("checks-table"))) {
             return checkRepository.searchChecks(
                     unit, status, customerId, startDate, endDate, search, pageable);

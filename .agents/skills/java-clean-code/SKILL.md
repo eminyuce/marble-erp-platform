@@ -103,16 +103,19 @@ Under Spring Boot 4.x / Spring Framework 7 / Java 25, annotation-based null anal
 `Null type safety: parameter 'this' provided via method descriptor ... needs unchecked conversion to conform to '@NonNull ...'`
 
 **Strict Policy:**
-* **Always prefer explicit lambdas** instead of unbound instance method references in `Stream.map()`, `Stream.reduce()`, `Stream.filter()`, `Stream.flatMap()`, `Optional.map()`, `Comparator.comparing()`, and AssertJ `extracting()`:
-  * Use `s -> s.trim()` instead of `String::trim`
-  * Use `(a, b) -> a.add(b)` instead of `BigDecimal::add`
+* **Always prefer explicit lambdas** instead of unbound instance method references in `Stream.map()`, `Stream.reduce()`, `Stream.filter()`, `Stream.flatMap()`, `Optional.map()`, `Comparator.comparing()`, AssertJ `extracting()`, and enum choice mappers such as `OperationGridSupport.choices(...)`:
+  * Use `value -> value.trim()` instead of `String::trim`
+  * Use `(total, amount) -> total.add(amount)` instead of `BigDecimal::add`
   * Use `dto -> dto.getAmount()` instead of `Dto::getAmount`
   * Use `entity -> entity.getId()` instead of `Entity::getId`
   * Use `item -> item.getLineTotal()` instead of `PurchaseOrderItem::getLineTotal`
-  * Use `type -> type.name()` instead of `Enum::name`
+  * Use `status -> status.getDisplayName()` instead of `BlockStatus::getDisplayName` or `Enum::name`
   * Use `user -> user.isEnabled()` instead of `User::isEnabled`
   * Use `list -> list.stream()` instead of `List::stream`
   * Use `task -> task.run()` instead of `Runnable::run`
+  * Use `action -> action.getLabel()` instead of `GridAction::getLabel`
+  * Use `block -> block.getBlockCode()` instead of `Block::getBlockCode`
+* A bound reference whose receiver is already a variable is fine: `roles::add`, `files::add`. A static reference such as `Objects::nonNull` is fine. The warning names an unbound `this`.
 * **Never leave unused imports** when converting method references to lambdas (e.g., remove `import ...Role;` if `Role` was only referenced in `Role::getName`).
 
 ## Modernization, Deprecations & Zero-Warning Standards
@@ -127,6 +130,18 @@ Under Spring Boot 4.x / Spring Framework 7 / Java 25, annotation-based null anal
   * Do not use deprecated `asList()` from `AbstractAssert`. Use `asInstanceOf(InstanceOfAssertFactories.LIST)` instead.
 * **Unused Fields:**
   * Never leave dead or unused fields (such as unused service injections or mail senders) in Spring `@Service`, `@Component`, `@Controller`, or model classes. If a component uses dynamic runtime configuration (e.g. database-driven SMTP), remove unused injected fields.
+  * Removing a `final` injected field also removes that constructor argument. Update every `new TheClass(...)` test and delete the mock that existed only to fill that argument.
+* **Unused locals:**
+  * Do not assign a value that nobody reads. Call `service.createInvoice(...)` directly instead of `Invoice inv = service.createInvoice(...)` when the test only checks side effects.
+  * A try-with-resources resource that is opened only for its close side effect uses Java's unnamed variable: `try (GridColumnFilterContext _ = GridColumnFilterContext.open(...))`. Do not name it `ignored`. Checkstyle allows `_` as a local name for this case.
+* **Unchecked conversions:**
+  * Do not call raw `Enum.valueOf(enumType.asSubclass(Enum.class), name)`. Walk `enumType.getEnumConstants()` and match `candidate.name()`.
+  * Do not pass a raw class to Mockito: use `ArgumentMatchers.<Specification<ApplicationLog>>any()`, not `ArgumentMatchers.any(Specification.class)`.
+  * Delete `@SuppressWarnings("unchecked")` when Eclipse reports it as unnecessary.
+* **Null analysis after a test assumption:**
+  * `Assumptions.assumeTrue(connection != null)` does not make Eclipse treat `connection` as non-null. Write `if (opened == null) { Assumptions.assumeTrue(false, "..."); return; }` and then use `opened` in try-with-resources.
+* **Eclipse Maven lifecycle:**
+  * A plugin goal that Maven runs and Eclipse does not (Checkstyle `check`, CycloneDX `makeAggregateBom`) needs an `org.eclipse.m2e:lifecycle-mapping` ignore entry under `pluginManagement`. Do not change `pom.xml` `<project><version>` for this. The version bump workflow on `main` owns that line.
 
 ## Collections and Streams
 

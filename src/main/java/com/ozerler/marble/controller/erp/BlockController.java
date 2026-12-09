@@ -38,7 +38,6 @@ import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.response.BackEndResponse;
 import com.ozerler.marble.model.response.ServiceStatus;
 import com.ozerler.marble.model.response.Status;
-import com.ozerler.marble.service.BlockCostCalculationService;
 import com.ozerler.marble.service.BlockCustomerMarkService;
 import com.ozerler.marble.service.FileStorageService;
 import com.ozerler.marble.service.QuarryBlockService;
@@ -55,7 +54,6 @@ import lombok.extern.slf4j.Slf4j;
 public class BlockController extends AbstractController {
 
     private final QuarryBlockService quarryBlockService;
-    private final BlockCostCalculationService blockCostCalculationService;
     private final BlockCustomerMarkService blockCustomerMarkService;
     private final MessageSource messageSource;
     private final FileStorageService fileStorageService;

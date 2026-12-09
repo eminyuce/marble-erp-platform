@@ -65,7 +65,7 @@ public final class InvoiceGrid {
     private static List<GridColumn> columns() {
         return List.of(
                 GridColumn.filtered("status", "Durum", false, GridWidth.PX_160, "status",
-                        OperationGridSupport.choices(InvoiceStatus.values(), InvoiceStatus::getDisplayName)),
+                        OperationGridSupport.choices(InvoiceStatus.values(), status -> status.getDisplayName())),
                 GridColumn.text("id", "Id", false, GridWidth.PX_110),
                 GridColumn.text("invoiceNumber", "Fatura No", false, GridWidth.PX_160),
                 GridColumn.text("invoiceDate", "Tarih", false, GridWidth.PX_130),

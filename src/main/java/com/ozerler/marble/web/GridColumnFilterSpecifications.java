@@ -186,7 +186,6 @@ public final class GridColumnFilterSpecifications {
         return builder.and(builder.greaterThanOrEqualTo(path, start), builder.lessThan(path, next));
     }
 
-    @SuppressWarnings("unchecked")
     private static Predicate numberPredicate(CriteriaBuilder builder, Path<?> path, GridColumnFilter filter) {
         BigDecimal from = GridFilterTypes.parseNumber(filter.getValue());
         if (from == null) {

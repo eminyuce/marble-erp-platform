@@ -138,11 +138,11 @@ public class QuarryInventoryController extends AbstractController {
         BigDecimal totalValue = consumables.stream()
                 .filter(item -> item.getQuantity() != null && item.getUnitPrice() != null)
                 .map(item -> item.getQuantity().multiply(item.getUnitPrice()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
 
-        BigDecimal totalQuantity = consumables.stream().map(StockItemView::getQuantity)
+        BigDecimal totalQuantity = consumables.stream().map(item -> item.getQuantity())
                 .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
 
         model.addAttribute("consumables", consumables);
         model.addAttribute("totalValue", totalValue);

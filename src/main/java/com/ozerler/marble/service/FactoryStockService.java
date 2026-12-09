@@ -105,7 +105,7 @@ public class FactoryStockService extends AbstractService {
     public Page<Block> getFactoryUncutBlocksPaged(
             Long customerId, boolean generalStockOnly, String search, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("factory-blocks-table"))) {
             return blockRepository.searchFactoryUncutBlocks(customerId, generalStockOnly, search, pageable);
         }
@@ -336,7 +336,7 @@ public class FactoryStockService extends AbstractService {
             int page,
             int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("factory-slabs-table"))) {
             return slabRepository.searchSlabsWithCustomer(status, customerId, generalStockOnly, search, pageable);
         }
@@ -535,7 +535,7 @@ public class FactoryStockService extends AbstractService {
             int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
         Page<StockItem> items;
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("factory-sized-table"))) {
             items = stockItemRepository.searchItemsDetailed(
                     StockProductType.SIZED,

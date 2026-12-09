@@ -24,7 +24,6 @@ import com.ozerler.marble.exception.CustomerNotFoundException;
 import com.ozerler.marble.exception.InvoiceNotFoundException;
 import com.ozerler.marble.exception.ProjectNotFoundException;
 import com.ozerler.marble.exception.SlabNotFoundException;
-import com.ozerler.marble.mapper.BlockMapper;
 import com.ozerler.marble.mapper.CostCenterMapper;
 import com.ozerler.marble.mapper.CustomerMapper;
 import com.ozerler.marble.mapper.InvoiceMapper;
@@ -79,7 +78,6 @@ public class FormLookupService extends AbstractService {
     private final StockItemRepository stockItemRepository;
     private final InvoiceRepository invoiceRepository;
     private final SalesOrderItemRepository salesOrderItemRepository;
-    private final BlockMapper blockMapper;
     private final SlabMapper slabMapper;
     private final StockItemMapper stockItemMapper;
     private final InvoiceMapper invoiceMapper;
@@ -157,11 +155,11 @@ public class FormLookupService extends AbstractService {
     }
 
     public Optional<Long> firstCostCenterId(BusinessUnit unit) {
-        return costCenterRepository.findFirstByBusinessUnitOrderByCodeAsc(unit).map(CostCenter::getId);
+        return costCenterRepository.findFirstByBusinessUnitOrderByCodeAsc(unit).map(center -> center.getId());
     }
 
     public Optional<Long> anyCostCenterId() {
-        return BoundedReads.all(costCenterRepository).stream().findFirst().map(CostCenter::getId);
+        return BoundedReads.all(costCenterRepository).stream().findFirst().map(center -> center.getId());
     }
 
     public List<BlockView> blocksWithQuarry() {

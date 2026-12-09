@@ -414,10 +414,10 @@ public class MachineFuelService extends AbstractService {
     @Transactional(readOnly = true)
     public FuelPeriodSummary periodSummary(String period) {
         List<MachineFuelEntry> entries = listByPeriod(period);
-        BigDecimal totalLitres = entries.stream().map(MachineFuelEntry::getLitres)
-                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal totalAmount = entries.stream().map(MachineFuelEntry::getTotalAmount)
-                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalLitres = entries.stream().map(entry -> entry.getLitres())
+                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
+        BigDecimal totalAmount = entries.stream().map(entry -> entry.getTotalAmount())
+                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
         long machineCount = entries.stream().filter(entry -> entry.getMachine() != null)
                 .map(entry -> entry.getMachine().getId()).distinct().count();
         return new FuelPeriodSummary(totalLitres, totalAmount, entries.size(), machineCount);

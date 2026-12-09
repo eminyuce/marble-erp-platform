@@ -312,7 +312,7 @@ public class MasterDataService extends AbstractService {
                 });
 
         List<Customer> customers = result.getContent();
-        List<Long> customerIds = customers.stream().map(Customer::getId).filter(Objects::nonNull).toList();
+        List<Long> customerIds = customers.stream().map(customer -> customer.getId()).filter(Objects::nonNull).toList();
 
         Map<Long, BigDecimal> salesMap = new HashMap<>();
         if (!customerIds.isEmpty() && invoiceRepository != null) {

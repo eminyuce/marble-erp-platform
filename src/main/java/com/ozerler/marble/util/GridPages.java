@@ -276,7 +276,7 @@ public final class GridPages {
     public static <T> Page<T> execute(int page, int size, String sortField, String sortDir,
                                       Map<String, String> sortAliases,
                                       Function<Pageable, Page<T>> query) {
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(sortAliases)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(sortAliases)) {
             return execute(of(page, size, sortField, sortDir, sortAliases), query);
         }
     }

@@ -58,7 +58,7 @@ public final class CheckGrid {
     private static List<GridColumn> columns() {
         return List.of(
                 GridColumn.filtered("status", "Durum", false, GridWidth.PX_150, "status",
-                        OperationGridSupport.choices(CheckStatus.values(), CheckStatus::getLabel)),
+                        OperationGridSupport.choices(CheckStatus.values(), status -> status.getLabel())),
                 GridColumn.text("id", "Id", false, GridWidth.PX_110),
                 GridColumn.text("checkNo", "Çek No", false, GridWidth.PX_160),
                 GridColumn.text("customerName", "Müşteri (Keşideci)", false, GridWidth.PX_200),

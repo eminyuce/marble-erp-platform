@@ -99,7 +99,7 @@ public class FactoryInventoryService extends AbstractService {
     @Transactional(readOnly = true)
     public BigDecimal getFuelStockLiters() {
         return stockItemRepository.findByItemCode(FACTORY_FUEL_TANK_ITEM_CODE)
-                .map(StockItem::getQuantity)
+                .map(item -> item.getQuantity())
                 .orElse(BigDecimal.ZERO);
     }
 

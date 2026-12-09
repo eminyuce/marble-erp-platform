@@ -64,7 +64,7 @@ public class TwoFactorService extends AbstractService {
     public LoginDecision decideAfterPassword(String email) {
         Optional<User> found = userRepository.findByEmail(email);
         if (found.isEmpty() || settingsService.mode() == TwoFactorMode.DISABLED) {
-            return new LoginDecision(found.map(User::getId).orElse(null), Challenge.NONE);
+            return new LoginDecision(found.map(user -> user.getId()).orElse(null), Challenge.NONE);
         }
         User user = found.get();
         if (user.isTotpEnabled() && user.isTotpSetupCompleted()) {

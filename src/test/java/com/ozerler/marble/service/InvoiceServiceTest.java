@@ -41,7 +41,6 @@ import com.ozerler.marble.repository.BlockRepository;
 import com.ozerler.marble.repository.CostCenterRepository;
 import com.ozerler.marble.repository.CostTransactionRepository;
 import com.ozerler.marble.repository.CustomerRepository;
-import com.ozerler.marble.repository.InvoiceItemRepository;
 import com.ozerler.marble.repository.InvoiceRepository;
 import com.ozerler.marble.repository.ProjectRepository;
 import com.ozerler.marble.repository.SlabRepository;
@@ -55,8 +54,6 @@ class InvoiceServiceTest {
 
     @Mock
     private InvoiceRepository invoiceRepository;
-    @Mock
-    private InvoiceItemRepository invoiceItemRepository;
     @Mock
     private CustomerRepository customerRepository;
     @Mock
@@ -96,7 +93,6 @@ class InvoiceServiceTest {
                 .thenReturn(Page.empty());
         invoiceService = new InvoiceService(
                 invoiceRepository,
-                invoiceItemRepository,
                 customerRepository,
                 supplierRepository,
                 blockRepository,
@@ -181,7 +177,7 @@ class InvoiceServiceTest {
                                 null,
                                 null));
 
-        Invoice inv = invoiceService.createInvoice(
+        invoiceService.createInvoice(
                 "FAT-002", LocalDate.now(), null, InvoiceType.SALES, BusinessUnit.QUARRY,
                 null, null, BusinessUnit.FACTORY, null, BigDecimal.ZERO, false, null, "Dahili Sevk", items);
 
@@ -211,7 +207,7 @@ class InvoiceServiceTest {
                                 null,
                                 null));
 
-        Invoice inv = invoiceService.createInvoice(
+        invoiceService.createInvoice(
                 "ALF-001", LocalDate.now(), null, InvoiceType.PURCHASE, BusinessUnit.QUARRY,
                 null, null, null, null, new BigDecimal("20"), false, "Tedarikçi Petrol", "Yakıt Alımı", items);
 
@@ -253,7 +249,7 @@ class InvoiceServiceTest {
                                 null,
                                 null));
 
-        Invoice inv = invoiceService.createInvoice(
+        invoiceService.createInvoice(
                 "ALF-002", LocalDate.now(), null, InvoiceType.PURCHASE, BusinessUnit.QUARRY,
                 null, null, null, null, new BigDecimal("20"), true, "TEDAŞ", "Elektrik", items);
 
@@ -273,14 +269,6 @@ class InvoiceServiceTest {
     @Test
     @DisplayName("createInvoice with DRAFT status does not change stock or process movements")
     void createInvoiceDraftStatusDoesNotProcessStock() {
-        StockItem item = StockItem.builder()
-                .id(20L)
-                .itemCode("SRF-01")
-                .description("Matkap Ucu")
-                .quantity(new BigDecimal("10"))
-                .unit("adet")
-                .build();
-
         Mockito.when(invoiceRepository.save(ArgumentMatchers.any(Invoice.class))).thenAnswer(inv -> inv.getArgument(0));
 
         List<InvoiceService.InvoiceItemForm> items =

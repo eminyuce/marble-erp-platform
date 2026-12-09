@@ -77,7 +77,7 @@ final class SlabGridCells {
 
     static GridColumn statusColumn() {
         return GridColumn.filtered("status", "Durum", false, GridWidth.PX_140, "status",
-                OperationGridSupport.choices(SlabStatus.values(), SlabStatus::getDisplayName));
+                OperationGridSupport.choices(SlabStatus.values(), status -> status.getDisplayName()));
     }
 
     static GridColumn idColumn() {

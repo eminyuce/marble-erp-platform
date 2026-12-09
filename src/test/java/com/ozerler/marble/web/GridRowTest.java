@@ -14,7 +14,7 @@ class GridRowTest {
         GridRow row = GridRow.of("/projects/1", "/projects/1/edit", 1L, "Ada", List.of());
 
         Assertions.assertThat(row.getActions())
-                .extracting(GridAction::getLabel)
+                .extracting(action -> action.getLabel())
                 .containsExactly("Detay", "Düzenle", "Sil");
         Assertions.assertThat(row.getActions().get(2).isDeletable()).isTrue();
     }
@@ -26,7 +26,7 @@ class GridRowTest {
                 "/admin/definitions/machines/3/edit", 3L, "Makine", List.of());
 
         Assertions.assertThat(row.getActions())
-                .extracting(GridAction::getLabel)
+                .extracting(action -> action.getLabel())
                 .containsExactly("Düzenle", "Sil");
     }
 

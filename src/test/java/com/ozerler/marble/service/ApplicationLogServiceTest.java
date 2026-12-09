@@ -58,7 +58,7 @@ class ApplicationLogServiceTest {
         Page<ApplicationLog> mockPage = new PageImpl<>(List.of(logEntity));
         Mockito.when(
                         applicationLogRepository.findAll(
-                                ArgumentMatchers.any(Specification.class),
+                                ArgumentMatchers.<Specification<ApplicationLog>>any(),
                                 ArgumentMatchers.any(Pageable.class)))
                 .thenReturn(mockPage);
 

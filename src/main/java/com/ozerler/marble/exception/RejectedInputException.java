@@ -19,7 +19,7 @@ public class RejectedInputException extends IllegalArgumentException {
         }
         this.fieldNames = Arrays.stream(fieldNames)
                 .filter(name -> name != null && !name.isBlank())
-                .map(String::trim)
+                .map(name -> name.trim())
                 .distinct()
                 .toList();
     }

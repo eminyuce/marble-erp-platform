@@ -21,9 +21,12 @@ class PostgresDataDumpTest {
 
     @Test
     void writesInsertsFromLocalPostgreSQL() throws Exception {
-        Connection connection = openLocalDatabase();
-        Assumptions.assumeTrue(connection != null, "Yerel PostgreSQL yok");
-        try (connection) {
+        Connection opened = openLocalDatabase();
+        if (opened == null) {
+            Assumptions.assumeTrue(false, "Yerel PostgreSQL yok");
+            return;
+        }
+        try (Connection connection = opened) {
             connection.setAutoCommit(false);
             connection.setReadOnly(true);
             StringWriter writer = new StringWriter();

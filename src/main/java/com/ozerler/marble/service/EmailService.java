@@ -145,7 +145,7 @@ public class EmailService extends AbstractService {
             pageSize = DEFAULT_PAGE_SIZE;
         }
         Sort order = Sort.by(Sort.Order.asc("category"), Sort.Order.asc("templateName"));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("email-templates-table"))) {
             return templateRepository.searchTemplates(
                     categoryFilter,
@@ -486,11 +486,11 @@ public class EmailService extends AbstractService {
             return key;
         }
         return EmailTemplateCatalog.getByKey(template.getTemplateKey())
-                .map(EmailTemplateCatalog.TemplateMeta::getPlaceholders)
+                .map(meta -> meta.getPlaceholders())
                 .orElseGet(List::of)
                 .stream()
                 .filter(def -> key.equals(def.getKey()))
-                .map(EmailTemplateCatalog.PlaceholderDef::getLabel)
+                .map(placeholder -> placeholder.getLabel())
                 .filter(label -> label != null && !label.isBlank())
                 .findFirst()
                 .orElse(key);
