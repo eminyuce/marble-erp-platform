@@ -34,7 +34,6 @@ import com.ozerler.marble.mapper.SlabMapper;
 import com.ozerler.marble.mapper.StockItemMapper;
 import com.ozerler.marble.mapper.SupplierMapper;
 import com.ozerler.marble.model.Block;
-import com.ozerler.marble.model.CostCenter;
 import com.ozerler.marble.model.Customer;
 import com.ozerler.marble.model.Invoice;
 import com.ozerler.marble.model.SalesOrderItem;
