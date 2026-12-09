@@ -65,7 +65,7 @@ class StockMovementRepositoryPostgresTest {
 
         Assertions.assertThat(page.getTotalElements()).isPositive();
         Assertions.assertThat(page.getContent())
-                .extracting(StockMovement::getMovementCode)
+                .extracting(movement -> movement.getMovementCode())
                 .contains("MV-NULL-FILTER");
     }
 
@@ -84,7 +84,7 @@ class StockMovementRepositoryPostgresTest {
                 null, BusinessUnit.QUARRY, null, null, null, null, PageRequest.of(0, 25));
 
         Assertions.assertThat(page.getContent())
-                .extracting(StockMovement::getMovementCode)
+                .extracting(movement -> movement.getMovementCode())
                 .contains("MV-QUARRY-ONLY");
         Assertions.assertThat(page.getContent())
                 .allMatch(movement -> movement.getSourceDepartment() == BusinessUnit.QUARRY);

@@ -51,7 +51,6 @@ import com.ozerler.marble.repository.BlockRepository;
 import com.ozerler.marble.repository.CostCenterRepository;
 import com.ozerler.marble.repository.CostTransactionRepository;
 import com.ozerler.marble.repository.CustomerRepository;
-import com.ozerler.marble.repository.InvoiceItemRepository;
 import com.ozerler.marble.repository.InvoiceRepository;
 import com.ozerler.marble.repository.ProjectRepository;
 import com.ozerler.marble.repository.SlabRepository;
@@ -73,7 +72,6 @@ import lombok.extern.slf4j.Slf4j;
 public class InvoiceService extends AbstractService {
 
     private final InvoiceRepository invoiceRepository;
-    private final InvoiceItemRepository invoiceItemRepository;
     private final CustomerRepository customerRepository;
     private final SupplierRepository supplierRepository;
     private final BlockRepository blockRepository;
@@ -1504,7 +1502,7 @@ public class InvoiceService extends AbstractService {
                                         Long customerId, LocalDate startDate, LocalDate endDate,
                                         String search, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("invoices-table"))) {
             return invoiceRepository.searchInvoices(
                     type, dept, status, customerId, startDate, endDate, search, pageable);

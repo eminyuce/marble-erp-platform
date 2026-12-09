@@ -62,9 +62,9 @@ public class CostAccountingService extends AbstractService {
     @Transactional(readOnly = true)
     public BigDecimal totalMonthlyBudget() {
         return BoundedReads.all(costCenterRepository).stream()
-                .map(CostCenter::getMonthlyBudget)
+                .map(center -> center.getMonthlyBudget())
                 .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
     }
 
     @Transactional

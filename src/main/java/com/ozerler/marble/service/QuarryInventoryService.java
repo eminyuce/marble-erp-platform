@@ -100,7 +100,7 @@ public class QuarryInventoryService extends AbstractService {
     @Transactional(readOnly = true)
     public BigDecimal getFuelStockLiters() {
         return stockItemRepository.findByItemCode(FUEL_TANK_ITEM_CODE)
-                .map(StockItem::getQuantity)
+                .map(item -> item.getQuantity())
                 .orElse(BigDecimal.ZERO);
     }
 

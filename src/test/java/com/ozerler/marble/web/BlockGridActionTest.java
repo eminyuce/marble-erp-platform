@@ -26,7 +26,7 @@ class BlockGridActionTest {
                 .build();
 
         GridRow row = BlockGrid.row(block);
-        List<String> labels = row.getActions().stream().map(GridAction::getLabel).toList();
+        List<String> labels = row.getActions().stream().map(action -> action.getLabel()).toList();
 
         Assertions.assertThat(labels).containsExactly(
                 "Detay ve işlemler",
@@ -54,7 +54,7 @@ class BlockGridActionTest {
                 .build();
 
         Assertions.assertThat(BlockGrid.row(block).getActions())
-                .extracting(GridAction::getLabel)
+                .extracting(action -> action.getLabel())
                 .containsExactly("Detay ve işlemler", "Düzenle");
     }
 

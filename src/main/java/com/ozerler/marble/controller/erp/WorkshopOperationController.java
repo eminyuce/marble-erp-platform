@@ -114,8 +114,8 @@ public class WorkshopOperationController extends AbstractController {
         var customers = formLookup.customers();
 
         BigDecimal totalAvailableM2 = slabsPage.getContent().stream()
-                .map(SlabView::getSurfaceAreaM2).filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(slab -> slab.getSurfaceAreaM2()).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
         long totalAvailableCount = slabsPage.getTotalElements();
 
         model.addAttribute("slabs", slabsPage.getContent());
@@ -167,8 +167,8 @@ public class WorkshopOperationController extends AbstractController {
         var customers = formLookup.customers();
 
         BigDecimal totalStockM2 = itemsPage.getContent().stream()
-                .map(StockItemView::getQuantity).filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(item -> item.getQuantity()).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
         long totalItemsCount = itemsPage.getTotalElements();
 
         model.addAttribute("items", itemsPage.getContent());
@@ -278,7 +278,7 @@ public class WorkshopOperationController extends AbstractController {
                         }
                         return BigDecimal.ZERO;
                     })
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Atölye ebatlama işlemi başarıyla tamamlandı. "

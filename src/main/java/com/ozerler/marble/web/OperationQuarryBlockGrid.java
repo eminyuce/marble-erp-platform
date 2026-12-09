@@ -65,7 +65,7 @@ public final class OperationQuarryBlockGrid {
     private static List<GridColumn> columns() {
         return List.of(
                 GridColumn.filtered("status", "Durum", false, GridWidth.PX_160, "status",
-                        OperationGridSupport.choices(BlockStatus.values(), BlockStatus::getDisplayName)),
+                        OperationGridSupport.choices(BlockStatus.values(), status -> status.getDisplayName())),
                 GridColumn.text("id", "Id", false, GridWidth.PX_110),
                 GridColumn.text("blockCode", "Blok No", false, GridWidth.PX_160),
                 GridColumn.text("quarryName", "Ocak & Lokasyon", false, GridWidth.PX_180),

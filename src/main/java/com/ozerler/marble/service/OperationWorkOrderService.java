@@ -299,7 +299,7 @@ public class OperationWorkOrderService extends AbstractService {
                                                 Long customerId, LocalDate startDate, LocalDate endDate,
                                                 String search, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("workorders-table"))) {
             Page<OperationWorkOrder> pageResult = workOrderRepository.searchOrders(
                     dept, status, customerId, startDate, endDate, search, pageable);

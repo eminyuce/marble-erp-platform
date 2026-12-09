@@ -69,39 +69,39 @@ class GridColumnFilterPostgresTest {
 
         Map<String, String> aliases = GridPages.BLOCK_SORTS;
         GridColumnFilters filters = newFilters("blockCode", GridFilterOperator.CONTAINS, "FLT%W");
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(aliases, filters)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(aliases, filters)) {
             Page<Block> page = blockRepository.searchBlocksWithStockFilter(
                     null, null, null, "ALL", PageRequest.of(0, 20));
             Assertions.assertThat(page.getContent())
-                    .extracting(Block::getBlockCode)
+                    .extracting(block -> block.getBlockCode())
                     .contains("FLT%WILD").doesNotContain("FLT-OTHER");
         }
 
         filters = newFilters("quarryName", GridFilterOperator.EQUALS, "Wildcard Ocağı");
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(aliases, filters)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(aliases, filters)) {
             Page<Block> page = blockRepository.searchBlocksWithStockFilter(
                     null, null, null, "ALL", PageRequest.of(0, 20));
             Assertions.assertThat(page.getContent())
-                    .extracting(Block::getBlockCode)
+                    .extracting(block -> block.getBlockCode())
                     .contains("FLT%WILD", "FLT-OTHER");
         }
 
         filters = newFilters("blockCode", GridFilterOperator.NOT_CONTAINS, "OTHER");
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(aliases, filters)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(aliases, filters)) {
             Page<Block> page = blockRepository.searchBlocksWithStockFilter(
                     null, null, null, "ALL", PageRequest.of(0, 20));
             Assertions.assertThat(page.getContent())
-                    .extracting(Block::getBlockCode)
+                    .extracting(block -> block.getBlockCode())
                     .contains("FLT%WILD")
                     .doesNotContain("FLT-OTHER");
         }
 
         filters = newFilters("blockCode", GridFilterOperator.STARTS_WITH, "FLT-");
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(aliases, filters)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(aliases, filters)) {
             Page<Block> page = blockRepository.searchBlocksWithStockFilter(
                     null, null, null, "ALL", PageRequest.of(0, 20));
             Assertions.assertThat(page.getContent())
-                    .extracting(Block::getBlockCode)
+                    .extracting(block -> block.getBlockCode())
                     .contains("FLT-OTHER").doesNotContain("FLT%WILD");
         }
     }
@@ -118,22 +118,22 @@ class GridColumnFilterPostgresTest {
         Map<String, String> aliases = GridFilterCatalog.expandAliases(GridPages.BLOCK_SORTS);
         GridColumnFilters dates = GridColumnFilters.of(new GridColumnFilter(
                 "extractionDate", GridFilterOperator.BETWEEN, "2026-11-01", "2026-11-02"));
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(aliases, dates)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(aliases, dates)) {
             Page<Block> page = blockRepository.searchBlocksWithStockFilter(
                     null, null, null, "ALL", PageRequest.of(0, 20));
             Assertions.assertThat(page.getContent())
-                    .extracting(Block::getBlockCode)
+                    .extracting(block -> block.getBlockCode())
                     .contains("BTW-LOW", "BTW-MID")
                     .doesNotContain("BTW-HIGH");
         }
 
         GridColumnFilters numbers = GridColumnFilters.of(new GridColumnFilter(
                 "totalCost", GridFilterOperator.BETWEEN, "10", "20"));
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(aliases, numbers)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(aliases, numbers)) {
             Page<Block> page = blockRepository.searchBlocksWithStockFilter(
                     null, null, null, "ALL", PageRequest.of(0, 20));
             Assertions.assertThat(page.getContent())
-                    .extracting(Block::getBlockCode)
+                    .extracting(block -> block.getBlockCode())
                     .contains("BTW-LOW", "BTW-MID")
                     .doesNotContain("BTW-HIGH");
         }

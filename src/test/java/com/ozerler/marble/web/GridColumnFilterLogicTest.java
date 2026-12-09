@@ -87,7 +87,7 @@ class GridColumnFilterLogicTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("cf.blockCode", "RND");
         GridColumnFilters filters = GridColumnFilters.from(request, ALIASES);
-        try (GridColumnFilterContext ignored = GridColumnFilterContext.open(ALIASES, filters)) {
+        try (GridColumnFilterContext _ = GridColumnFilterContext.open(ALIASES, filters)) {
             String rewritten = rewriter.rewrite(query, Sort.unsorted());
             Assertions.assertThat(rewritten).startsWith("SELECT b FROM Block b WHERE (:search IS NULL) AND (");
             Assertions.assertThat(rewritten).contains("b.blockCode");

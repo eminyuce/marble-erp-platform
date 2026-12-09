@@ -55,6 +55,12 @@ Prefer `calculateProductionCost()` over `calcProdCost()`.
 * Use `Optional` where it improves API semantics, particularly for return values.
 * Do not blindly use `Optional` for every field or method parameter.
 * Validate required inputs at system boundaries.
+* Replace unbound instance method references with lambdas (`value -> value.trim()`, `(total, amount) -> total.add(amount)`, `status -> status.getDisplayName()`). Bound references (`roles::add`) and static references (`Objects::nonNull`) stay.
+* A try-with-resources value that is never read is the unnamed variable `_`, not `ignored`.
+* Do not keep an injected field, a local, or a test mock that nobody reads. Removing a `final` field also removes that constructor argument.
+* Do not call raw `Enum.valueOf` or `ArgumentMatchers.any(Raw.class)`. Do not leave an unnecessary `@SuppressWarnings("unchecked")`.
+* `Assumptions.assumeTrue(value != null)` does not satisfy Eclipse null analysis. Return when the value is null, then use it.
+* Eclipse lifecycle warnings for Checkstyle and CycloneDX are ignored in `pom.xml` `pluginManagement`. Do not edit the project version for that.
 
 ## Collections and Streams
 

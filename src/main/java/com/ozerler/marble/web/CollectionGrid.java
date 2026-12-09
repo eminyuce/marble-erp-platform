@@ -69,7 +69,7 @@ public final class CollectionGrid {
     private static List<GridColumn> columns() {
         return List.of(
                 GridColumn.filtered("method", "Yöntem", false, GridWidth.PX_150, "method",
-                        OperationGridSupport.choices(CollectionMethod.values(), CollectionMethod::getDisplayName)),
+                        OperationGridSupport.choices(CollectionMethod.values(), method -> method.getDisplayName())),
                 GridColumn.text("id", "Id", false, GridWidth.PX_110),
                 GridColumn.text("collectionNo", "Makbuz / Belge No", false, GridWidth.PX_180),
                 GridColumn.text("collectionDate", "Tarih", false, GridWidth.PX_130),

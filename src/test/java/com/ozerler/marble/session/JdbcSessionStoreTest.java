@@ -85,7 +85,6 @@ class JdbcSessionStoreTest {
                 .containsExactlyInAnyOrder("ROLE_ADMIN", "ROLE_EXECUTIVE");
         Assertions.assertThat(restored.getAuthentication().getDetails()).isInstanceOf(WebAuthenticationDetails.class);
 
-        @SuppressWarnings("unchecked")
         Map<String, List<String>> form = loaded.getAttribute("preservedForm");
         Assertions.assertThat(form.get("customerName")).containsExactly("Özerler");
         Assertions.assertThat((String) loaded.getAttribute("erp.note")).isEqualTo("second-replica");

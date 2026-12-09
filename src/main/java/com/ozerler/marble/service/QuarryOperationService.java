@@ -231,7 +231,7 @@ public class QuarryOperationService extends AbstractService {
     @Transactional(readOnly = true)
     public Page<Block> searchQuarryBlocks(String search, BlockStatus status, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
-        try (GridColumnFilterContext ignored =
+        try (GridColumnFilterContext _ =
                      GridColumnFilterContext.open(GridFilterCatalog.aliases("quarry-blocks-table"))) {
             return blockRepository.searchBlocks(search, null, status, false, pageable);
         }

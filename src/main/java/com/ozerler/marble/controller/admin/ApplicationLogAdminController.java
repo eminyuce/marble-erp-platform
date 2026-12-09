@@ -183,6 +183,6 @@ public class ApplicationLogAdminController extends AbstractController {
                 result.add(singleLevel.trim());
             }
         }
-        return result.stream().map(String::trim).filter(s -> !s.isEmpty()).distinct().toList();
+        return result.stream().map(value -> value.trim()).filter(value -> !value.isEmpty()).distinct().toList();
     }
 }

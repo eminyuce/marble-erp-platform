@@ -245,7 +245,7 @@ public class FactoryOperationController extends AbstractController {
                             }
                             return BigDecimal.ZERO;
                         })
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
                 redirectAttributes.addFlashAttribute(
                         "successMessage",
                         slabs.size()
@@ -395,7 +395,7 @@ public class FactoryOperationController extends AbstractController {
                         return i.getQuantity();
                     }
                     return BigDecimal.ZERO;
-                }).reduce(BigDecimal.ZERO, BigDecimal::add);
+                }).reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
                 redirectAttributes.addFlashAttribute(
                         "successMessage",
                         items.size()
@@ -557,7 +557,7 @@ public class FactoryOperationController extends AbstractController {
         BigDecimal totalValue = consumables.stream()
                 .filter(item -> item.getQuantity() != null && item.getUnitPrice() != null)
                 .map(item -> item.getQuantity().multiply(item.getUnitPrice()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
 
         model.addAttribute("consumables", consumables);
         model.addAttribute("totalValue", totalValue);

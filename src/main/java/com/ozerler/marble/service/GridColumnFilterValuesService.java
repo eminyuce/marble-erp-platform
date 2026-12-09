@@ -105,14 +105,23 @@ public class GridColumnFilterValuesService extends AbstractService {
         if (enumType == null) {
             return name;
         }
+        Enum<?> constant = null;
+        for (Enum<?> candidate : enumType.getEnumConstants()) {
+            if (name.equals(candidate.name())) {
+                constant = candidate;
+                break;
+            }
+        }
+        if (constant == null) {
+            return name;
+        }
         try {
-            Enum<?> constant = Enum.valueOf(enumType.asSubclass(Enum.class), name);
             Method label = constant.getClass().getMethod("getLabel");
             Object value = label.invoke(constant);
             if (value != null && !value.toString().isBlank()) {
                 return value.toString();
             }
-        } catch (RuntimeException | ReflectiveOperationException ignored) {
+        } catch (ReflectiveOperationException ex) {
             return name;
         }
         return name;

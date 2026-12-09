@@ -37,7 +37,6 @@ import com.ozerler.marble.model.Slab;
 import com.ozerler.marble.model.StockItem;
 import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.repository.BlockRepository;
-import com.ozerler.marble.repository.CheckRecordRepository;
 import com.ozerler.marble.repository.CollectionRecordRepository;
 import com.ozerler.marble.repository.CutOrderRepository;
 import com.ozerler.marble.repository.InvoiceRepository;
@@ -75,7 +74,6 @@ public class ReportService extends AbstractService {
     private final StockItemRepository stockItemRepository;
     private final InvoiceRepository invoiceRepository;
     private final CollectionRecordRepository collectionRecordRepository;
-    private final CheckRecordRepository checkRecordRepository;
     private final OperationWorkOrderRepository operationWorkOrderRepository;
     private final CostAccountingService costAccountingService;
     private final MessageSource messageSource;

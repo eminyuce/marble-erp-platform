@@ -147,7 +147,7 @@ class QuarryInventoryServiceTest {
                 .thenAnswer(inv -> inv.getArgument(0));
         Mockito.when(costCenterRepository.findByCode("CC-001")).thenReturn(Optional.of(quarryCostCenter));
 
-        MachineFuelEntry entry = inventoryService.dispenseFuel(
+        inventoryService.dispenseFuel(
                 5L, new BigDecimal("250"), LocalDate.now(), new BigDecimal("12.5"),
                 "FIS-123", "Ahmet Usta", "Mehmet Şoför", "Rutin ikmal");
 
