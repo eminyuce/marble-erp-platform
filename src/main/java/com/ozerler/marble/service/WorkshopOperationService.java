@@ -19,6 +19,7 @@ import com.ozerler.marble.dto.view.MachineRef;
 import com.ozerler.marble.dto.view.PartyView;
 import com.ozerler.marble.dto.view.StockItemView;
 import com.ozerler.marble.dto.view.WorkshopOperationView;
+import com.ozerler.marble.exception.RejectedInputException;
 import com.ozerler.marble.mapper.MachineMapper;
 import com.ozerler.marble.mapper.StockItemMapper;
 import com.ozerler.marble.mapper.SupplierMapper;
@@ -40,6 +41,7 @@ import com.ozerler.marble.model.WorkshopMaterialReceipt;
 import com.ozerler.marble.model.WorkshopOperation;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.ChamferStatus;
+import com.ozerler.marble.model.enums.CustomerType;
 import com.ozerler.marble.model.enums.ExpenseType;
 import com.ozerler.marble.model.enums.MaterialLotStatus;
 import com.ozerler.marble.model.enums.OperationStatus;
@@ -75,6 +77,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class WorkshopOperationService extends AbstractService {
+
+    private static final BigDecimal CM2_PER_M2 = BigDecimal.valueOf(10000);
 
     private final WorkshopMaterialReceiptRepository receiptRepository;
     private final SupplierMapper supplierMapper;
@@ -371,8 +375,17 @@ public class WorkshopOperationService extends AbstractService {
             List<String> rowEdgeFinishes
     ) {
         List<StockItem> created = new ArrayList<>();
-        if (widths == null || widths.isEmpty()) {
-            return created;
+        int widthCount = 0;
+        if (widths != null) {
+            widthCount = widths.size();
+        }
+        int qtyCount = 0;
+        if (quantities != null) {
+            qtyCount = quantities.size();
+        }
+        int rowCount = Math.max(widthCount, qtyCount);
+        if (rowCount == 0) {
+            throw new RejectedInputException("Lütfen en az bir üretilen / çıkan ürün satırı giriniz.");
         }
 
         Customer customer;
@@ -388,33 +401,143 @@ public class WorkshopOperationService extends AbstractService {
             project = null;
         }
 
+        if (project != null && customer == null) {
+            throw new RejectedInputException("Proje seçildiğinde ilgili müşteri seçimi zorunludur.", "customerId");
+        }
+        if (customer != null && isSiteCustomer(customer) && project == null) {
+            throw new RejectedInputException("Şantiye tipindeki müşteri için proje seçimi zorunludur.", "projectId");
+        }
+        if (customer != null && project != null && !projectBelongsToCustomer(project, customer)) {
+            throw new RejectedInputException(
+                    "Seçilen proje bu müşteriye ait değil. Lütfen müşteriye ait bir proje seçiniz.",
+                    "projectId");
+        }
+
         Slab sourceSlab = null;
         StockItem sourceStockItem = null;
         Block sourceBlock = null;
         String stoneType = "Mermer";
 
-        if ("SLAB".equalsIgnoreCase(sourceType) && slabId != null) {
-            sourceSlab = slabRepository.findById(slabId).orElse(null);
-            if (sourceSlab != null) {
-                sourceBlock = sourceSlab.getBlock();
-                if (sourceSlab.getStoneType() != null && !sourceSlab.getStoneType().isBlank()) {
-                    stoneType = sourceSlab.getStoneType();
-                } else if (sourceBlock != null && sourceBlock.getStoneType() != null) {
-                    stoneType = sourceBlock.getStoneType();
-                }
+        if ("SLAB".equalsIgnoreCase(sourceType)) {
+            if (slabId == null) {
+                throw new RejectedInputException("Lütfen stoktan alınacak kaynak plakayı seçiniz.", "slabId");
             }
-        } else if ("SIZED".equalsIgnoreCase(sourceType) && sourceStockItemId != null) {
-            sourceStockItem = stockItemRepository.findById(sourceStockItemId).orElse(null);
-            if (sourceStockItem != null) {
-                sourceBlock = sourceStockItem.getSourceBlock();
-                if (sourceStockItem.getStoneType() != null && !sourceStockItem.getStoneType().isBlank()) {
-                    stoneType = sourceStockItem.getStoneType();
-                } else if (sourceBlock != null && sourceBlock.getStoneType() != null) {
-                    stoneType = sourceBlock.getStoneType();
-                }
+            sourceSlab = slabRepository.findById(slabId)
+                    .orElseThrow(() -> new RejectedInputException("Seçilen kaynak plaka bulunamadı.", "slabId"));
+            if (sourceSlab.getStockLocation() == null
+                    || sourceSlab.getStockLocation().getLocationType() != StockLocationType.WORKSHOP_STOCK) {
+                throw new RejectedInputException(
+                        "Atölye ebatlama işleminde yalnızca atölye stoğundaki plakalar seçilebilir.",
+                        "slabId");
+            }
+            sourceBlock = sourceSlab.getBlock();
+            if (sourceSlab.getStoneType() != null && !sourceSlab.getStoneType().isBlank()) {
+                stoneType = sourceSlab.getStoneType();
+            } else if (sourceBlock != null && sourceBlock.getStoneType() != null) {
+                stoneType = sourceBlock.getStoneType();
+            }
+        } else if ("SIZED".equalsIgnoreCase(sourceType)) {
+            if (sourceStockItemId == null) {
+                throw new RejectedInputException(
+                        "Lütfen stoktan alınacak kaynak ebatlı ürünü seçiniz.", "sourceStockItemId");
+            }
+            sourceStockItem = stockItemRepository.findById(sourceStockItemId)
+                    .orElseThrow(() -> new RejectedInputException(
+                            "Seçilen kaynak ürün bulunamadı.", "sourceStockItemId"));
+            if (sourceStockItem.getStockLocation() != null
+                    && sourceStockItem.getStockLocation().getLocationType() != StockLocationType.WORKSHOP_STOCK) {
+                throw new RejectedInputException(
+                        "Atölye yeniden ebatlama işleminde yalnızca atölye stoğundaki ürünler seçilebilir.",
+                        "sourceStockItemId");
+            }
+            sourceBlock = sourceStockItem.getSourceBlock();
+            if (sourceStockItem.getStoneType() != null && !sourceStockItem.getStoneType().isBlank()) {
+                stoneType = sourceStockItem.getStoneType();
+            } else if (sourceBlock != null && sourceBlock.getStoneType() != null) {
+                stoneType = sourceBlock.getStoneType();
             }
         }
 
+        // 1. Önce üretilecek m² toplamını ve stoktan düşülecek m² miktarını hesapla & doğrula
+        BigDecimal plannedProducedM2 = BigDecimal.ZERO;
+        List<Integer> validRowIndices = new ArrayList<>();
+        for (int i = 0; i < rowCount; i++) {
+            BigDecimal w = null;
+            if (widths != null && i < widths.size()) {
+                w = widths.get(i);
+            }
+            BigDecimal l = null;
+            if (lengths != null && i < lengths.size()) {
+                l = lengths.get(i);
+            }
+            Integer c = null;
+            if (pieceCounts != null && i < pieceCounts.size()) {
+                c = pieceCounts.get(i);
+            }
+            BigDecimal explicitQty = null;
+            if (quantities != null && i < quantities.size()) {
+                explicitQty = quantities.get(i);
+            }
+
+            BigDecimal rowM2 = resolveWorkshopRowAreaM2(w, l, c, explicitQty);
+            if (rowM2.compareTo(BigDecimal.ZERO) > 0) {
+                validRowIndices.add(i);
+                plannedProducedM2 = plannedProducedM2.add(rowM2);
+            }
+        }
+
+        if (validRowIndices.isEmpty()) {
+            throw new RejectedInputException(
+                    "Lütfen geçerli ölçü (en × boy × adet) veya çıkan ürün m² değeri giriniz.");
+        }
+
+        BigDecimal explicitWaste = BigDecimal.ZERO;
+        if (wasteQuantity != null && wasteQuantity.compareTo(BigDecimal.ZERO) > 0) {
+            explicitWaste = wasteQuantity;
+        }
+        BigDecimal effectiveConsumed;
+        if (consumedQuantity != null && consumedQuantity.compareTo(BigDecimal.ZERO) > 0) {
+            effectiveConsumed = consumedQuantity;
+        } else {
+            effectiveConsumed = plannedProducedM2.add(explicitWaste);
+        }
+        BigDecimal effectiveWaste = explicitWaste;
+        if (effectiveWaste.compareTo(BigDecimal.ZERO) == 0
+                && consumedQuantity != null
+                && consumedQuantity.compareTo(plannedProducedM2) > 0) {
+            effectiveWaste = consumedQuantity.subtract(plannedProducedM2).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        // Kaynak stok yeterlilik kontrolü (m² bazlı)
+        if (sourceSlab != null && effectiveConsumed.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal currentArea = Objects.requireNonNullElse(sourceSlab.getSurfaceAreaM2(), BigDecimal.ZERO);
+            if (effectiveConsumed.subtract(currentArea).compareTo(new BigDecimal("0.01")) > 0) {
+                String availText = currentArea.setScale(2, RoundingMode.HALF_UP)
+                        .stripTrailingZeros().toPlainString();
+                String reqText = effectiveConsumed.setScale(2, RoundingMode.HALF_UP)
+                        .stripTrailingZeros().toPlainString();
+                throw new RejectedInputException(
+                        String.format(
+                                "Yetersiz plaka stoğu. Mevcut stok: %s m², Stoktan alınmak istenen: %s m².",
+                                availText,
+                                reqText),
+                        "consumedQuantity");
+            }
+        } else if (sourceStockItem != null && effectiveConsumed.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal currentQty = Objects.requireNonNullElse(sourceStockItem.getQuantity(), BigDecimal.ZERO);
+            if (effectiveConsumed.subtract(currentQty).compareTo(new BigDecimal("0.01")) > 0) {
+                String availText = currentQty.setScale(2, RoundingMode.HALF_UP)
+                        .stripTrailingZeros().toPlainString();
+                String reqText = effectiveConsumed.setScale(2, RoundingMode.HALF_UP)
+                        .stripTrailingZeros().toPlainString();
+                throw new RejectedInputException(
+                        String.format(
+                                "Yetersiz kaynak ürün stoğu. Mevcut stok: %s m², Stoktan alınmak istenen: %s m².",
+                                availText,
+                                reqText),
+                        "consumedQuantity");
+            }
+        }
         StockLocation workshopLoc = stockLocationRepository
                 .findByLocationTypeAndActiveTrue(StockLocationType.WORKSHOP_STOCK)
                 .orElseGet(() -> stockLocationRepository.save(StockLocation.builder()
@@ -426,7 +549,7 @@ public class WorkshopOperationService extends AbstractService {
                         .build()));
 
         QualityGrade grade = QualityGrade.A;
-        if (qualityGradeStr != null) {
+        if (qualityGradeStr != null && !qualityGradeStr.isBlank()) {
             try {
                 grade = QualityGrade.valueOf(qualityGradeStr);
             } catch (Exception ignored) {
@@ -434,173 +557,193 @@ public class WorkshopOperationService extends AbstractService {
             }
         }
         SurfaceFinish surface = SurfaceFinish.POLISHED;
-        if (surfaceFinishStr != null) {
+        if (surfaceFinishStr != null && !surfaceFinishStr.isBlank()) {
             try {
                 surface = SurfaceFinish.valueOf(surfaceFinishStr);
             } catch (Exception ignored) {
                 // not a known constant: keep the default
             }
         }
-        QualityGrade resolvedGrade = grade;
-        SurfaceFinish resolvedSurface = surface;
-        Slab resolvedSlab = sourceSlab;
-        StockItem resolvedSourceItem = sourceStockItem;
-        Block resolvedBlock = sourceBlock;
-        String resolvedStoneType = stoneType;
 
-        BigDecimal[] producedArea = {BigDecimal.ZERO};
-        RowDimensions.eachPositiveSizedRow(
-                widths,
-                lengths,
-                thicknesses,
-                pieceCounts,
-                quantities,
-                new BigDecimal("2.0"),
-                (index, width, length, thickness, count, quantity) -> {
-                    producedArea[0] = producedArea[0].add(quantity);
+        for (int i : validRowIndices) {
+            BigDecimal w = null;
+            if (widths != null && i < widths.size()) {
+                w = widths.get(i);
+            }
+            BigDecimal l = w;
+            if (lengths != null && i < lengths.size() && lengths.get(i) != null) {
+                l = lengths.get(i);
+            }
+            BigDecimal t = new BigDecimal("2.0");
+            if (thicknesses != null && i < thicknesses.size() && thicknesses.get(i) != null) {
+                t = thicknesses.get(i);
+            }
+            int count = 1;
+            if (pieceCounts != null && i < pieceCounts.size() && pieceCounts.get(i) != null && pieceCounts.get(i) > 0) {
+                count = pieceCounts.get(i);
+            }
+            BigDecimal explicitQty = null;
+            if (quantities != null && i < quantities.size()) {
+                explicitQty = quantities.get(i);
+            }
+            BigDecimal qty = resolveWorkshopRowAreaM2(w, l, count, explicitQty);
 
-                    String desc;
-                    if (descriptions != null
-                            && index < descriptions.size()
-                            && descriptions.get(index) != null
-                            && !descriptions.get(index).isBlank()) {
-                        desc = descriptions.get(index).trim();
-                    } else {
-                        if (defaultDescription != null && !defaultDescription.isBlank()) {
-                            desc = defaultDescription;
-                        } else {
-                            desc = "Atölye Ebatlı " + thickness + "x" + width + "x" + length;
-                        }
-                    }
+            String dimLabel;
+            if (w != null && l != null) {
+                dimLabel = t + "x" + w + "x" + l;
+            } else {
+                dimLabel = qty.setScale(2, RoundingMode.HALF_UP) + " m²";
+            }
+            String desc;
+            if (descriptions != null
+                    && i < descriptions.size()
+                    && descriptions.get(i) != null
+                    && !descriptions.get(i).isBlank()) {
+                desc = descriptions.get(i).trim();
+            } else if (defaultDescription != null && !defaultDescription.isBlank()) {
+                desc = defaultDescription.trim();
+            } else {
+                desc = "Atölye Ebatlı " + dimLabel;
+            }
 
-                    String rowSurfaceStr;
-                    if (rowSurfaceFinishes != null
-                            && index < rowSurfaceFinishes.size()
-                            && rowSurfaceFinishes.get(index) != null
-                            && !rowSurfaceFinishes.get(index).isBlank()) {
-                        rowSurfaceStr = rowSurfaceFinishes.get(index).trim();
-                    } else {
-                        rowSurfaceStr = surfaceFinishStr;
-                    }
-                    SurfaceFinish rowSurface = resolvedSurface;
-                    if (rowSurfaceStr != null) {
-                        try {
-                            rowSurface = SurfaceFinish.valueOf(rowSurfaceStr);
-                        } catch (Exception ignored) {
-                            // not a known constant: keep the default
-                        }
-                    }
+            String rowSurfaceStr = surfaceFinishStr;
+            if (rowSurfaceFinishes != null
+                    && i < rowSurfaceFinishes.size()
+                    && rowSurfaceFinishes.get(i) != null
+                    && !rowSurfaceFinishes.get(i).isBlank()) {
+                rowSurfaceStr = rowSurfaceFinishes.get(i).trim();
+            }
+            SurfaceFinish rowSurface = surface;
+            if (rowSurfaceStr != null && !rowSurfaceStr.isBlank()) {
+                try {
+                    rowSurface = SurfaceFinish.valueOf(rowSurfaceStr);
+                } catch (Exception ignored) {
+                    // not a known constant: keep the default
+                }
+            }
 
-                    String rowEdge;
-                    if (rowEdgeFinishes != null
-                            && index < rowEdgeFinishes.size()
-                            && rowEdgeFinishes.get(index) != null
-                            && !rowEdgeFinishes.get(index).isBlank()) {
-                        rowEdge = rowEdgeFinishes.get(index).trim();
-                    } else {
-                        if (edgeFinish != null) {
-                            rowEdge = edgeFinish;
-                        } else {
-                            rowEdge = "DUZ";
-                        }
-                    }
+            String rowEdge;
+            if (rowEdgeFinishes != null
+                    && i < rowEdgeFinishes.size()
+                    && rowEdgeFinishes.get(i) != null
+                    && !rowEdgeFinishes.get(i).isBlank()) {
+                rowEdge = rowEdgeFinishes.get(i).trim();
+            } else if (edgeFinish != null && !edgeFinish.isBlank()) {
+                rowEdge = edgeFinish.trim();
+            } else {
+                rowEdge = "DUZ";
+            }
 
-                    String itemCode =
-                            UniqueCodes.yearly("ATL-EBT", stockItemRepository::existsByItemCode);
+            String itemCode = UniqueCodes.yearly("ATL-EBT", stockItemRepository::existsByItemCode);
 
-                    String combinedNotes = notes;
-                    if (resolvedSlab != null) {
-                        String slabInfo = "[Kaynak Plaka: " + resolvedSlab.getSlabCode() + "]";
-                        if (combinedNotes != null && !combinedNotes.isBlank()) {
-                            combinedNotes = combinedNotes + " " + slabInfo;
-                        } else {
-                            combinedNotes = slabInfo;
-                        }
-                    } else if (resolvedSourceItem != null) {
-                        String srcInfo =
-                                "[Yeniden Ebatlama - Kaynak Ürün: "
-                                        + resolvedSourceItem.getItemCode()
-                                        + "]";
-                        if (combinedNotes != null && !combinedNotes.isBlank()) {
-                            combinedNotes = combinedNotes + " " + srcInfo;
-                        } else {
-                            combinedNotes = srcInfo;
-                        }
-                    }
+            String combinedNotes = notes;
+            if (sourceSlab != null) {
+                String slabInfo = "[Kaynak Plaka: " + sourceSlab.getSlabCode() + "]";
+                if (combinedNotes != null && !combinedNotes.isBlank()) {
+                    combinedNotes = combinedNotes + " " + slabInfo;
+                } else {
+                    combinedNotes = slabInfo;
+                }
+            } else if (sourceStockItem != null) {
+                String srcInfo = "[Yeniden Ebatlama - Kaynak Ürün: " + sourceStockItem.getItemCode() + "]";
+                if (combinedNotes != null && !combinedNotes.isBlank()) {
+                    combinedNotes = combinedNotes + " " + srcInfo;
+                } else {
+                    combinedNotes = srcInfo;
+                }
+            }
 
-                    StockItem item =
-                            StockItem.builder()
-                                    .itemCode(itemCode)
-                                    .productType(StockProductType.SIZED)
-                                    .sourceBlock(resolvedBlock)
-                                    .stoneType(resolvedStoneType)
-                                    .description(desc)
-                                    .thicknessCm(thickness)
-                                    .widthCm(width)
-                                    .lengthCm(length)
-                                    .quantity(quantity.setScale(2, RoundingMode.HALF_UP))
-                                    .unit("m2")
-                                    .pieceCount(count)
-                                    .actualProducedQuantity(
-                                            quantity.setScale(2, RoundingMode.HALF_UP))
-                                    .customer(customer)
-                                    .project(project)
-                                    .stockLocation(workshopLoc)
-                                    .qualityGrade(resolvedGrade)
-                                    .surfaceFinish(rowSurface)
-                                    .edgeFinish(rowEdge)
-                                    .status("AVAILABLE")
-                                    .productionDate(LocalDate.now())
-                                    .notes(combinedNotes)
-                                    .build();
+            StockItem item = StockItem.builder()
+                    .itemCode(itemCode)
+                    .productType(StockProductType.SIZED)
+                    .sourceBlock(sourceBlock)
+                    .stoneType(stoneType)
+                    .description(desc)
+                    .thicknessCm(t)
+                    .widthCm(w)
+                    .lengthCm(l)
+                    .quantity(qty.setScale(2, RoundingMode.HALF_UP))
+                    .unit("m2")
+                    .pieceCount(count)
+                    .actualProducedQuantity(qty.setScale(2, RoundingMode.HALF_UP))
+                    .customer(customer)
+                    .project(project)
+                    .stockLocation(workshopLoc)
+                    .qualityGrade(grade)
+                    .surfaceFinish(rowSurface)
+                    .edgeFinish(rowEdge)
+                    .status("AVAILABLE")
+                    .productionDate(LocalDate.now())
+                    .notes(combinedNotes)
+                    .build();
 
-                    StockItem saved = stockItemRepository.save(item);
-                    stockMovementService.recordWorkshopSizedProduction(
-                            saved, resolvedSlab, resolvedSourceItem, customer);
-                    created.add(saved);
-                });
-        BigDecimal totalProducedM2 = producedArea[0];
-
-        // Kaynak hammadde düşümü
-        BigDecimal effectiveConsumed;
-        if (consumedQuantity != null && consumedQuantity.compareTo(BigDecimal.ZERO) > 0) {
-            effectiveConsumed = consumedQuantity;
-        } else {
-            effectiveConsumed = totalProducedM2.add(Objects.requireNonNullElse(wasteQuantity, BigDecimal.ZERO));
+            StockItem saved = stockItemRepository.save(item);
+            stockMovementService.recordWorkshopSizedProduction(saved, sourceSlab, sourceStockItem, customer);
+            created.add(saved);
         }
 
+        // 2. Kaynak hammadde m² bazlı otomatik stok düşümü + stok hareketi
         if (sourceSlab != null && effectiveConsumed.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal currentArea;
-            if (sourceSlab.getSurfaceAreaM2() != null) {
-                currentArea = sourceSlab.getSurfaceAreaM2();
-            } else {
-                currentArea = BigDecimal.ZERO;
-            }
-            if (effectiveConsumed.compareTo(currentArea) >= 0) {
+            BigDecimal currentArea = Objects.requireNonNullElse(sourceSlab.getSurfaceAreaM2(), BigDecimal.ZERO);
+            BigDecimal remainingArea = currentArea.subtract(effectiveConsumed);
+            if (remainingArea.compareTo(new BigDecimal("0.01")) <= 0) {
                 sourceSlab.setStatus(SlabStatus.IN_CUTTING);
                 sourceSlab.setSurfaceAreaM2(BigDecimal.ZERO);
+                sourceSlab.setPieceCount(0);
             } else {
-                sourceSlab.setSurfaceAreaM2(currentArea.subtract(effectiveConsumed));
+                sourceSlab.setSurfaceAreaM2(remainingArea.setScale(4, RoundingMode.HALF_UP));
+                BigDecimal singleArea = sourceSlab.getSinglePieceAreaM2();
+                int currentPieces = sourceSlab.getEffectivePieceCount();
+                if (singleArea.compareTo(BigDecimal.ZERO) > 0 && currentPieces > 1) {
+                    int remainingPieces = Math.max(1, Math.min(currentPieces,
+                            remainingArea.divide(singleArea, 0, RoundingMode.CEILING).intValue()));
+                    sourceSlab.setPieceCount(remainingPieces);
+                }
             }
             slabRepository.save(sourceSlab);
+            stockMovementService.recordWorkshopSourceConsumption(
+                    sourceSlab,
+                    null,
+                    effectiveConsumed.setScale(2, RoundingMode.HALF_UP),
+                    "Atölye üretimi: "
+                            + effectiveConsumed.setScale(2, RoundingMode.HALF_UP)
+                            + " m² kaynak plakadan düşüldü (Üretilen: "
+                            + plannedProducedM2.setScale(2, RoundingMode.HALF_UP)
+                            + " m²)");
         } else if (sourceStockItem != null && effectiveConsumed.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal currentQty;
-            if (sourceStockItem.getQuantity() != null) {
-                currentQty = sourceStockItem.getQuantity();
-            } else {
-                currentQty = BigDecimal.ZERO;
-            }
-            if (effectiveConsumed.compareTo(currentQty) >= 0) {
+            BigDecimal currentQty = Objects.requireNonNullElse(sourceStockItem.getQuantity(), BigDecimal.ZERO);
+            BigDecimal remainingQty = currentQty.subtract(effectiveConsumed);
+            if (remainingQty.compareTo(new BigDecimal("0.01")) <= 0) {
                 sourceStockItem.setQuantity(BigDecimal.ZERO);
+                sourceStockItem.setPieceCount(0);
                 sourceStockItem.setStatus("CONSUMED");
             } else {
-                sourceStockItem.setQuantity(currentQty.subtract(effectiveConsumed));
+                sourceStockItem.setQuantity(remainingQty.setScale(2, RoundingMode.HALF_UP));
+                int currentPieces = 1;
+                if (sourceStockItem.getPieceCount() != null && sourceStockItem.getPieceCount() > 0) {
+                    currentPieces = sourceStockItem.getPieceCount();
+                }
+                if (currentPieces > 1 && currentQty.compareTo(BigDecimal.ZERO) > 0) {
+                    int remainingPieces = Math.max(1, Math.min(currentPieces,
+                            remainingQty.multiply(BigDecimal.valueOf(currentPieces))
+                                    .divide(currentQty, 0, RoundingMode.CEILING).intValue()));
+                    sourceStockItem.setPieceCount(remainingPieces);
+                }
             }
             stockItemRepository.save(sourceStockItem);
+            stockMovementService.recordWorkshopSourceConsumption(
+                    null,
+                    sourceStockItem,
+                    effectiveConsumed.setScale(2, RoundingMode.HALF_UP),
+                    "Atölye üretimi: "
+                            + effectiveConsumed.setScale(2, RoundingMode.HALF_UP)
+                            + " m² kaynak stoktan düşüldü (Üretilen: "
+                            + plannedProducedM2.setScale(2, RoundingMode.HALF_UP)
+                            + " m²)");
         }
 
-        // Fire miktarı ve maliyeti
-        if (wasteQuantity != null && wasteQuantity.compareTo(BigDecimal.ZERO) > 0) {
+        // 3. Fire miktarı ve maliyeti
+        if (effectiveWaste.compareTo(BigDecimal.ZERO) > 0) {
             StockItem refItem;
             if (!created.isEmpty()) {
                 refItem = created.get(0);
@@ -610,7 +753,7 @@ public class WorkshopOperationService extends AbstractService {
             stockMovementService.recordWorkshopWaste(
                     refItem,
                     project,
-                    wasteQuantity,
+                    effectiveWaste,
                     "m2",
                     "Atölyede kesim firesi zayi olarak düşüldü");
 
@@ -624,7 +767,7 @@ public class WorkshopOperationService extends AbstractService {
                     } else {
                         unitPrice = new BigDecimal("400.00");
                     }
-                    BigDecimal wasteCost = wasteQuantity.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
+                    BigDecimal wasteCost = effectiveWaste.multiply(unitPrice).setScale(2, RoundingMode.HALF_UP);
                     String itemCodeValue;
                     if (refItem != null) {
                         itemCodeValue = refItem.getItemCode();
@@ -645,7 +788,7 @@ public class WorkshopOperationService extends AbstractService {
                                     .expensePeriod(YearMonth.now().toString())
                                     .description(
                                             "Atölye Kesim/Ebatlama Fire Maliyeti ("
-                                                    + wasteQuantity
+                                                    + effectiveWaste
                                                     + " m²): "
                                                     + itemCodeValue)
                                     .build();
@@ -664,8 +807,6 @@ public class WorkshopOperationService extends AbstractService {
      * Same as {@code produceWorkshopSizedItemsBatch}, copied into a view inside the transaction.
      *
      * @param sourceType see {@code produceWorkshopSizedItemsBatch}
-     * @param "SLAB" see {@code produceWorkshopSizedItemsBatch}
-     * @param "SIZED" see {@code produceWorkshopSizedItemsBatch}
      * @param slabId see {@code produceWorkshopSizedItemsBatch}
      * @param sourceStockItemId see {@code produceWorkshopSizedItemsBatch}
      * @param consumedQuantity see {@code produceWorkshopSizedItemsBatch}
@@ -765,5 +906,40 @@ public class WorkshopOperationService extends AbstractService {
     @Transactional(readOnly = true)
     public List<PartyView> supplierViews() {
         return suppliers().stream().map(supplierMapper::toDto).toList();
+    }
+
+    private static boolean isSiteCustomer(Customer customer) {
+        return customer.getBusinessUnit() == BusinessUnit.SITE
+                || customer.getCustomerType() == CustomerType.CONSTRUCTION;
+    }
+
+    private static boolean projectBelongsToCustomer(Project project, Customer customer) {
+        if (project.getCustomer() != null && project.getCustomer().getId() != null) {
+            return project.getCustomer().getId().equals(customer.getId());
+        }
+        return project.getCustomerName() != null
+                && customer.getCompanyName() != null
+                && project.getCustomerName().trim().equalsIgnoreCase(customer.getCompanyName().trim());
+    }
+
+    private static BigDecimal resolveWorkshopRowAreaM2(
+            BigDecimal widthCm, BigDecimal lengthCm, Integer pieceCount, BigDecimal explicitQtyM2) {
+        if (explicitQtyM2 != null && explicitQtyM2.compareTo(BigDecimal.ZERO) > 0) {
+            return explicitQtyM2.setScale(4, RoundingMode.HALF_UP);
+        }
+        if (widthCm != null && widthCm.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal length = widthCm;
+            if (lengthCm != null && lengthCm.compareTo(BigDecimal.ZERO) > 0) {
+                length = lengthCm;
+            }
+            int count = 1;
+            if (pieceCount != null && pieceCount > 0) {
+                count = pieceCount;
+            }
+            return widthCm.multiply(length)
+                    .multiply(BigDecimal.valueOf(count))
+                    .divide(CM2_PER_M2, 4, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.ZERO;
     }
 }

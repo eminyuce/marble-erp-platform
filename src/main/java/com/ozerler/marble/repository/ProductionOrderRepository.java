@@ -41,7 +41,8 @@ public interface ProductionOrderRepository extends BaseRepository<ProductionOrde
     @Query("SELECT COUNT(p) FROM ProductionOrder p WHERE p.status = 'IN_PROGRESS'")
     long countActiveOrders();
 
-    @Query("SELECT p.id AS parentId, COUNT(s.id) AS itemCount, COALESCE(SUM(s.surfaceAreaM2), 0) AS totalArea "
+    @Query("SELECT p.id AS parentId, COALESCE(SUM(s.pieceCount), 0) AS itemCount, "
+            + "COALESCE(SUM(s.surfaceAreaM2), 0) AS totalArea "
             + "FROM ProductionOrder p LEFT JOIN p.slabs s WHERE p.id IN :ids GROUP BY p.id")
     List<OrderChildAggregate> aggregateSlabMetrics(@Param("ids") Collection<Long> ids);
 }

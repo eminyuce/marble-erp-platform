@@ -95,34 +95,45 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
                             + "LEFT JOIN FETCH b.currentLocation loc "
                             + "LEFT JOIN FETCH b.soldCustomer soldCust "
                             + "LEFT JOIN FETCH b.quarry q WHERE "
-                            + "(:search IS NULL OR LOWER(b.blockCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), "
-                            + "'%')) OR "
-                            + "LOWER(COALESCE(b.stoneType, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
-                            + "OR "
-                            + "LOWER(COALESCE(q.name, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
-                            + "LOWER(COALESCE(soldCust.companyName, '')) LIKE LOWER(CONCAT('%', CAST(:search AS "
-                            + "string), '%')) OR "
-                            + "LOWER(COALESCE(b.quarrySection, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), "
-                            + "'%'))) AND "
+                            + "(:search IS NULL OR LOWER(b.blockCode) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(b.stoneType, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(q.name, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(soldCust.companyName, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(b.quarrySection, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND "
                             + "(:locationType IS NULL OR loc.locationType = :locationType) AND "
                             + "(:status IS NULL OR b.status = :status) AND "
-                            + "(:stockFilter = 'ALL' OR "
-                            + " (:stockFilter = 'SOLD' AND (b.status = "
-                            + "com.ozerler.marble.model.enums.BlockStatus.SOLD OR b.soldCustomer IS NOT NULL OR "
-                            + "b.dispatchInvoiceId IS NOT NULL)) OR "
-                            + " (:stockFilter = 'IN_TRANSIT' AND b.status IN "
-                            + "(com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
+                            + "((:stockFilter = 'ALL' AND b.status NOT IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)) OR "
+                            + "(:stockFilter = 'SOLD' AND ("
+                            + "b.status = com.ozerler.marble.model.enums.BlockStatus.SOLD OR "
+                            + "b.soldCustomer IS NOT NULL OR b.dispatchInvoiceId IS NOT NULL)) OR "
+                            + "(:stockFilter = 'IN_TRANSIT' AND b.status IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
                             + "com.ozerler.marble.model.enums.BlockStatus.DISPATCHED)) OR "
-                            + " (:stockFilter = 'MARKED' AND (b.status = "
-                            + "com.ozerler.marble.model.enums.BlockStatus.MARKED OR (b.assignedCustomer IS NOT NULL "
-                            + "AND b.status <> com.ozerler.marble.model.enums.BlockStatus.SOLD AND b.soldCustomer IS "
-                            + "NULL AND b.dispatchInvoiceId IS NULL))) OR "
-                            + " (:stockFilter = 'DISPATCHED' AND b.status IN "
-                            + "(com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
+                            + "(:stockFilter = 'MARKED' AND ("
+                            + "b.status = com.ozerler.marble.model.enums.BlockStatus.MARKED OR "
+                            + "(b.assignedCustomer IS NOT NULL AND b.status NOT IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.SOLD, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.SAWING) "
+                            + "AND b.soldCustomer IS NULL AND b.dispatchInvoiceId IS NULL))) OR "
+                            + "(:stockFilter = 'DISPATCHED' AND b.status IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
                             + "com.ozerler.marble.model.enums.BlockStatus.DISPATCHED, "
                             + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
                             + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK)) OR "
-                            + " ((:stockFilter IS NULL OR :stockFilter = '' OR :stockFilter = 'IN_STOCK') AND "
+                            + "((:stockFilter IS NULL OR :stockFilter = '' OR :stockFilter = 'IN_STOCK') AND "
                             + "b.status IN (com.ozerler.marble.model.enums.BlockStatus.PRODUCED, "
                             + "com.ozerler.marble.model.enums.BlockStatus.READY_FOR_DISPATCH, "
                             + "com.ozerler.marble.model.enums.BlockStatus.MARKED, "
@@ -135,30 +146,41 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
                             + "LEFT JOIN b.currentLocation loc "
                             + "LEFT JOIN b.soldCustomer soldCust "
                             + "LEFT JOIN b.quarry q WHERE "
-                            + "(:search IS NULL OR LOWER(b.blockCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), "
-                            + "'%')) OR "
-                            + "LOWER(COALESCE(b.stoneType, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
-                            + "OR "
-                            + "LOWER(COALESCE(q.name, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
-                            + "LOWER(COALESCE(soldCust.companyName, '')) LIKE LOWER(CONCAT('%', CAST(:search AS "
-                            + "string), '%')) OR "
-                            + "LOWER(COALESCE(b.quarrySection, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), "
-                            + "'%'))) AND "
+                            + "(:search IS NULL OR LOWER(b.blockCode) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(b.stoneType, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(q.name, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(soldCust.companyName, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                            + "LOWER(COALESCE(b.quarrySection, '')) LIKE "
+                            + "LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND "
                             + "(:locationType IS NULL OR loc.locationType = :locationType) AND "
                             + "(:status IS NULL OR b.status = :status) AND "
-                            + "(:stockFilter = 'ALL' OR "
-                            + " (:stockFilter = 'SOLD' AND (b.status = "
-                            + "com.ozerler.marble.model.enums.BlockStatus.SOLD OR b.soldCustomer IS NOT NULL OR "
-                            + "b.dispatchInvoiceId IS NOT NULL)) OR "
-                            + " (:stockFilter = 'IN_TRANSIT' AND b.status IN "
-                            + "(com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
+                            + "((:stockFilter = 'ALL' AND b.status NOT IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)) OR "
+                            + "(:stockFilter = 'SOLD' AND ("
+                            + "b.status = com.ozerler.marble.model.enums.BlockStatus.SOLD OR "
+                            + "b.soldCustomer IS NOT NULL OR b.dispatchInvoiceId IS NOT NULL)) OR "
+                            + "(:stockFilter = 'IN_TRANSIT' AND b.status IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
                             + "com.ozerler.marble.model.enums.BlockStatus.DISPATCHED)) OR "
-                            + " (:stockFilter = 'MARKED' AND (b.status = "
-                            + "com.ozerler.marble.model.enums.BlockStatus.MARKED OR (b.assignedCustomer IS NOT NULL "
-                            + "AND b.status <> com.ozerler.marble.model.enums.BlockStatus.SOLD AND b.soldCustomer IS "
-                            + "NULL AND b.dispatchInvoiceId IS NULL))) OR "
-                            + " (:stockFilter = 'DISPATCHED' AND b.status IN "
-                            + "(com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
+                            + "(:stockFilter = 'MARKED' AND ("
+                            + "b.status = com.ozerler.marble.model.enums.BlockStatus.MARKED OR "
+                            + "(b.assignedCustomer IS NOT NULL AND b.status NOT IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.SOLD, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+                            + "com.ozerler.marble.model.enums.BlockStatus.SAWING) "
+                            + "AND b.soldCustomer IS NULL AND b.dispatchInvoiceId IS NULL))) OR "
+                            + "(:stockFilter = 'DISPATCHED' AND b.status IN ("
+                            + "com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
                             + "com.ozerler.marble.model.enums.BlockStatus.DISPATCHED, "
                             + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
                             + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK)) OR "
@@ -268,34 +290,49 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
 
     @Query(
             "SELECT b.quarry.id, "
-                    + "COALESCE(SUM(CASE WHEN b.actualWeightKg > 0 THEN b.actualWeightKg ELSE b.theoreticalWeightKg "
-                    + "END), 0) / 1000.0, "
+                    + "COALESCE(SUM(CASE WHEN b.actualWeightKg > 0 THEN b.actualWeightKg "
+                    + "ELSE b.theoreticalWeightKg END), 0) / 1000.0, "
                     + "COALESCE(SUM((b.widthCm * b.lengthCm) / 10000.0), 0), "
                     + "COALESCE(SUM(b.transportCost), 0) "
                     + "FROM Block b "
                     + "LEFT JOIN b.currentLocation loc "
                     + "LEFT JOIN b.soldCustomer soldCust "
                     + "LEFT JOIN b.quarry q WHERE "
-                    + "(:search IS NULL OR LOWER(b.blockCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
-                    + "LOWER(COALESCE(b.stoneType, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
-                    + "LOWER(COALESCE(q.name, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
-                    + "LOWER(COALESCE(soldCust.companyName, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), "
-                    + "'%')) OR "
-                    + "LOWER(COALESCE(b.quarrySection, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND "
+                    + "(:search IS NULL OR LOWER(b.blockCode) LIKE "
+                    + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                    + "LOWER(COALESCE(b.stoneType, '')) LIKE "
+                    + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                    + "LOWER(COALESCE(q.name, '')) LIKE "
+                    + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                    + "LOWER(COALESCE(soldCust.companyName, '')) LIKE "
+                    + "LOWER(CONCAT('%', CAST(:search AS string), '%')) OR "
+                    + "LOWER(COALESCE(b.quarrySection, '')) LIKE "
+                    + "LOWER(CONCAT('%', CAST(:search AS string), '%'))) AND "
                     + "(:locationType IS NULL OR loc.locationType = :locationType) AND "
                     + "(:status IS NULL OR b.status = :status) AND "
-                    + "(:stockFilter = 'ALL' OR "
-                    + " (:stockFilter = 'SOLD' AND (b.status = com.ozerler.marble.model.enums.BlockStatus.SOLD OR "
+                    + "((:stockFilter = 'ALL' AND b.status NOT IN ("
+                    + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.SAWING)) OR "
+                    + "(:stockFilter = 'SOLD' AND ("
+                    + "b.status = com.ozerler.marble.model.enums.BlockStatus.SOLD OR "
                     + "b.soldCustomer IS NOT NULL OR b.dispatchInvoiceId IS NOT NULL)) OR "
-                    + " (:stockFilter = 'IN_TRANSIT' AND b.status IN "
-                    + "(com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
+                    + "(:stockFilter = 'IN_TRANSIT' AND b.status IN ("
+                    + "com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
                     + "com.ozerler.marble.model.enums.BlockStatus.DISPATCHED)) OR "
-                    + " (:stockFilter = 'MARKED' AND (b.status = com.ozerler.marble.model.enums.BlockStatus.MARKED OR "
-                    + "(b.assignedCustomer IS NOT NULL AND b.status <> "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SOLD AND b.soldCustomer IS NULL AND "
-                    + "b.dispatchInvoiceId IS NULL))) OR "
-                    + " (:stockFilter = 'DISPATCHED' AND b.status IN "
-                    + "(com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
+                    + "(:stockFilter = 'MARKED' AND ("
+                    + "b.status = com.ozerler.marble.model.enums.BlockStatus.MARKED OR "
+                    + "(b.assignedCustomer IS NOT NULL AND b.status NOT IN ("
+                    + "com.ozerler.marble.model.enums.BlockStatus.SOLD, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+                    + "com.ozerler.marble.model.enums.BlockStatus.SAWING) "
+                    + "AND b.soldCustomer IS NULL AND b.dispatchInvoiceId IS NULL))) OR "
+                    + "(:stockFilter = 'DISPATCHED' AND b.status IN ("
+                    + "com.ozerler.marble.model.enums.BlockStatus.IN_TRANSIT, "
                     + "com.ozerler.marble.model.enums.BlockStatus.DISPATCHED, "
                     + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
                     + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK)) OR "
@@ -313,6 +350,15 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
             @Param("locationType") StockLocationType locationType,
             @Param("status") BlockStatus status,
             @Param("stockFilter") String stockFilter);
+
+    @Query("SELECT b FROM Block b "
+            + "LEFT JOIN FETCH b.quarry "
+            + "LEFT JOIN FETCH b.assignedCustomer "
+            + "WHERE b.status IN (com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING) "
+            + "AND b.soldCustomer IS NULL AND b.dispatchInvoiceId IS NULL "
+            + "ORDER BY b.updatedDate DESC, b.id DESC")
+    List<Block> findBlocksInCutting();
 
     @Query(
             "SELECT b FROM Block b "
@@ -408,23 +454,32 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
             @Param("search") String search,
             Pageable pageable);
 
-    @Query(
-            "SELECT COALESCE(SUM(b.estimatedTonnage), 0) FROM Block b WHERE b.status != "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SOLD")
+    @Query("SELECT COALESCE(SUM(b.estimatedTonnage), 0) FROM Block b WHERE b.status NOT IN "
+            + "(com.ozerler.marble.model.enums.BlockStatus.SOLD, com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)")
     BigDecimal sumTotalEstimatedTonnage();
 
-    @Query(
-            "SELECT COALESCE(SUM(b.actualTonnage), 0) FROM Block b WHERE b.actualTonnage IS NOT NULL AND b.status != "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SOLD")
+    @Query("SELECT COALESCE(SUM(b.actualTonnage), 0) FROM Block b "
+            + "WHERE b.actualTonnage IS NOT NULL AND b.status NOT IN "
+            + "(com.ozerler.marble.model.enums.BlockStatus.SOLD, com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)")
     BigDecimal sumTotalActualTonnage();
 
-    @Query(
-            "SELECT COALESCE(SUM(CASE WHEN b.actualTonnage IS NOT NULL AND b.actualTonnage > 0 THEN b.actualTonnage "
-                    + "ELSE COALESCE(b.estimatedTonnage, 0) END), 0) "
-                    + "FROM Block b WHERE b.status != com.ozerler.marble.model.enums.BlockStatus.SOLD")
+    @Query("SELECT COALESCE(SUM(CASE WHEN b.actualTonnage IS NOT NULL AND b.actualTonnage > 0 THEN b.actualTonnage "
+            + "ELSE COALESCE(b.estimatedTonnage, 0) END), 0) "
+            + "FROM Block b WHERE b.status NOT IN (com.ozerler.marble.model.enums.BlockStatus.SOLD, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)")
     BigDecimal sumTotalEffectiveBlockTonnage();
 
-    @Query("SELECT COUNT(b) FROM Block b WHERE b.status != com.ozerler.marble.model.enums.BlockStatus.SOLD")
+    @Query("SELECT COUNT(b) FROM Block b WHERE b.status NOT IN ("
+            + "com.ozerler.marble.model.enums.BlockStatus.SOLD, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)")
     long countTotalStockBlocks();
 
     @Query(
@@ -435,16 +490,16 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
                     + "AND b.status != com.ozerler.marble.model.enums.BlockStatus.SOLD")
     long countQuarryBlocks();
 
-    @Query(
-            "SELECT COUNT(b) FROM Block b "
-                    + "WHERE (b.status IN (com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
-                    + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK) "
-                    + "       OR (b.currentLocation IS NOT NULL AND b.currentLocation.locationType = "
-                    + "com.ozerler.marble.model.enums.StockLocationType.FACTORY_BLOCK_YARD)) "
-                    + "AND b.status NOT IN (com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SAWING, "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SOLD, "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED)")
+    @Query("SELECT COUNT(b) FROM Block b "
+            + "WHERE (b.status IN (com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK) "
+            + "       OR (b.currentLocation IS NOT NULL AND b.currentLocation.locationType = "
+            + "com.ozerler.marble.model.enums.StockLocationType.FACTORY_BLOCK_YARD)) "
+            + "AND b.status NOT IN (com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SOLD, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED) "
+            + "AND b.soldCustomer IS NULL AND b.dispatchInvoiceId IS NULL")
     long countFactoryUncutBlocks();
 
     @Query(
@@ -462,11 +517,14 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
                     + "b.soldCustomer IS NOT NULL OR b.dispatchInvoiceId IS NOT NULL")
     long countSoldBlocks();
 
-    @Query(
-            "SELECT COUNT(b) FROM Block b WHERE b.status = com.ozerler.marble.model.enums.BlockStatus.MARKED OR "
-                    + "(b.assignedCustomer IS NOT NULL AND b.status <> "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SOLD AND b.soldCustomer IS NULL AND "
-                    + "b.dispatchInvoiceId IS NULL)")
+    @Query("SELECT COUNT(b) FROM Block b WHERE b.status = com.ozerler.marble.model.enums.BlockStatus.MARKED OR "
+            + "(b.assignedCustomer IS NOT NULL AND b.status NOT IN (com.ozerler.marble.model.enums.BlockStatus.SOLD, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+            + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING) AND b.soldCustomer IS NULL AND "
+            + "b.dispatchInvoiceId IS NULL)")
     long countMarkedBlocks();
 
     @Query(
@@ -486,18 +544,22 @@ public interface BlockRepository extends BaseRepository<Block, Long> {
                     + "b.dispatchInvoiceId IS NULL")
     long countInStockBlocks();
 
-    @Query(
-            "SELECT COALESCE(SUM(b.totalCost), 0) FROM Block b WHERE b.status NOT IN "
-                    + "(com.ozerler.marble.model.enums.BlockStatus.SOLD, "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED)")
+    @Query("SELECT COALESCE(SUM(b.totalCost), 0) FROM Block b WHERE b.status NOT IN "
+            + "(com.ozerler.marble.model.enums.BlockStatus.SOLD, com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+            + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)")
     BigDecimal sumTotalCostInStock();
 
-    @Query(
-            "SELECT COALESCE(SUM(CASE WHEN b.salePrice IS NOT NULL AND b.salePrice > 0 THEN b.salePrice "
-                    + "WHEN b.unitMarketValuePerTon IS NOT NULL AND b.unitMarketValuePerTon > 0 THEN "
-                    + "(b.unitMarketValuePerTon * COALESCE(b.actualTonnage, b.estimatedTonnage, 0)) "
-                    + "ELSE b.totalCost END), 0) FROM Block b WHERE b.status NOT IN "
-                    + "(com.ozerler.marble.model.enums.BlockStatus.SOLD, "
-                    + "com.ozerler.marble.model.enums.BlockStatus.SCRAPPED)")
+    @Query("SELECT COALESCE(SUM(CASE WHEN b.salePrice IS NOT NULL AND b.salePrice > 0 THEN b.salePrice "
+            + "WHEN b.unitMarketValuePerTon IS NOT NULL AND b.unitMarketValuePerTon > 0 THEN "
+            + "(b.unitMarketValuePerTon * COALESCE(b.actualTonnage, b.estimatedTonnage, 0)) "
+            + "ELSE b.totalCost END), 0) FROM Block b WHERE b.status NOT IN "
+            + "(com.ozerler.marble.model.enums.BlockStatus.SOLD, com.ozerler.marble.model.enums.BlockStatus.SCRAPPED, "
+            + "com.ozerler.marble.model.enums.BlockStatus.AT_FACTORY, "
+            + "com.ozerler.marble.model.enums.BlockStatus.FACTORY_STOCK, "
+            + "com.ozerler.marble.model.enums.BlockStatus.IN_PROCESS, "
+            + "com.ozerler.marble.model.enums.BlockStatus.SAWING)")
     BigDecimal sumTotalMarketValueInStock();
 }

@@ -60,6 +60,17 @@ public class Slab extends AuditableEntity {
     @JoinColumn(name = "customer_id")
     private Customer customer;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "stock_location_id")
+    private StockLocation stockLocation;
+
+    @Column(name = "stone_type", length = 100)
+    private String stoneType;
+
+    @Column(name = "piece_count", nullable = false, columnDefinition = "integer default 1")
+    @Builder.Default
+    private Integer pieceCount = 1;
+
     @Column(name = "thickness_cm", nullable = false, precision = 5, scale = 2)
     private BigDecimal thicknessCm;
 
@@ -97,10 +108,33 @@ public class Slab extends AuditableEntity {
 
 
     public void calculateArea() {
-        if (widthCm != null && lengthCm != null) {
-            this.surfaceAreaM2 = widthCm.multiply(lengthCm)
+        BigDecimal single = getSinglePieceAreaM2();
+        if (single.compareTo(BigDecimal.ZERO) > 0) {
+            this.surfaceAreaM2 = single.multiply(BigDecimal.valueOf(getEffectivePieceCount()))
+                    .setScale(4, RoundingMode.HALF_UP);
+        }
+    }
+
+    @Transient
+    public int getEffectivePieceCount() {
+        if (pieceCount != null && pieceCount > 0) {
+            return pieceCount;
+        }
+        return 1;
+    }
+
+    @Transient
+    public BigDecimal getSinglePieceAreaM2() {
+        if (widthCm != null && lengthCm != null
+                && widthCm.compareTo(BigDecimal.ZERO) > 0
+                && lengthCm.compareTo(BigDecimal.ZERO) > 0) {
+            return widthCm.multiply(lengthCm)
                     .divide(new BigDecimal("10000"), 4, RoundingMode.HALF_UP);
         }
+        if (surfaceAreaM2 != null && surfaceAreaM2.compareTo(BigDecimal.ZERO) > 0) {
+            return surfaceAreaM2.divide(BigDecimal.valueOf(getEffectivePieceCount()), 4, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.ZERO;
     }
 
     @Transient
@@ -115,9 +149,21 @@ public class Slab extends AuditableEntity {
 
     @Transient
     public String getStoneType() {
+        if (stoneType != null && !stoneType.isBlank()) {
+            return stoneType;
+        }
         if (block != null) {
             return block.getStoneType();
         }
         return null;
+    }
+
+    @Transient
+    public String getEffectiveStoneType() {
+        String resolved = getStoneType();
+        if (resolved != null && !resolved.isBlank()) {
+            return resolved;
+        }
+        return "Mermer";
     }
 }

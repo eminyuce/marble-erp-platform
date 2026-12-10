@@ -42,6 +42,7 @@ import com.ozerler.marble.model.StockItem;
 import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.SlabStatus;
+import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.enums.StockProductType;
 import com.ozerler.marble.repository.BlockRepository;
 import com.ozerler.marble.repository.CostCenterRepository;
@@ -116,6 +117,12 @@ public class FormLookupService extends AbstractService {
     public List<ProjectOption> projects() {
         return BoundedReads.all(projectRepository).stream()
                 .map(project -> new ProjectOption(project.getId(), project.getName(), project.getProjectCode()))
+                .toList();
+    }
+
+    public List<ProjectView> projectViews() {
+        return BoundedReads.all(projectRepository).stream()
+                .map(projectMapper::toDto)
                 .toList();
     }
 
@@ -200,6 +207,40 @@ public class FormLookupService extends AbstractService {
         return slabRepository.findByStatus(status);
     }
 
+    public List<Slab> slabsForLocationEntities(StockLocationType locationType, boolean includeNullLocation) {
+        List<Slab> slabs = slabRepository.findSlabsForLocation(
+                locationType, includeNullLocation, null, true, null, false, null);
+        if (slabs == null) {
+            return List.of();
+        }
+        return slabs;
+    }
+
+    public List<SlabView> slabsForLocation(StockLocationType locationType, boolean includeNullLocation) {
+        return slabsForLocationEntities(locationType, includeNullLocation).stream()
+                .map(slabMapper::toDto)
+                .toList();
+    }
+
+    public List<Slab> activeSlabEntities() {
+        List<Slab> slabs = slabRepository.findActiveSlabsByStatusIn(List.of(SlabStatus.AVAILABLE, SlabStatus.RESERVED));
+        if (slabs == null) {
+            return List.of();
+        }
+        return slabs;
+    }
+
+    public SlabView findSlabWithDetailsInLocation(Long id, StockLocationType locationType) {
+        if (id == null) {
+            return null;
+        }
+        return slabRepository.findWithDetailsById(id)
+                .filter(s -> s.getStockLocation() != null
+                        && s.getStockLocation().getLocationType() == locationType)
+                .map(slabMapper::toDto)
+                .orElse(null);
+    }
+
     public List<SlabView> slabsInStatus(List<SlabStatus> statuses) {
         return slabRepository.findByStatusIn(statuses).stream().map(slabMapper::toDto).toList();
     }
@@ -261,6 +302,35 @@ public class FormLookupService extends AbstractService {
         return stockItemRepository.findByProductTypeAndStatus(type, status).stream()
                 .map(stockItemMapper::toDto)
                 .toList();
+    }
+
+    public List<StockItemView> stockByTypeStatusAndLocation(
+            StockProductType type, String status, StockLocationType locationType, boolean includeNullLocation) {
+        return stockItemRepository.findByProductTypeAndStatus(type, status).stream()
+                .filter(it -> {
+                    if (it.getStockLocation() == null) {
+                        return includeNullLocation;
+                    }
+                    return it.getStockLocation().getLocationType() == locationType;
+                })
+                .map(stockItemMapper::toDto)
+                .toList();
+    }
+
+    public StockItemView findStockItemWithCustomerInLocation(
+            Long id, StockLocationType locationType, boolean includeNullLocation) {
+        if (id == null) {
+            return null;
+        }
+        return stockItemRepository.findByIdWithCustomer(id)
+                .filter(it -> {
+                    if (it.getStockLocation() == null) {
+                        return includeNullLocation;
+                    }
+                    return it.getStockLocation().getLocationType() == locationType;
+                })
+                .map(stockItemMapper::toDto)
+                .orElse(null);
     }
 
     public List<StockItemView> positiveStock() {

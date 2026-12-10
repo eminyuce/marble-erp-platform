@@ -25,10 +25,11 @@
                         <div class="erp-form-field">
                             <label class="erp-form-label" for="blockId">Kesilecek kaynak blok <span class="req">*</span></label>
                             <select id="blockId" name="blockId" required class="erp-form-select">
-                                <option value="" disabled selected>Blok seçin</option>
+                                <option value="" disabled th:selected="${selectedBlockId == null}">Blok seçin</option>
                                 <option th:each="b : ${availableBlocks}" th:value="${b.id}"
+                                        th:selected="${selectedBlockId != null and b.id == selectedBlockId}"
                                         th:attr="data-tonnage=${b.actualTonnage != null and b.actualTonnage > 0 ? b.actualTonnage : b.approximateTonnage}"
-                                        th:text="${b.blockCode + ' (' + b.stoneType + ', ' + (b.actualTonnage != null and b.actualTonnage > 0 ? b.actualTonnage : b.approximateTonnage) + ' ton)'}"></option>
+                                        th:text="${b.blockCode + ' (' + b.stoneType + ', ' + (b.actualTonnage != null and b.actualTonnage > 0 ? b.actualTonnage : b.approximateTonnage) + ' ton' + (b.status != null ? ' — ' + b.status.displayName : '') + ')'}"></option>
                             </select>
                         </div>
                         <div class="erp-form-field">

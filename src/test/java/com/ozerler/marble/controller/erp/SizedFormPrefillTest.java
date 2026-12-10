@@ -25,13 +25,17 @@ import com.ozerler.marble.model.Customer;
 import com.ozerler.marble.model.ProductionOrder;
 import com.ozerler.marble.model.Quarry;
 import com.ozerler.marble.model.Slab;
+import com.ozerler.marble.model.StockLocation;
+import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.ProcessType;
 import com.ozerler.marble.model.enums.SlabStatus;
+import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.repository.BlockRepository;
 import com.ozerler.marble.repository.CustomerRepository;
 import com.ozerler.marble.repository.ProductionOrderRepository;
 import com.ozerler.marble.repository.QuarryRepository;
 import com.ozerler.marble.repository.SlabRepository;
+import com.ozerler.marble.repository.StockLocationRepository;
 
 @SpringBootTest(properties = "spring.jpa.open-in-view=false")
 @ActiveProfiles("test")
@@ -56,8 +60,12 @@ class SizedFormPrefillTest {
     @Autowired
     private SlabRepository slabRepository;
 
+    @Autowired
+    private StockLocationRepository stockLocationRepository;
+
     private MockMvc mockMvc;
-    private Slab slab;
+    private Slab factorySlab;
+    private Slab workshopSlab;
 
     @BeforeEach
     void setUp() {
@@ -94,7 +102,13 @@ class SizedFormPrefillTest {
                 .customerCode("C-SIZED")
                 .companyName("E2E Mermer")
                 .build());
-        slab = slabRepository.save(Slab.builder()
+        StockLocation workshopLocation = stockLocationRepository.save(StockLocation.builder()
+                .code("LOC-WS-PREFILL")
+                .name("Atölye Stoğu")
+                .businessUnit(BusinessUnit.WORKSHOP)
+                .locationType(StockLocationType.WORKSHOP_STOCK)
+                .build());
+        factorySlab = slabRepository.save(Slab.builder()
                 .slabCode("SLB-SIZED")
                 .productionOrder(order)
                 .block(block)
@@ -105,19 +119,31 @@ class SizedFormPrefillTest {
                 .surfaceAreaM2(new BigDecimal("0.7200"))
                 .status(SlabStatus.AVAILABLE)
                 .build());
+        workshopSlab = slabRepository.save(Slab.builder()
+                .slabCode("SLB-WS-SIZED")
+                .productionOrder(order)
+                .block(block)
+                .customer(customer)
+                .stockLocation(workshopLocation)
+                .thicknessCm(new BigDecimal("2.00"))
+                .widthCm(new BigDecimal("60.00"))
+                .lengthCm(new BigDecimal("120.00"))
+                .surfaceAreaM2(new BigDecimal("0.7200"))
+                .status(SlabStatus.AVAILABLE)
+                .build());
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("workshop sized form renders the prefilled slab without a lazy session")
+    @DisplayName("workshop sized form renders the prefilled workshop slab without a lazy session")
     void workshopSizedFormRendersPrefill() throws Exception {
         mockMvc.perform(
                         MockMvcRequestBuilders.get("/operations/workshop/sized/new")
-                                .param("slabId", slab.getId().toString()))
+                                .param("slabId", workshopSlab.getId().toString()))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(
                         MockMvcResultMatchers.content()
-                                .string(Matchers.containsString("SLB-SIZED")))
+                                .string(Matchers.containsString("SLB-WS-SIZED")))
                 .andExpect(
                         MockMvcResultMatchers.content()
                                 .string(Matchers.containsString("Burdur Bej")))
@@ -132,7 +158,9 @@ class SizedFormPrefillTest {
     void factorySizedFormRendersSlabList() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.get("/operations/factory/sized/new"))
                 .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("SLB-SIZED")))
+                .andExpect(
+                        MockMvcResultMatchers.content()
+                                .string(Matchers.containsString(factorySlab.getSlabCode())))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Burdur Bej")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("E2E Mermer")));
     }

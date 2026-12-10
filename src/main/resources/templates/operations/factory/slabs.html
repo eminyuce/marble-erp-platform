@@ -68,8 +68,8 @@
                 <span>Fabrika — Plaka Stok Sahası</span>
             </h2>
             <p class="erp-list-lead">
-                Fabrikada kesilen bloklardan üretilen plakaların tekil barkodlu takibi, müşteri rezervasyonları ve m² envanteri.
-                <span th:replace="~{fragments/erp-ops :: tip('', 'Plakaları tek tek izleyebilir, müşteriye rezerve edebilir veya serbest stoka alabilirsiniz.')}"></span>
+                Aynı ebat, yüzey ve ürün grubundaki plakalar tek satırda toplam adet ve m² ile takip edilir. Atölyeye kısmi adet veya m² sevki yapabilirsiniz.
+                <span th:replace="~{fragments/erp-ops :: tip('', 'Aynı özellikteki plakalar tek stok satırında toplanır; Atölyeye Sevk ile sadece istediğiniz adet veya m² kadarını aktarabilirsiniz.')}"></span>
             </p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -130,8 +130,13 @@
                 :class="statusFilter === '' && generalStockFilter === '' ? 'erp-summary-card--active ring-2 ring-indigo-500' : ''"
                 @click="showAll()">
             <div class="text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Tüm Plakalar</div>
-            <div class="text-lg font-black text-slate-900 mt-1">Plaka Envanteri</div>
-            <div class="text-xs text-slate-500 mt-0.5">Tüm durumlar</div>
+            <div class="text-lg font-black text-slate-900 mt-1">
+                <span th:text="${totalPieceCount != null ? totalPieceCount : 0}">0</span> adet
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">
+                <span th:text="${totalGroupCount != null ? totalGroupCount : 0}">0</span> grup ·
+                <span th:text="${totalAreaM2 != null ? #numbers.formatDecimal(totalAreaM2, 1, 'POINT', 2, 'COMMA') + ' m²' : '0,00 m²'}">0,00 m²</span>
+            </div>
         </button>
 
         <button type="button" class="erp-summary-card bg-white rounded-xl border border-slate-200 p-4 text-left cursor-pointer transition-all hover:border-slate-300"

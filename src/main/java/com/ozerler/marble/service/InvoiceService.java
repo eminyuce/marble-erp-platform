@@ -40,11 +40,13 @@ import com.ozerler.marble.model.enums.ExpenseCategory;
 import com.ozerler.marble.model.enums.ExpenseType;
 import com.ozerler.marble.model.enums.InvoiceStatus;
 import com.ozerler.marble.model.enums.InvoiceType;
+import com.ozerler.marble.model.enums.QualityGrade;
 import com.ozerler.marble.model.enums.QuarryCategory;
 import com.ozerler.marble.model.enums.SlabStatus;
 import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.enums.StockMovementType;
 import com.ozerler.marble.model.enums.StockProductType;
+import com.ozerler.marble.model.enums.SurfaceFinish;
 import com.ozerler.marble.repository.BlockCustomerMarkRepository;
 import com.ozerler.marble.repository.BlockLocationMovementRepository;
 import com.ozerler.marble.repository.BlockRepository;
@@ -323,6 +325,19 @@ public class InvoiceService extends AbstractService {
                     calcM2 = qty.multiply(width).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
                 } else if ("m2".equalsIgnoreCase(unit) || "m²".equalsIgnoreCase(unit)) {
                     calcM2 = qty.setScale(2, RoundingMode.HALF_UP);
+                } else if (slab != null
+                        && isPieceUnit(unit)
+                        && slab.getSinglePieceAreaM2().compareTo(BigDecimal.ZERO) > 0) {
+                    calcM2 = slab.getSinglePieceAreaM2().multiply(qty).setScale(2, RoundingMode.HALF_UP);
+                } else if (stockItem != null
+                        && stockItem.getProductType() == StockProductType.SIZED
+                        && isPieceUnit(unit)) {
+                    BigDecimal singleSizedArea = resolveSingleSizedPieceAreaM2(stockItem);
+                    if (singleSizedArea.compareTo(BigDecimal.ZERO) > 0) {
+                        calcM2 = singleSizedArea.multiply(qty).setScale(2, RoundingMode.HALF_UP);
+                    } else if (calcM2 != null) {
+                        calcM2 = calcM2.setScale(2, RoundingMode.HALF_UP);
+                    }
                 } else if (calcM2 != null) {
                     calcM2 = calcM2.setScale(2, RoundingMode.HALF_UP);
                 }
@@ -559,8 +574,49 @@ public class InvoiceService extends AbstractService {
                 }
                 if (item.getSlab() != null) {
                     Slab s = item.getSlab();
-                    if (s.getStatus() == SlabStatus.SOLD) {
-                        throw new IllegalArgumentException("Hata: " + s.getSlabCode() + " kodlu plaka zaten satılmış.");
+                    List<Slab> slabGroup = resolveMatchingSlabsForInvoice(s, department);
+                    if (slabGroup.isEmpty()) {
+                        if (s.getStatus() == SlabStatus.SOLD) {
+                            throw new IllegalArgumentException(
+                                    "Hata: " + s.getSlabCode() + " kodlu plaka zaten satılmış.");
+                        }
+                        throw new IllegalArgumentException(
+                                "Hata: " + s.getSlabCode() + " kodlu plaka stokta bulunmuyor.");
+                    }
+                    int availablePieces = slabGroup.stream().mapToInt(sl -> sl.getEffectivePieceCount()).sum();
+                    BigDecimal availableArea = slabGroup.stream()
+                            .map(sl -> Objects.requireNonNullElse(sl.getSurfaceAreaM2(), BigDecimal.ZERO))
+                            .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
+                    if (isPieceUnit(item.getUnit())) {
+                        int requestedPieces = 1;
+                        if (item.getQuantity() != null) {
+                            requestedPieces = item.getQuantity().setScale(0, RoundingMode.HALF_UP).intValue();
+                        }
+                        if (requestedPieces <= 0) {
+                            throw new IllegalArgumentException("Plaka satış/sevk adedi en az 1 olmalıdır.");
+                        }
+                        if (availablePieces < requestedPieces) {
+                            throw new IllegalArgumentException(String.format(
+                                    "Yetersiz plaka stoğu. Mevcut: %d adet, İstenen: %d adet.",
+                                    availablePieces, requestedPieces));
+                        }
+                    } else {
+                        BigDecimal requestedM2 = getEffectiveStockQuantity(item, null);
+                        BigDecimal wasteQty = BigDecimal.ZERO;
+                        if (item.getWasteQuantity() != null
+                                && item.getWasteQuantity().compareTo(BigDecimal.ZERO) > 0) {
+                            wasteQty = item.getWasteQuantity();
+                        }
+                        BigDecimal totalNeededM2 = requestedM2.add(wasteQty);
+                        if (totalNeededM2.subtract(availableArea).compareTo(new BigDecimal("0.01")) > 0) {
+                            String availText = availableArea.setScale(2, RoundingMode.HALF_UP)
+                                    .stripTrailingZeros().toPlainString();
+                            String reqText = totalNeededM2.setScale(2, RoundingMode.HALF_UP)
+                                    .stripTrailingZeros().toPlainString();
+                            throw new IllegalArgumentException(String.format(
+                                    "Yetersiz plaka stoğu. Mevcut: %s m², İstenen: %s m².",
+                                    availText, reqText));
+                        }
                     }
                 }
                 if (item.getStockItem() != null) {
@@ -658,38 +714,161 @@ public class InvoiceService extends AbstractService {
                     }
                     if (item.getSlab() != null) {
                         Slab s = item.getSlab();
+                        List<Slab> slabGroup = resolveMatchingSlabsForInvoice(s, department);
+                        SlabDeductionPlan plan = computeSlabDeductionPlan(item, s, slabGroup);
+                        deductFromInvoiceSlabGroup(
+                                slabGroup, plan.pieces(), plan.areaM2(), SlabStatus.IN_CUTTING, null);
+
                         if (targetDepartment == BusinessUnit.WORKSHOP) {
-                            s.setStatus(SlabStatus.IN_CUTTING);
-                            slabRepository.save(s);
+                            StockLocation wsYard = stockLocationRepository
+                                    .findByLocationTypeAndActiveTrue(StockLocationType.WORKSHOP_STOCK)
+                                    .orElse(null);
+                            Slab targetSlab = addOrMergeTransferredSlab(
+                                    s, wsYard, plan.pieces(), plan.areaM2(), SlabStatus.AVAILABLE, s.getCustomer());
+                            String movCode = UniqueCodes.yearly(
+                                    "MOV-TRF", stockMovementRepository::existsByMovementCode);
+                            BigDecimal planM2 = plan.areaM2().setScale(2, RoundingMode.HALF_UP);
+                            stockMovementRepository.save(StockMovement.builder()
+                                    .movementCode(movCode)
+                                    .movementDate(LocalDateTime.now())
+                                    .movementType(StockMovementType.TRANSFER)
+                                    .sourceDepartment(department)
+                                    .targetDepartment(targetDepartment)
+                                    .fromLocation(s.getStockLocation())
+                                    .toLocation(wsYard)
+                                    .slab(targetSlab)
+                                    .itemDescription(
+                                            "Atölyeye Plaka Sevki: "
+                                                    + s.getEffectiveStoneType()
+                                                    + " (" + plan.pieces() + " adet)")
+                                    .quantity(planM2)
+                                    .quantityUnit("m2")
+                                    .invoice(saved)
+                                    .notes(
+                                            "Dahili Transfer Faturası: " + saved.getInvoiceNo()
+                                                    + " (" + plan.pieces() + " adet / " + planM2 + " m²)")
+                                    .build());
                         } else if (targetDepartment == BusinessUnit.SITE) {
-                            s.setStatus(SlabStatus.RESERVED);
+                            StockLocation siteYard = stockLocationRepository
+                                    .findByLocationTypeAndActiveTrue(StockLocationType.SITE_STOCK)
+                                    .orElse(null);
+                            Customer siteCustomer = s.getCustomer();
                             if (project != null && project.getCustomer() != null) {
-                                s.setCustomer(project.getCustomer());
+                                siteCustomer = project.getCustomer();
                             }
-                            slabRepository.save(s);
+                            Slab targetSlab = addOrMergeTransferredSlab(
+                                    s, siteYard, plan.pieces(), plan.areaM2(), SlabStatus.RESERVED, siteCustomer);
+                            String movCode = UniqueCodes.yearly(
+                                    "MOV-TRF", stockMovementRepository::existsByMovementCode);
+                            BigDecimal planM2 = plan.areaM2().setScale(2, RoundingMode.HALF_UP);
+                            stockMovementRepository.save(StockMovement.builder()
+                                    .movementCode(movCode)
+                                    .movementDate(LocalDateTime.now())
+                                    .movementType(StockMovementType.TRANSFER)
+                                    .sourceDepartment(department)
+                                    .targetDepartment(targetDepartment)
+                                    .fromLocation(s.getStockLocation())
+                                    .toLocation(siteYard)
+                                    .slab(targetSlab)
+                                    .itemDescription(
+                                            "Şantiyeye Plaka Sevki: "
+                                                    + s.getEffectiveStoneType()
+                                                    + " (" + plan.pieces() + " adet)")
+                                    .quantity(planM2)
+                                    .quantityUnit("m2")
+                                    .invoice(saved)
+                                    .notes(
+                                            "Dahili Transfer Faturası: " + saved.getInvoiceNo()
+                                                    + " (" + plan.pieces() + " adet / " + planM2 + " m²)")
+                                    .build());
                         }
                     }
                     if (item.getStockItem() != null) {
                         StockItem st = item.getStockItem();
+                        StockLocation targetLoc = null;
                         if (targetDepartment == BusinessUnit.WORKSHOP) {
-                            StockLocation wsYard =
-                                    StockLocations.require(
-                                            stockLocationRepository,
-                                            StockLocationType.WORKSHOP_STOCK);
-                            st.setStockLocation(wsYard);
-                            stockItemRepository.save(st);
+                            targetLoc = StockLocations.require(
+                                    stockLocationRepository, StockLocationType.WORKSHOP_STOCK);
                         } else if (targetDepartment == BusinessUnit.SITE) {
-                            StockLocation siteYard =
-                                    StockLocations.require(
-                                            stockLocationRepository, StockLocationType.SITE_STOCK);
-                            st.setStockLocation(siteYard);
-                            if (project != null) {
-                                st.setProject(project);
-                                if (project.getCustomer() != null) {
-                                    st.setCustomer(project.getCustomer());
+                            targetLoc = StockLocations.require(
+                                    stockLocationRepository, StockLocationType.SITE_STOCK);
+                        }
+                        if (targetLoc != null) {
+                            BigDecimal transferQty = getEffectiveStockQuantity(item, st);
+                            BigDecimal currentQty = Objects.requireNonNullElse(st.getQuantity(), BigDecimal.ZERO);
+                            boolean isPartial = transferQty != null
+                                    && transferQty.compareTo(BigDecimal.ZERO) > 0
+                                    && currentQty.subtract(transferQty).compareTo(new BigDecimal("0.01")) > 0;
+                            if (isPartial) {
+                                int currentPieces = 1;
+                                if (st.getPieceCount() != null && st.getPieceCount() > 0) {
+                                    currentPieces = st.getPieceCount();
                                 }
+                                int transferPieces = 1;
+                                if (currentQty.compareTo(BigDecimal.ZERO) > 0) {
+                                    int computed = transferQty.multiply(BigDecimal.valueOf(currentPieces))
+                                            .divide(currentQty, 0, RoundingMode.HALF_UP).intValue();
+                                    transferPieces = Math.max(1, Math.min(currentPieces, computed));
+                                }
+                                st.setQuantity(currentQty.subtract(transferQty).setScale(2, RoundingMode.HALF_UP));
+                                st.setPieceCount(Math.max(1, currentPieces - transferPieces));
+                                stockItemRepository.save(st);
+
+                                String trfPrefix;
+                                if (targetDepartment == BusinessUnit.WORKSHOP) {
+                                    trfPrefix = "ATL-TRF";
+                                } else {
+                                    trfPrefix = "SNT-TRF";
+                                }
+                                Customer trfCustomer = st.getCustomer();
+                                if (targetDepartment == BusinessUnit.SITE
+                                        && project != null
+                                        && project.getCustomer() != null) {
+                                    trfCustomer = project.getCustomer();
+                                }
+                                Project trfProject = st.getProject();
+                                if (targetDepartment == BusinessUnit.SITE) {
+                                    trfProject = project;
+                                }
+                                StockItem transferred = StockItem.builder()
+                                        .itemCode(UniqueCodes.yearly(trfPrefix, stockItemRepository::existsByItemCode))
+                                        .productType(st.getProductType())
+                                        .sourceBlock(st.getSourceBlock())
+                                        .stoneType(st.getStoneType())
+                                        .description(st.getDescription())
+                                        .thicknessCm(st.getThicknessCm())
+                                        .widthCm(st.getWidthCm())
+                                        .lengthCm(st.getLengthCm())
+                                        .quantity(transferQty.setScale(2, RoundingMode.HALF_UP))
+                                        .unit(st.getUnit())
+                                        .pieceCount(transferPieces)
+                                        .actualProducedQuantity(transferQty.setScale(2, RoundingMode.HALF_UP))
+                                        .unitPrice(st.getUnitPrice())
+                                        .customer(trfCustomer)
+                                        .project(trfProject)
+                                        .stockLocation(targetLoc)
+                                        .qualityGrade(st.getQualityGrade())
+                                        .surfaceFinish(st.getSurfaceFinish())
+                                        .edgeFinish(st.getEdgeFinish())
+                                        .status("AVAILABLE")
+                                        .productionDate(LocalDate.now())
+                                        .notes(
+                                                "Dahili Transfer Faturası ("
+                                                        + saved.getInvoiceNo()
+                                                        + ") - Kaynak: "
+                                                        + st.getItemCode())
+                                        .build();
+                                stockItemRepository.save(transferred);
+                            } else {
+                                st.setStockLocation(targetLoc);
+                                if (targetDepartment == BusinessUnit.SITE && project != null) {
+                                    st.setProject(project);
+                                    if (project.getCustomer() != null) {
+                                        st.setCustomer(project.getCustomer());
+                                    }
+                                }
+                                stockItemRepository.save(st);
                             }
-                            stockItemRepository.save(st);
                         }
                     }
                 } else {
@@ -735,25 +914,29 @@ public class InvoiceService extends AbstractService {
                     }
                     if (item.getSlab() != null) {
                         Slab s = item.getSlab();
-                        s.setStatus(SlabStatus.SOLD);
-                        if (customer != null) {
-                            s.setCustomer(customer);
-                        }
-                        slabRepository.save(s);
+                        List<Slab> slabGroup = resolveMatchingSlabsForInvoice(s, department);
+                        SlabDeductionPlan plan = computeSlabDeductionPlan(item, s, slabGroup);
+                        deductFromInvoiceSlabGroup(slabGroup, plan.pieces(), plan.areaM2(), SlabStatus.SOLD, customer);
 
+                        BigDecimal planM2 = plan.areaM2().setScale(2, RoundingMode.HALF_UP);
                         String movCode = UniqueCodes.yearly("MOV-SLS", stockMovementRepository::existsByMovementCode);
                         stockMovementRepository.save(StockMovement.builder()
                                 .movementCode(movCode)
                                 .movementDate(LocalDateTime.now())
                                 .movementType(StockMovementType.OUTGOING)
                                 .sourceDepartment(department)
+                                .fromLocation(s.getStockLocation())
                                 .slab(s)
                                 .customer(customer)
-                                .itemDescription("Plaka Satışı: " + s.getSlabCode())
-                                .quantity(Objects.requireNonNullElse(s.getSurfaceAreaM2(), BigDecimal.ONE))
+                                .itemDescription(
+                                        "Plaka Satışı: " + s.getEffectiveStoneType() + " (" + plan.pieces() + " adet)")
+                                .quantity(planM2)
                                 .quantityUnit("m2")
                                 .invoice(saved)
-                                .notes("Satış Faturası: " + saved.getInvoiceNo() + ", Alıcı: " + saved.getPartyName())
+                                .notes(
+                                        "Satış Faturası: " + saved.getInvoiceNo()
+                                                + ", Alıcı: " + saved.getPartyName()
+                                                + " (" + plan.pieces() + " adet / " + planM2 + " m²)")
                                 .build());
                     }
                     if (item.getStockItem() != null) {
@@ -780,6 +963,16 @@ public class InvoiceService extends AbstractService {
                         if (newQty.compareTo(BigDecimal.ZERO) <= 0) {
                             newQty = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
                             st.setStatus("SOLD");
+                            if (st.getProductType() == StockProductType.SIZED) {
+                                st.setPieceCount(0);
+                            }
+                        } else if (st.getProductType() == StockProductType.SIZED
+                                && st.getPieceCount() != null && st.getPieceCount() > 0
+                                && currentQty.compareTo(BigDecimal.ZERO) > 0) {
+                            int remainingPieces = Math.max(1,
+                                    newQty.multiply(BigDecimal.valueOf(st.getPieceCount()))
+                                            .divide(currentQty, 0, RoundingMode.HALF_UP).intValue());
+                            st.setPieceCount(Math.min(st.getPieceCount(), remainingPieces));
                         }
                         st.setQuantity(newQty);
                         stockItemRepository.save(st);
@@ -797,6 +990,12 @@ public class InvoiceService extends AbstractService {
                         } else {
                             value = "";
                         }
+                        String movementUnit;
+                        if (st.getProductType() == StockProductType.SIZED) {
+                            movementUnit = "m2";
+                        } else {
+                            movementUnit = Objects.requireNonNullElse(st.getUnit(), "adet");
+                        }
                         stockMovementRepository.save(
                                 StockMovement.builder()
                                         .movementCode(movCode)
@@ -808,8 +1007,7 @@ public class InvoiceService extends AbstractService {
                                         .customer(customer)
                                         .itemDescription("Fatura Satışı: " + description)
                                         .quantity(deduction)
-                                        .quantityUnit(
-                                                Objects.requireNonNullElse(st.getUnit(), "adet"))
+                                        .quantityUnit(movementUnit)
                                         .invoice(saved)
                                         .notes(
                                                 "Fatura no: "
@@ -1322,9 +1520,41 @@ public class InvoiceService extends AbstractService {
                     }
                     if (item.getSlab() != null) {
                         Slab s = item.getSlab();
+                        int restorePieces;
+                        BigDecimal restoreArea;
+                        BigDecimal singleArea = s.getSinglePieceAreaM2();
+                        if (isPieceUnit(item.getUnit())) {
+                            restorePieces = 1;
+                            if (item.getQuantity() != null) {
+                                restorePieces = Math.max(
+                                        1, item.getQuantity().setScale(0, RoundingMode.HALF_UP).intValue());
+                            }
+                            if (item.getCalculatedM2() != null
+                                    && item.getCalculatedM2().compareTo(BigDecimal.ZERO) > 0) {
+                                restoreArea = item.getCalculatedM2();
+                            } else {
+                                restoreArea = singleArea.multiply(BigDecimal.valueOf(restorePieces));
+                            }
+                        } else {
+                            restoreArea = getEffectiveStockQuantity(item, null);
+                            restorePieces = 1;
+                            if (singleArea.compareTo(BigDecimal.ZERO) > 0) {
+                                restorePieces = Math.max(
+                                        1, restoreArea.divide(singleArea, 0, RoundingMode.HALF_UP).intValue());
+                            }
+                        }
+                        int curPieces = 0;
+                        BigDecimal curArea = BigDecimal.ZERO;
+                        if (s.getStatus() != SlabStatus.SOLD && s.getStatus() != SlabStatus.IN_CUTTING) {
+                            curPieces = Objects.requireNonNullElse(s.getPieceCount(), 0);
+                            curArea = Objects.requireNonNullElse(s.getSurfaceAreaM2(), BigDecimal.ZERO);
+                        }
+                        s.setPieceCount(curPieces + restorePieces);
+                        s.setSurfaceAreaM2(curArea.add(restoreArea).setScale(4, RoundingMode.HALF_UP));
                         s.setStatus(SlabStatus.AVAILABLE);
                         slabRepository.save(s);
 
+                        BigDecimal restoredM2 = restoreArea.setScale(2, RoundingMode.HALF_UP);
                         String movCode = UniqueCodes.yearly("MOV-REV", stockMovementRepository::existsByMovementCode);
                         stockMovementRepository.save(StockMovement.builder()
                                 .movementCode(movCode)
@@ -1332,11 +1562,15 @@ public class InvoiceService extends AbstractService {
                                 .movementType(StockMovementType.INCOMING)
                                 .sourceDepartment(invoice.getDepartment())
                                 .slab(s)
-                                .itemDescription("Fatura İptali Plaka İadesi: " + s.getSlabCode())
-                                .quantity(Objects.requireNonNullElse(s.getSurfaceAreaM2(), BigDecimal.ONE))
+                                .itemDescription(
+                                        "Fatura İptali Plaka İadesi: "
+                                                + s.getSlabCode() + " (" + restorePieces + " adet)")
+                                .quantity(restoredM2)
                                 .quantityUnit("m2")
                                 .invoice(invoice)
-                                .notes("Fatura İptali (" + invoice.getInvoiceNo() + ") - Plaka stoğa iade edildi")
+                                .notes(
+                                        "Fatura İptali (" + invoice.getInvoiceNo() + ") - "
+                                                + restorePieces + " adet (" + restoredM2 + " m²) stoğa iade edildi")
                                 .build());
                     }
                     if (item.getStockItem() != null) {
@@ -1484,6 +1718,245 @@ public class InvoiceService extends AbstractService {
                 partyName,
                 notes,
                 itemForms);
+    }
+
+    private record SlabDeductionPlan(int pieces, BigDecimal areaM2) {
+    }
+
+    private static boolean isPieceUnit(String unit) {
+        if (unit == null) {
+            return false;
+        }
+        String u = unit.trim().toLowerCase(java.util.Locale.ROOT);
+        return u.equals("adet") || u.equals("piece") || u.equals("pieces") || u.equals("pcs") || u.equals("ad");
+    }
+
+    private static BigDecimal resolveSingleSizedPieceAreaM2(StockItem st) {
+        if (st == null) {
+            return BigDecimal.ZERO;
+        }
+        if (st.getWidthCm() != null && st.getLengthCm() != null
+                && st.getWidthCm().compareTo(BigDecimal.ZERO) > 0
+                && st.getLengthCm().compareTo(BigDecimal.ZERO) > 0) {
+            return st.getWidthCm().multiply(st.getLengthCm())
+                    .divide(new BigDecimal("10000"), 4, RoundingMode.HALF_UP);
+        }
+        if (st.getQuantity() != null && st.getQuantity().compareTo(BigDecimal.ZERO) > 0
+                && st.getPieceCount() != null && st.getPieceCount() > 0) {
+            return st.getQuantity().divide(BigDecimal.valueOf(st.getPieceCount()), 4, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private List<Slab> resolveMatchingSlabsForInvoice(Slab ref, BusinessUnit sourceDepartment) {
+        if (ref == null) {
+            return List.of();
+        }
+        StockLocationType locType = StockLocationType.SLAB_STOCK_YARD;
+        if (sourceDepartment == BusinessUnit.WORKSHOP) {
+            locType = StockLocationType.WORKSHOP_STOCK;
+        } else if (ref.getStockLocation() != null && ref.getStockLocation().getLocationType() != null) {
+            locType = ref.getStockLocation().getLocationType();
+        }
+        boolean includeNull = locType == StockLocationType.SLAB_STOCK_YARD;
+        List<Slab> candidates = slabRepository.findSlabsForLocation(
+                locType, includeNull, null, true, null, false, null);
+        if (candidates != null && !candidates.isEmpty()) {
+            FactoryStockService.SlabGroupKey key = FactoryStockService.SlabGroupKey.from(ref);
+            List<Slab> matching = candidates.stream()
+                    .filter(sl -> FactoryStockService.SlabGroupKey.from(sl).equals(key))
+                    .toList();
+            if (!matching.isEmpty()) {
+                return matching;
+            }
+        }
+        if (ref.getStatus() != SlabStatus.SOLD && ref.getStatus() != SlabStatus.SCRAPPED
+                && ref.getEffectivePieceCount() > 0) {
+            return List.of(ref);
+        }
+        return List.of();
+    }
+
+    private SlabDeductionPlan computeSlabDeductionPlan(InvoiceItem item, Slab ref, List<Slab> slabGroup) {
+        int availablePieces = slabGroup.stream().mapToInt(sl -> sl.getEffectivePieceCount()).sum();
+        BigDecimal availableArea = slabGroup.stream()
+                .map(sl -> Objects.requireNonNullElse(sl.getSurfaceAreaM2(), BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
+        BigDecimal singleArea = ref.getSinglePieceAreaM2();
+
+        if (isPieceUnit(item.getUnit())) {
+            int reqPieces = 1;
+            if (item.getQuantity() != null) {
+                reqPieces = Math.max(1, item.getQuantity().setScale(0, RoundingMode.HALF_UP).intValue());
+            }
+            int pieces = Math.min(reqPieces, availablePieces);
+            BigDecimal area;
+            if (pieces >= availablePieces) {
+                area = availableArea;
+            } else if (singleArea.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal calc = singleArea.multiply(BigDecimal.valueOf(pieces)).setScale(4, RoundingMode.HALF_UP);
+                if (calc.compareTo(availableArea) > 0) {
+                    area = availableArea;
+                } else {
+                    area = calc;
+                }
+            } else if (availablePieces > 0) {
+                area = availableArea
+                        .multiply(BigDecimal.valueOf(pieces))
+                        .divide(BigDecimal.valueOf(availablePieces), 4, RoundingMode.HALF_UP);
+            } else {
+                area = BigDecimal.ZERO;
+            }
+            return new SlabDeductionPlan(pieces, area);
+        }
+
+        BigDecimal reqM2 = getEffectiveStockQuantity(item, null);
+        BigDecimal waste = BigDecimal.ZERO;
+        if (item.getWasteQuantity() != null && item.getWasteQuantity().compareTo(BigDecimal.ZERO) > 0) {
+            waste = item.getWasteQuantity();
+        }
+        BigDecimal totalM2 = reqM2.add(waste);
+        BigDecimal area;
+        if (totalM2.compareTo(availableArea) >= 0) {
+            area = availableArea;
+        } else {
+            area = totalM2.setScale(4, RoundingMode.HALF_UP);
+        }
+        int pieces;
+        if (area.compareTo(availableArea) >= 0) {
+            pieces = availablePieces;
+        } else if (singleArea.compareTo(BigDecimal.ZERO) > 0) {
+            int est = Math.max(1, area.divide(singleArea, 0, RoundingMode.HALF_UP).intValue());
+            if (availablePieces > 1) {
+                pieces = Math.min(availablePieces - 1, est);
+            } else {
+                pieces = 1;
+            }
+        } else {
+            pieces = 1;
+        }
+        return new SlabDeductionPlan(pieces, area);
+    }
+
+    private void deductFromInvoiceSlabGroup(List<Slab> groupSlabs, int piecesToDeduct, BigDecimal areaToDeduct,
+                                            SlabStatus depletedStatus, Customer soldCustomer) {
+        int remainingPieces = Math.max(0, piecesToDeduct);
+        BigDecimal remainingArea = BigDecimal.ZERO;
+        if (areaToDeduct != null) {
+            remainingArea = areaToDeduct.max(BigDecimal.ZERO);
+        }
+
+        for (Slab slab : groupSlabs) {
+            if (remainingPieces <= 0 && remainingArea.compareTo(new BigDecimal("0.0001")) <= 0) {
+                break;
+            }
+            int currentPieces = slab.getEffectivePieceCount();
+            BigDecimal currentArea = Objects.requireNonNullElse(slab.getSurfaceAreaM2(), BigDecimal.ZERO);
+
+            boolean consumesAll = (remainingPieces >= currentPieces)
+                    || (currentArea.subtract(remainingArea).compareTo(new BigDecimal("0.01")) <= 0);
+            if (consumesAll) {
+                slab.setPieceCount(0);
+                slab.setSurfaceAreaM2(BigDecimal.ZERO);
+                slab.setStatus(depletedStatus);
+                if (soldCustomer != null && depletedStatus == SlabStatus.SOLD) {
+                    slab.setCustomer(soldCustomer);
+                }
+                slabRepository.save(slab);
+                remainingPieces = Math.max(0, remainingPieces - currentPieces);
+                remainingArea = remainingArea.subtract(currentArea).max(BigDecimal.ZERO);
+            } else {
+                int takePieces = Math.min(remainingPieces, currentPieces);
+                BigDecimal takeArea = remainingArea;
+                if (remainingArea.compareTo(currentArea) > 0) {
+                    takeArea = currentArea;
+                }
+                int newPieces = Math.max(1, currentPieces - takePieces);
+                BigDecimal newArea = currentArea
+                        .subtract(takeArea)
+                        .max(BigDecimal.ZERO)
+                        .setScale(4, RoundingMode.HALF_UP);
+                slab.setPieceCount(newPieces);
+                slab.setSurfaceAreaM2(newArea);
+                slabRepository.save(slab);
+                remainingPieces = Math.max(0, remainingPieces - takePieces);
+                remainingArea = remainingArea.subtract(takeArea).max(BigDecimal.ZERO);
+            }
+        }
+    }
+
+    private Slab addOrMergeTransferredSlab(Slab template, StockLocation targetLocation, int pieces,
+                                           BigDecimal areaM2, SlabStatus targetStatus, Customer targetCustomer) {
+        Long targetCustomerId = null;
+        if (targetCustomer != null) {
+            targetCustomerId = targetCustomer.getId();
+        }
+        SurfaceFinish finish = Objects.requireNonNullElse(template.getSurfaceFinish(), SurfaceFinish.RAW);
+        QualityGrade grade = Objects.requireNonNullElse(template.getQualityGrade(), QualityGrade.A);
+        if (targetLocation != null) {
+            List<Slab> targetExisting = slabRepository.findSlabsForLocation(
+                    targetLocation.getLocationType(), false, targetStatus, true,
+                    targetCustomerId,
+                    targetCustomer == null, null);
+            if (targetExisting != null) {
+                BigDecimal normWidth = BigDecimal.ZERO;
+                if (template.getWidthCm() != null) {
+                    normWidth = template.getWidthCm().stripTrailingZeros();
+                }
+                BigDecimal normLength = BigDecimal.ZERO;
+                if (template.getLengthCm() != null) {
+                    normLength = template.getLengthCm().stripTrailingZeros();
+                }
+                BigDecimal normThickness = BigDecimal.ZERO;
+                if (template.getThicknessCm() != null) {
+                    normThickness = template.getThicknessCm().stripTrailingZeros();
+                }
+                FactoryStockService.SlabGroupKey key = new FactoryStockService.SlabGroupKey(
+                        template.getEffectiveStoneType().toLowerCase(java.util.Locale.ROOT),
+                        normWidth,
+                        normLength,
+                        normThickness,
+                        finish,
+                        grade,
+                        targetCustomerId,
+                        targetStatus,
+                        targetLocation.getLocationType()
+                );
+                Slab match = targetExisting.stream()
+                        .filter(sl -> FactoryStockService.SlabGroupKey.from(sl).equals(key))
+                        .findFirst()
+                        .orElse(null);
+                if (match != null) {
+                    match.setPieceCount(match.getEffectivePieceCount() + Math.max(1, pieces));
+                    BigDecimal cur = Objects.requireNonNullElse(match.getSurfaceAreaM2(), BigDecimal.ZERO);
+                    match.setSurfaceAreaM2(cur.add(areaM2).setScale(4, RoundingMode.HALF_UP));
+                    return slabRepository.save(match);
+                }
+            }
+        }
+        String prefix = "SNT-SLB";
+        if (targetLocation != null && targetLocation.getLocationType() == StockLocationType.WORKSHOP_STOCK) {
+            prefix = "ATL-SLB";
+        }
+        Slab created = Slab.builder()
+                .slabCode(UniqueCodes.yearly(prefix, slabRepository::existsBySlabCode))
+                .productionOrder(template.getProductionOrder())
+                .block(template.getBlock())
+                .stoneType(template.getEffectiveStoneType())
+                .stockLocation(targetLocation)
+                .thicknessCm(template.getThicknessCm())
+                .widthCm(template.getWidthCm())
+                .lengthCm(template.getLengthCm())
+                .pieceCount(Math.max(1, pieces))
+                .surfaceAreaM2(areaM2.setScale(4, RoundingMode.HALF_UP))
+                .surfaceFinish(finish)
+                .qualityGrade(grade)
+                .glossLevel(template.getGlossLevel())
+                .costPerM2(Objects.requireNonNullElse(template.getCostPerM2(), BigDecimal.ZERO))
+                .customer(targetCustomer)
+                .status(targetStatus)
+                .build();
+        return slabRepository.save(created);
     }
 
     private void recordBlockMovement(Block block, StockLocation from, StockLocation to, String desc) {

@@ -175,7 +175,7 @@ public class ProjectController extends AbstractController {
             @PathVariable("id") Long id,
             @RequestParam("projectCode") String projectCode,
             @RequestParam("name") String name,
-            @RequestParam("customerName") String customerName,
+            @RequestParam(value = "customerName", required = false) String customerName,
             @RequestParam(value = "customerId", required = false) Long customerId,
             @RequestParam("contractValue") BigDecimal contractValue,
             @RequestParam("estimatedCost") BigDecimal estimatedCost,

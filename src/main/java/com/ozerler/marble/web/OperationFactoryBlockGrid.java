@@ -37,7 +37,14 @@ public final class OperationFactoryBlockGrid {
         } else {
             customer = block.getAssignedCustomer().getCompanyName();
         }
-        return GridRow.of(viewUrl, null, null, null, List.of(
+        List<GridAction> actions = List.of(
+                GridAction.command(
+                        "Kesime Al",
+                        "scissors",
+                        GridAction.jsCall("dispatchFactoryBlockToCutting", block.getId(), block.getBlockCode())),
+                GridAction.link("Detay", "eye", viewUrl)
+        );
+        return GridRow.of(actions, List.of(
                 GridCell.badge("Kesilmemiş Blok"),
                 GridCell.chip(block.getId()),
                 GridCell.link(block.getBlockCode(), viewUrl),

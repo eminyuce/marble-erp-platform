@@ -181,11 +181,47 @@
 }
 
 .erp-ss-list {
-    max-height: 240px;
+    max-height: 360px;
     overflow-y: auto;
     margin: 0;
     padding: 4px 0 8px;
     list-style: none;
+}
+
+.erp-ss-panel--portal {
+    position: fixed;
+    z-index: 1500;
+    right: auto;
+    min-width: 210px;
+    max-height: min(80dvh, 460px);
+    box-shadow: 0 18px 38px rgba(16, 42, 67, 0.2);
+}
+
+.erp-ss-panel--portal .erp-ss-list {
+    max-height: min(65dvh, 380px);
+}
+
+.erp-ss-panel--portal .erp-ss-option {
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.erp-invoice-lines-wrap {
+    min-height: 220px;
+}
+
+.erp-invoice-lines-table {
+    min-width: 1060px;
+}
+
+.erp-invoice-lines-table td {
+    vertical-align: top;
+}
+
+.erp-invoice-unit-col {
+    min-width: 170px;
+    width: 11rem;
 }
 
 .erp-ss-option {

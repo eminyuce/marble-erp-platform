@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Atölyeye Kısmi Plaka Sevki — Fabrika | Özerler Mermer ERP</title>
+</head>
+<body>
+<div layout:fragment="content" class="erp-form-page max-w-3xl mx-auto space-y-6"
+     th:data-max-pieces="${slabGroup.pieceCount}"
+     th:data-max-area="${slabGroup.surfaceAreaM2}"
+     th:data-single-area="${slabGroup.singlePieceAreaM2}"
+     x-data="slabTransferState($el)">
+
+    <!-- Header & Breadcrumb -->
+    <div class="erp-form-header">
+        <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('Fabrika Plaka Sahası', '/operations/factory/slabs', 'Atölyeye Kısmi Plaka Sevki')}"></div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-2">
+            <div>
+                <h2 class="admin-page-title text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <i data-lucide="send" class="w-7 h-7 text-emerald-600"></i>
+                    <span>Atölyeye Kısmi Plaka Sevki</span>
+                </h2>
+                <p class="erp-form-lead text-sm text-slate-600 mt-1">
+                    Seçili plaka grubundan istediğiniz adet veya m² kadarını atölyeye aktarın. Kalan stok fabrika plaka sahasında kalır.
+                </p>
+            </div>
+            <a th:href="@{/operations/factory/slabs}" class="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl transition shrink-0">
+                &larr; Plaka Sahasına Dön
+            </a>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+    <!-- Mevcut Fabrika Stok Özeti -->
+    <div class="bg-gradient-to-r from-indigo-50 to-emerald-50 border border-indigo-200 rounded-2xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Ürün / Taş Türü</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5" th:text="${slabGroup.stoneType}">Mermer</div>
+            <div class="text-xs text-slate-500 font-mono" th:text="${slabGroup.slabCode}">SLB-2026-001</div>
+        </div>
+        <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Ölçü &amp; Yüzey</div>
+            <div class="text-sm font-black text-slate-900 mt-0.5" th:text="${slabGroup.dimensionsLabel}">120×80 cm</div>
+            <div class="text-xs text-slate-600" th:text="${(slabGroup.thicknessCm != null ? slabGroup.thicknessCm.stripTrailingZeros().toPlainString() + ' cm · ' : '') + (slabGroup.surfaceFinish != null ? slabGroup.surfaceFinish.displayName : '')}">2 cm · Cilalı</div>
+        </div>
+        <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Mevcut Adet</div>
+            <div class="text-xl font-black text-indigo-900 font-mono mt-0.5" th:text="${slabGroup.pieceCount + ' adet'}">20 adet</div>
+        </div>
+        <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Mevcut Alan</div>
+            <div class="text-xl font-black text-emerald-800 font-mono mt-0.5"
+                 th:text="${#numbers.formatDecimal(slabGroup.surfaceAreaM2, 1, 'POINT', 2, 'COMMA') + ' m²'}">19,20 m²</div>
+        </div>
+    </div>
+
+    <!-- Sevk Formu -->
+    <form th:action="@{'/operations/factory/slabs/' + ${slabGroup.id} + '/transfer-workshop'}" method="post"
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+        <!-- Sevk Yöntemi -->
+        <div class="space-y-2">
+            <label class="block text-xs font-black uppercase tracking-wider text-slate-700">Sevk Miktarı Birimi *</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="p-4 rounded-xl border cursor-pointer transition flex items-start gap-3"
+                       :class="transferMode === 'PIECES' ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-500 text-indigo-950' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">
+                    <input type="radio" name="transferMode" value="PIECES" x-model="transferMode" class="mt-0.5 text-indigo-600">
+                    <div>
+                        <div class="text-xs font-bold text-slate-900">Adet Bazlı Sevk</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">İstediğiniz plaka adedini girin, m² otomatik hesaplansın.</div>
+                    </div>
+                </label>
+
+                <label class="p-4 rounded-xl border cursor-pointer transition flex items-start gap-3"
+                       :class="transferMode === 'AREA' ? 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500 text-emerald-950' : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'">
+                    <input type="radio" name="transferMode" value="AREA" x-model="transferMode" class="mt-0.5 text-emerald-600">
+                    <div>
+                        <div class="text-xs font-bold text-slate-900">m² Bazlı Sevk</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Doğrudan atölyeye aktarılacak m² miktarını girin.</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Adet Girişi -->
+        <div x-show="transferMode === 'PIECES'" class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700" for="pieces">Atölyeye Sevk Edilecek Adet *</label>
+            <input id="pieces" type="number" name="pieces" min="1" :max="maxPieces" step="1"
+                   x-model="pieces" :required="transferMode === 'PIECES'" :disabled="transferMode !== 'PIECES'"
+                   placeholder="Örn: 5"
+                   class="w-full px-4 py-3 border border-slate-300 rounded-xl text-base font-mono font-black text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <p class="text-xs text-slate-500">
+                En fazla <strong x-text="maxPieces"></strong> adet sevk edebilirsiniz.
+                <span x-show="previewArea > 0" class="text-indigo-700 font-bold ml-1">
+                    (Yaklaşık <span x-text="previewArea.toFixed(2)"></span> m²)
+                </span>
+            </p>
+        </div>
+
+        <!-- m² Girişi -->
+        <div x-show="transferMode === 'AREA'" class="space-y-2">
+            <label class="block text-xs font-bold text-slate-700" for="areaM2">Atölyeye Sevk Edilecek Alan (m²) *</label>
+            <input id="areaM2" type="number" name="areaM2" min="0.01" :max="maxArea" step="0.01"
+                   x-model="areaM2" :required="transferMode === 'AREA'" :disabled="transferMode !== 'AREA'"
+                   placeholder="Örn: 4.80"
+                   class="w-full px-4 py-3 border border-slate-300 rounded-xl text-base font-mono font-black text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <p class="text-xs text-slate-500">
+                En fazla <strong x-text="maxArea.toFixed(2)"></strong> m² sevk edebilirsiniz.
+            </p>
+        </div>
+
+        <!-- Canlı Kalan Stok Önizlemesi -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Atölyeye Aktarılacak</div>
+                <div class="text-lg font-black text-emerald-800 font-mono mt-0.5">
+                    <span x-text="previewPieces">0</span> adet · <span x-text="previewArea.toFixed(2)">0.00</span> m²
+                </div>
+            </div>
+            <div class="sm:border-l sm:border-slate-200 sm:pl-4">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Fabrikada Kalacak Stok</div>
+                <div class="text-lg font-black font-mono mt-0.5"
+                     :class="isExceeding ? 'text-rose-600' : 'text-slate-900'">
+                    <span x-text="remainingPieces">0</span> adet · <span x-text="remainingArea.toFixed(2)">0.00</span> m²
+                </div>
+                <div x-show="isExceeding" class="text-[11px] font-bold text-rose-600 mt-0.5">
+                    Girilen miktar mevcut fabrika stoğunu aşıyor!
+                </div>
+            </div>
+        </div>
+
+        <!-- Not -->
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5" for="notes">Sevk Notu (Opsiyonel)</label>
+            <textarea id="notes" name="notes" rows="2" placeholder="Atölye sipariş referansı, araç/forklift veya açıklama..."
+                      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Butonlar -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+            <a th:href="@{/operations/factory/slabs}" class="px-5 py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition">
+                Vazgeç
+            </a>
+            <button type="submit" :disabled="isExceeding"
+                    class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-2 cursor-pointer">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Seçilen Miktarı Atölyeye Sevk Et</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script>
+        function slabTransferState(el) {
+            const ds = (el && el.dataset) ? el.dataset : {};
+            const maxPieces = parseInt(ds.maxPieces, 10) || 1;
+            const maxArea = parseFloat(ds.maxArea) || 0;
+            const singleArea = parseFloat(ds.singleArea) || (maxPieces > 0 ? maxArea / maxPieces : 0);
+
+            return {
+                transferMode: 'PIECES',
+                maxPieces: maxPieces,
+                maxArea: maxArea,
+                singleArea: singleArea,
+                pieces: '',
+                areaM2: '',
+                get previewPieces() {
+                    if (this.transferMode === 'PIECES') {
+                        const p = parseInt(this.pieces, 10);
+                        return isNaN(p) || p < 0 ? 0 : p;
+                    }
+                    const a = parseFloat(this.areaM2);
+                    if (isNaN(a) || a <= 0) return 0;
+                    if (a >= this.maxArea) return this.maxPieces;
+                    if (this.singleArea > 0) {
+                        const est = Math.max(1, Math.round(a / this.singleArea));
+                        return this.maxPieces > 1 ? Math.min(this.maxPieces - 1, est) : 1;
+                    }
+                    return 1;
+                },
+                get previewArea() {
+                    if (this.transferMode === 'AREA') {
+                        const a = parseFloat(this.areaM2);
+                        return isNaN(a) || a < 0 ? 0 : a;
+                    }
+                    const p = this.previewPieces;
+                    if (p <= 0) return 0;
+                    if (p >= this.maxPieces) return this.maxArea;
+                    return Math.min(this.maxArea, p * this.singleArea);
+                },
+                get remainingPieces() {
+                    return Math.max(0, this.maxPieces - this.previewPieces);
+                },
+                get remainingArea() {
+                    return Math.max(0, this.maxArea - this.previewArea);
+                },
+                get isExceeding() {
+                    if (this.transferMode === 'PIECES') {
+                        return this.previewPieces > this.maxPieces;
+                    }
+                    return this.previewArea > this.maxArea + 0.01;
+                }
+            };
+        }
+        window.slabTransferState = slabTransferState;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>

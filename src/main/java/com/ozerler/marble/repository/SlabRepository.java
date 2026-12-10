@@ -65,17 +65,19 @@ public interface SlabRepository extends BaseRepository<Slab, Long> {
 
     long countByStatus(SlabStatus status);
 
-    @EntityGraph(attributePaths = {"block", "block.quarry", "customer", "productionOrder", "pallet"})
+    @EntityGraph(attributePaths = {"block", "block.quarry", "customer", "productionOrder", "pallet", "stockLocation"})
     @Query(value = "SELECT s FROM Slab s "
             + "LEFT JOIN s.customer c "
             + "LEFT JOIN s.block b "
+            + "LEFT JOIN s.stockLocation loc "
             + "WHERE (:status IS NULL OR s.status = :status) "
             + "AND (:customerId IS NULL OR c.id = :customerId) "
             + "AND (:generalStockOnly = false OR c IS NULL) "
             + "AND (:search IS NULL OR :search = '' "
             + "OR LOWER(s.slabCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
-            + "OR LOWER(b.blockCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
-            + "OR LOWER(b.stoneType) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+            + "OR LOWER(COALESCE(b.blockCode, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+            + "OR LOWER(COALESCE(s.stoneType, COALESCE(b.stoneType, ''))) "
+            + "LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
             + "OR LOWER(COALESCE(c.companyName, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) "
             + "ORDER BY s.id DESC",
             queryRewriter = GridColumnFilterRewriter.class)
@@ -85,8 +87,43 @@ public interface SlabRepository extends BaseRepository<Slab, Long> {
                                        @Param("search") String search,
                                        Pageable pageable);
 
-    @Query(
-            "SELECT COALESCE(SUM(s.surfaceAreaM2), 0) FROM Slab s WHERE s.customer.id = :customerId AND s.status IN "
-                    + "('AVAILABLE', 'RESERVED')")
+    @EntityGraph(attributePaths = {"block", "block.quarry", "customer", "stockLocation"})
+    @Query("SELECT s FROM Slab s "
+            + "LEFT JOIN s.customer c "
+            + "LEFT JOIN s.block b "
+            + "LEFT JOIN s.stockLocation loc "
+            + "WHERE ((:includeNullLocation = true AND loc IS NULL) OR loc.locationType = :locationType) "
+            + "AND (:status IS NULL OR s.status = :status) "
+            + "AND (:excludeDepleted = false OR (s.status IN (com.ozerler.marble.model.enums.SlabStatus.AVAILABLE, "
+            + "com.ozerler.marble.model.enums.SlabStatus.RESERVED) AND s.pieceCount > 0 AND s.surfaceAreaM2 > 0)) "
+            + "AND (:customerId IS NULL OR c.id = :customerId) "
+            + "AND (:generalStockOnly = false OR c IS NULL) "
+            + "AND (:search IS NULL OR :search = '' "
+            + "OR LOWER(s.slabCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+            + "OR LOWER(COALESCE(b.blockCode, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+            + "OR LOWER(COALESCE(s.stoneType, COALESCE(b.stoneType, ''))) "
+            + "LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+            + "OR LOWER(COALESCE(c.companyName, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) "
+            + "ORDER BY s.id DESC")
+    List<Slab> findSlabsForLocation(
+            @Param("locationType") com.ozerler.marble.model.enums.StockLocationType locationType,
+                                    @Param("includeNullLocation") boolean includeNullLocation,
+                                    @Param("status") SlabStatus status,
+                                    @Param("excludeDepleted") boolean excludeDepleted,
+                                    @Param("customerId") Long customerId,
+                                    @Param("generalStockOnly") boolean generalStockOnly,
+                                    @Param("search") String search);
+
+    @EntityGraph(attributePaths = {"block", "customer", "stockLocation"})
+    @Query("SELECT s FROM Slab s "
+            + "LEFT JOIN s.stockLocation loc "
+            + "WHERE s.status IN :statuses "
+            + "AND s.pieceCount > 0 "
+            + "AND s.surfaceAreaM2 > 0 "
+            + "ORDER BY s.id DESC")
+    List<Slab> findActiveSlabsByStatusIn(@Param("statuses") List<SlabStatus> statuses);
+
+    @Query("SELECT COALESCE(SUM(s.surfaceAreaM2), 0) FROM Slab s WHERE s.customer.id = :customerId "
+            + "AND s.status IN ('AVAILABLE', 'RESERVED')")
     BigDecimal getTotalAreaByCustomer(@Param("customerId") Long customerId);
 }

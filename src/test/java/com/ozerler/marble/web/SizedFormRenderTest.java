@@ -29,8 +29,11 @@ import com.ozerler.marble.model.ProductionOrder;
 import com.ozerler.marble.model.Quarry;
 import com.ozerler.marble.model.Slab;
 import com.ozerler.marble.model.StockItem;
+import com.ozerler.marble.model.StockLocation;
+import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.ProcessType;
 import com.ozerler.marble.model.enums.SlabStatus;
+import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.enums.StockProductType;
 
 /**
@@ -67,18 +70,19 @@ class SizedFormRenderTest {
     }
 
     @Test
-    @DisplayName("factory sized-form renders assigned, general-stock and no-block slabs")
+    @DisplayName("factory sized-form renders factory stock slabs and hides workshop stock")
     void factorySizedFormRendersCustomerAndGeneralStockSlabs() throws Exception {
         String html = render("/operations/factory/sized/new");
-        Assertions.assertTrue(html.contains("SLB-CUST"), html);
+        Assertions.assertTrue(html.contains("SLB-FAC-CUST"), html);
         Assertions.assertTrue(html.contains("Ebat Müşteri"), html);
-        Assertions.assertTrue(html.contains("SLB-GEN"), html);
+        Assertions.assertTrue(html.contains("SLB-FAC-GEN"), html);
         Assertions.assertTrue(html.contains("Genel Stok"), html);
         Assertions.assertTrue(html.contains("Burdur Bej"), html);
+        Assertions.assertFalse(html.contains("SLB-CUST"), html);
     }
 
     @Test
-    @DisplayName("workshop sized-form renders slabs and stock items with and without a customer")
+    @DisplayName("workshop sized-form renders only workshop slabs and stock items")
     void workshopSizedFormRendersSlabsAndStockItems() throws Exception {
         String html = render("/operations/workshop/sized/new");
         Assertions.assertTrue(html.contains("SLB-CUST"), html);
@@ -87,6 +91,7 @@ class SizedFormRenderTest {
         Assertions.assertTrue(html.contains("Genel Stok"), html);
         Assertions.assertTrue(html.contains("STK-CUST"), html);
         Assertions.assertTrue(html.contains("STK-GEN"), html);
+        Assertions.assertFalse(html.contains("SLB-FAC-CUST"), html);
     }
 
     @Test
@@ -145,9 +150,25 @@ class SizedFormRenderTest {
                 .startTime(LocalDateTime.of(2026, 11, 12, 8, 0))
                 .build());
 
-        Slab assigned = persist(slab("SLB-CUST", productionOrder, block, customer));
+        StockLocation factoryYard = persist(StockLocation.builder()
+                .code("LOC-FAC-SIZE")
+                .name("Fabrika Plaka Sahası")
+                .businessUnit(BusinessUnit.FACTORY)
+                .locationType(StockLocationType.SLAB_STOCK_YARD)
+                .build());
+        StockLocation workshopYard = persist(StockLocation.builder()
+                .code("LOC-WS-SIZE")
+                .name("Atölye Stoğu")
+                .businessUnit(BusinessUnit.WORKSHOP)
+                .locationType(StockLocationType.WORKSHOP_STOCK)
+                .build());
+
+        persist(slab("SLB-FAC-CUST", productionOrder, block, customer, factoryYard));
+        persist(slab("SLB-FAC-GEN", productionOrder, block, null, factoryYard));
+
+        Slab assigned = persist(slab("SLB-CUST", productionOrder, block, customer, workshopYard));
         assignedSlabId = assigned.getId();
-        Slab general = persist(slab("SLB-GEN", productionOrder, block, null));
+        Slab general = persist(slab("SLB-GEN", productionOrder, block, null, workshopYard));
         generalSlabId = general.getId();
 
         persist(StockItem.builder()
@@ -161,6 +182,7 @@ class SizedFormRenderTest {
                 .lengthCm(new BigDecimal("60"))
                 .pieceCount(2)
                 .customer(customer)
+                .stockLocation(workshopYard)
                 .status("AVAILABLE")
                 .build());
         persist(StockItem.builder()
@@ -173,16 +195,23 @@ class SizedFormRenderTest {
                 .widthCm(new BigDecimal("40"))
                 .lengthCm(new BigDecimal("80"))
                 .pieceCount(1)
+                .stockLocation(workshopYard)
                 .status("AVAILABLE")
                 .build());
     }
 
-    private Slab slab(String code, ProductionOrder productionOrder, Block block, Customer customer) {
+    private Slab slab(
+            String code,
+            ProductionOrder productionOrder,
+            Block block,
+            Customer customer,
+            StockLocation location) {
         return Slab.builder()
                 .slabCode(code)
                 .productionOrder(productionOrder)
                 .block(block)
                 .customer(customer)
+                .stockLocation(location)
                 .thicknessCm(new BigDecimal("2"))
                 .widthCm(new BigDecimal("100"))
                 .lengthCm(new BigDecimal("200"))

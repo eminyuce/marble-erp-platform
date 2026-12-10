@@ -3,21 +3,255 @@
       layout:decorate="~{layout/base}">
 <head>
     <title>Atölye Ebatlama &amp; Yeniden Ebatlama — Üretim | Özerler Mermer ERP</title>
+    <script>
+        function workshopSizedFormState(rootEl) {
+            const ds = (rootEl && rootEl.dataset) ? rootEl.dataset : {};
+            const prefillSlab = ds.prefillSlab || '';
+            const prefillSourceItem = ds.prefillSourceItem || '';
+            const prefillSourceType = (ds.prefillSourceType || '').toUpperCase();
+            const prefillCustomer = ds.prefillCustomer || '';
+            const prefillProject = ds.prefillProject || '';
+
+            let initialSource = 'SLAB';
+            if (prefillSourceType === 'SLAB' || prefillSourceType === 'SIZED' || prefillSourceType === 'NONE') {
+                initialSource = prefillSourceType;
+            } else if (prefillSourceItem) {
+                initialSource = 'SIZED';
+            } else if (prefillSlab) {
+                initialSource = 'SLAB';
+            }
+
+            let nextRowKey = 1;
+            function createEmptyRow() {
+                return {
+                    _key: nextRowKey++,
+                    desc: '',
+                    thickness: '',
+                    width: '',
+                    length: '',
+                    count: '',
+                    areaM2: '',
+                    surfaceFinish: '',
+                    edgeFinish: ''
+                };
+            }
+
+            return {
+                sourceType: initialSource,
+                selectedSlabId: prefillSlab,
+                selectedSourceItemId: prefillSourceItem,
+                selectedCustomerId: prefillCustomer,
+                selectedProjectId: prefillProject,
+                isSiteCustomer: false,
+                allProjects: [],
+                filteredProjects: [],
+                selectedStockAreaM2: null,
+                consumedQuantity: '',
+                wasteQuantity: '',
+                defaultDesc: '',
+                defaultSurface: '',
+                defaultEdge: '',
+                rows: [createEmptyRow()],
+                init() {
+                    this.loadProjectsCatalog();
+                    this.$nextTick(() => {
+                        this.updateSelectedStockInfo();
+                        this.syncCustomerAndProjects(true);
+                    });
+                    this.$watch('sourceType', () => this.$nextTick(() => this.updateSelectedStockInfo()));
+                    this.$watch('selectedSlabId', () => this.$nextTick(() => this.updateSelectedStockInfo()));
+                    this.$watch('selectedSourceItemId', () => this.$nextTick(() => this.updateSelectedStockInfo()));
+                },
+                loadProjectsCatalog() {
+                    const catalog = document.getElementById('workshop-projects-catalog');
+                    if (!catalog) {
+                        this.allProjects = [];
+                        return;
+                    }
+                    this.allProjects = Array.from(catalog.querySelectorAll('[data-project-id]')).map((el) => ({
+                        id: el.dataset.projectId || '',
+                        name: el.dataset.projectName || '',
+                        code: el.dataset.projectCode || '',
+                        customerId: el.dataset.customerId || '',
+                        customerName: (el.dataset.customerName || '').trim().toLocaleLowerCase('tr-TR')
+                    }));
+                },
+                onCustomerChange() {
+                    this.syncCustomerAndProjects(false);
+                },
+                syncCustomerAndProjects(keepInitialProject) {
+                    const custSel = this.$refs.customerSelect;
+                    let custId = this.selectedCustomerId ? String(this.selectedCustomerId) : '';
+                    let custType = '';
+                    let custUnit = '';
+                    let custName = '';
+                    if (custSel) {
+                        if (!custId && custSel.value) {
+                            custId = String(custSel.value);
+                            this.selectedCustomerId = custId;
+                        }
+                        const opt = Array.from(custSel.options).find((o) => String(o.value) === custId);
+                        if (opt && opt.dataset) {
+                            custType = opt.dataset.customerType || '';
+                            custUnit = opt.dataset.businessUnit || '';
+                            custName = (opt.dataset.companyName || '').trim().toLocaleLowerCase('tr-TR');
+                        }
+                    }
+
+                    this.isSiteCustomer = Boolean(custId) && (custUnit === 'SITE' || custType === 'CONSTRUCTION');
+
+                    if (!custId) {
+                        this.filteredProjects = [];
+                        this.selectedProjectId = '';
+                    } else {
+                        this.filteredProjects = this.allProjects.filter((p) => {
+                            if (p.customerId && String(p.customerId) === custId) {
+                                return true;
+                            }
+                            if (!p.customerId && custName && p.customerName === custName) {
+                                return true;
+                            }
+                            return false;
+                        });
+                        const validIds = this.filteredProjects.map((p) => String(p.id));
+                        if (!keepInitialProject || !validIds.includes(String(this.selectedProjectId || ''))) {
+                            if (this.isSiteCustomer && this.filteredProjects.length === 1) {
+                                this.selectedProjectId = String(this.filteredProjects[0].id);
+                            } else if (!validIds.includes(String(this.selectedProjectId || ''))) {
+                                this.selectedProjectId = '';
+                            }
+                        }
+                    }
+
+                    this.rebuildProjectSelectOptions();
+                },
+                rebuildProjectSelectOptions() {
+                    const projSel = this.$refs.projectSelect;
+                    if (!projSel) return;
+                    const currentVal = this.selectedProjectId ? String(this.selectedProjectId) : '';
+                    projSel.innerHTML = '';
+
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    if (!this.selectedCustomerId) {
+                        placeholder.textContent = '-- Önce müşteri seçiniz --';
+                    } else if (this.filteredProjects.length === 0) {
+                        placeholder.textContent = '-- Bu müşteriye ait proje bulunamadı --';
+                    } else if (this.isSiteCustomer) {
+                        placeholder.textContent = '-- Müşteriye Ait Projeyi Seçiniz * --';
+                    } else {
+                        placeholder.textContent = '-- Projesiz (Atölye Genel Üretim) --';
+                    }
+                    projSel.appendChild(placeholder);
+
+                    this.filteredProjects.forEach((p) => {
+                        const opt = document.createElement('option');
+                        opt.value = String(p.id);
+                        opt.textContent = p.name + (p.code ? ' (' + p.code + ')' : '');
+                        projSel.appendChild(opt);
+                    });
+
+                    projSel.disabled = !this.selectedCustomerId;
+                    projSel.required = this.isSiteCustomer;
+                    projSel.value = currentVal;
+                    projSel.dispatchEvent(new Event('change', { bubbles: true }));
+                },
+                updateSelectedStockInfo() {
+                    if (this.sourceType === 'SLAB' && this.$refs.slabSelect && this.selectedSlabId) {
+                        const opt = this.$refs.slabSelect.options[this.$refs.slabSelect.selectedIndex];
+                        const area = opt && opt.dataset ? parseFloat(opt.dataset.area) : NaN;
+                        this.selectedStockAreaM2 = isNaN(area) ? null : area;
+                    } else if (this.sourceType === 'SIZED' && this.$refs.sizedSelect && this.selectedSourceItemId) {
+                        const opt = this.$refs.sizedSelect.options[this.$refs.sizedSelect.selectedIndex];
+                        const area = opt && opt.dataset ? parseFloat(opt.dataset.area) : NaN;
+                        this.selectedStockAreaM2 = isNaN(area) ? null : area;
+                    } else {
+                        this.selectedStockAreaM2 = null;
+                    }
+                },
+                addRow() {
+                    this.rows = [...this.rows, createEmptyRow()];
+                    this.$nextTick(() => {
+                        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                            window.lucide.createIcons();
+                        }
+                    });
+                },
+                removeRow(i) {
+                    if (this.rows.length > 1) {
+                        const next = this.rows.slice();
+                        next.splice(i, 1);
+                        this.rows = next;
+                    }
+                },
+                syncRowM2(r) {
+                    const w = parseFloat(r.width);
+                    const l = parseFloat(r.length);
+                    const c = parseInt(r.count, 10);
+                    if (!isNaN(w) && w > 0 && !isNaN(l) && l > 0 && !isNaN(c) && c > 0) {
+                        r.areaM2 = ((w * l * c) / 10000).toFixed(2);
+                    }
+                },
+                calcRowM2(r) {
+                    const manual = parseFloat(r.areaM2);
+                    if (!isNaN(manual) && manual > 0) {
+                        return manual.toFixed(2);
+                    }
+                    const w = parseFloat(r.width) || 0;
+                    const l = parseFloat(r.length) || 0;
+                    const c = parseInt(r.count, 10) || 0;
+                    return ((w * l * c) / 10000).toFixed(2);
+                },
+                get totalPieces() {
+                    return this.rows.reduce((sum, r) => sum + (parseInt(r.count, 10) || 0), 0);
+                },
+                get totalM2() {
+                    return this.rows.reduce((sum, r) => sum + parseFloat(this.calcRowM2(r)), 0).toFixed(2);
+                },
+                get effectiveConsumed() {
+                    if (this.consumedQuantity !== '' && parseFloat(this.consumedQuantity) > 0) {
+                        return parseFloat(this.consumedQuantity).toFixed(2);
+                    }
+                    const prod = parseFloat(this.totalM2) || 0;
+                    const waste = parseFloat(this.wasteQuantity) || 0;
+                    return (prod + waste).toFixed(2);
+                },
+                get remainingSourceStock() {
+                    if (this.selectedStockAreaM2 === null) return 0;
+                    return Math.max(0, this.selectedStockAreaM2 - parseFloat(this.effectiveConsumed || 0));
+                },
+                get isExceedingSourceStock() {
+                    if (this.sourceType === 'NONE' || this.selectedStockAreaM2 === null) return false;
+                    return parseFloat(this.effectiveConsumed || 0) > this.selectedStockAreaM2 + 0.01;
+                },
+                get primaryWidth() { return this.rows[0] ? this.rows[0].width : ''; },
+                get primaryLength() { return this.rows[0] ? this.rows[0].length : ''; },
+                get primaryThickness() { return this.rows[0] ? this.rows[0].thickness : ''; },
+                get primaryCount() { return this.rows[0] ? this.rows[0].count : ''; }
+            };
+        }
+        window.workshopSizedFormState = workshopSizedFormState;
+    </script>
 </head>
 <body>
-    <div layout:fragment="content" class="erp-form-page max-w-5xl mx-auto space-y-6"
-         th:data-prefill-slab="${prefillSlabId != null ? prefillSlabId : ''}"
-         th:data-prefill-source-item="${prefillSourceStockItemId != null ? prefillSourceStockItemId : ''}"
-         th:data-slab-code="${selectedSlab != null ? selectedSlab.slabCode : ''}"
-         th:data-slab-desc="${selectedSlab != null ? selectedSlab.prefillStoneType : ''}"
-         th:data-slab-thickness="${selectedSlab != null and selectedSlab.thicknessCm != null ? selectedSlab.thicknessCm : '2.0'}"
-         th:data-slab-width="${selectedSlab != null and selectedSlab.widthCm != null ? selectedSlab.widthCm : '60'}"
-         th:data-slab-length="${selectedSlab != null and selectedSlab.lengthCm != null ? selectedSlab.lengthCm : '60'}"
-         th:data-slab-surface="${selectedSlab != null and selectedSlab.surfaceFinish != null ? selectedSlab.surfaceFinish.displayName : 'Cilalı'}"
-         th:data-slab-customer-id="${selectedSlab != null and selectedSlab.customerId != null ? selectedSlab.customerId : ''}"
-         th:data-source-item-desc="${selectedSourceItem != null ? selectedSourceItem.description : ''}"
-         th:data-source-item-thickness="${selectedSourceItem != null and selectedSourceItem.thicknessCm != null ? selectedSourceItem.thicknessCm : '2.0'}"
-         x-data="workshopSizedFormState($el)">
+<div layout:fragment="content" class="erp-form-page max-w-5xl mx-auto space-y-6"
+     th:data-prefill-source-type="${prefillSourceType != null ? prefillSourceType : ''}"
+     th:data-prefill-slab="${prefillSlabId != null ? prefillSlabId : ''}"
+     th:data-prefill-source-item="${prefillSourceStockItemId != null ? prefillSourceStockItemId : ''}"
+     th:data-slab-desc="${selectedSlab != null ? selectedSlab.prefillStoneType : ''}"
+     th:data-prefill-customer="${selectedCustomerId != null ? selectedCustomerId : ''}"
+     th:data-prefill-project="${selectedProjectId != null ? selectedProjectId : ''}"
+     x-data="workshopSizedFormState($el)">
+
+    <!-- Proje Kataloğu (Müşteri Bazlı Dinamik Filtreleme İçin) -->
+    <div id="workshop-projects-catalog" hidden>
+        <span th:each="p : ${projects}"
+              th:attr="data-project-id=${p.id},
+                       data-project-name=${p.name},
+                       data-project-code=${p.projectCode},
+                       data-customer-id=${p.customer != null ? p.customer.id : ''},
+                       data-customer-name=${p.customer != null ? p.customer.companyName : p.customerName}"></span>
+    </div>
 
     <!-- Header & Breadcrumb -->
     <div class="erp-form-header">
@@ -108,40 +342,44 @@
                 </div>
             </div>
 
-            <!-- Kaynak Plaka Seçimi -->
+            <!-- Kaynak Plaka Seçimi (Sadece Atölye Stoğu) -->
             <div x-show="sourceType === 'SLAB'" class="space-y-1">
-                <label class="block text-xs font-bold text-slate-700 mb-1">Kaynak Plaka Seçiniz *</label>
-                <select name="slabId" x-model="selectedSlabId" :required="sourceType === 'SLAB'"
+                <label class="block text-xs font-bold text-slate-700 mb-1">Atölye Stoğundan Alınacak Kaynak Plaka *</label>
+                <select name="slabId" x-ref="slabSelect" x-model="selectedSlabId" @change="updateSelectedStockInfo()" :required="sourceType === 'SLAB'"
                         class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                    <option value="">-- Stoktaki Plakalardan Seçiniz --</option>
+                    <option value="">-- Atölye Stoğundaki Plakalardan Seçiniz --</option>
                     <option th:each="s : ${slabs}" th:value="${s.id}"
+                            th:data-area="${s.surfaceAreaM2}"
+                            th:data-pieces="${s.effectivePieceCount}"
                             th:selected="${prefillSlabId != null and prefillSlabId == s.id}"
-                            th:text="${s.workshopSizedOptionLabel}"></option>
+                            th:text="${s.slabCode + ' | ' + s.displayStoneType + ' | ' + s.thicknessCm + ' cm (' + s.widthCm + 'x' + s.lengthCm + ' cm) | ' + s.effectivePieceCount + ' adet · ' + s.surfaceAreaM2 + ' m² | ' + s.customerName}"></option>
                 </select>
-                <p class="text-[11px] text-slate-500">Seçilen plaka kesim sonucu üretilen m² ve fire kadar stoktan düşülecektir.</p>
+                <p class="text-[11px] text-slate-500">Bu ekranda yalnızca <strong>Atölye Plaka Stoğu</strong> listelenir. Girilen m² değerine göre seçilen plaka stoğu otomatik olarak düşülür.</p>
             </div>
 
             <!-- Kaynak Ebatlı Ürün Seçimi (Yeniden Ebatlama) -->
             <div x-show="sourceType === 'SIZED'" class="space-y-1">
-                <label class="block text-xs font-bold text-slate-700 mb-1">Yeniden Ebatlanacak Kaynak Ürün Seçiniz *</label>
-                <select name="sourceStockItemId" x-model="selectedSourceItemId" :required="sourceType === 'SIZED'"
+                <label class="block text-xs font-bold text-slate-700 mb-1">Stoktan Alınacak Kaynak Ebatlı Ürün *</label>
+                <select name="sourceStockItemId" x-ref="sizedSelect" x-model="selectedSourceItemId" @change="updateSelectedStockInfo()" :required="sourceType === 'SIZED'"
                         class="w-full px-3.5 py-2.5 bg-white border border-amber-300 rounded-xl text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                     <option value="">-- Stoktaki Ebatlı Ürünlerden Seçiniz --</option>
                     <option th:each="it : ${sourceSizedItems}" th:value="${it.id}"
+                            th:data-area="${it.quantity}"
+                            th:data-pieces="${it.pieceCount != null ? it.pieceCount : 1}"
                             th:selected="${prefillSourceStockItemId != null and prefillSourceStockItemId == it.id}"
                             th:text="${it.workshopSizedOptionLabel}"></option>
                 </select>
-                <p class="text-[11px] text-amber-800">Yeniden ebatlanan miktar kaynak ürünün mevcut stoğundan otomatik düşülür.</p>
+                <p class="text-[11px] text-amber-800">Girilen m² miktarı kaynak ürünün mevcut stoğundan otomatik düşülür.</p>
             </div>
 
             <!-- Hammadde Tüketim & Fire Bilgisi -->
             <div x-show="sourceType !== 'NONE'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">
-                        Hammadde Tüketim Miktarı (m²) <span class="text-slate-400 font-normal">(Opsiyonel - Boşsa Üretilen + Fire)</span>
+                        Stoktan Alınan Ürün Miktarı (m²) <span class="text-slate-400 font-normal">(Boşsa Üretilen + Fire)</span>
                     </label>
                     <input type="number" step="0.01" min="0" name="consumedQuantity" x-model="consumedQuantity"
-                           :placeholder="'Otomatik: ' + formatTurkishNumber(effectiveConsumed, 2) + ' m²'"
+                           placeholder="Örn: 12.50 (m²)"
                            class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
                 </div>
                 <div>
@@ -149,7 +387,7 @@
                         <i data-lucide="trash" class="w-3.5 h-3.5"></i>
                         <span>İşlem Sırasında Oluşan Fire Miktarı (m²)</span>
                     </label>
-                    <input type="number" step="0.01" min="0" name="wasteQuantity" x-model="wasteQuantity" placeholder="0.00"
+                    <input type="number" step="0.01" min="0" name="wasteQuantity" x-model="wasteQuantity" placeholder="Örn: 0.50 (m²)"
                            class="w-full px-3.5 py-2 border border-rose-300 bg-rose-50/50 rounded-xl text-xs font-mono font-bold text-rose-900 focus:ring-2 focus:ring-rose-500 focus:outline-none" />
                     <p class="text-[10px] text-rose-600 mt-1">Fire miktarı zayi olarak düşülür; proje/şantiye seçilmişse doğrudan şantiye maliyetine yazılır.</p>
                 </div>
@@ -168,26 +406,40 @@
             <!-- Müşteri Ataması -->
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Müşteri (Opsiyonel - Boşsa Genel Stok)</label>
-                <select name="customerId" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                <select name="customerId" x-ref="customerSelect" x-model="selectedCustomerId" @change="onCustomerChange()"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     <option value="">-- Genel Stok / Müşterisiz --</option>
                     <option th:each="c : ${customers}" th:value="${c.id}"
-                            th:selected="${(selectedSlab != null and selectedSlab.customer != null and selectedSlab.customer.id == c.id) or (selectedSourceItem != null and selectedSourceItem.customer != null and selectedSourceItem.customer.id == c.id)}"
-                            th:text="${c.companyName}"></option>
+                            th:attr="data-customer-type=${c.customerType != null ? c.customerType.name() : ''},
+                                     data-business-unit=${c.businessUnit != null ? c.businessUnit.name() : ''},
+                                     data-company-name=${c.companyName}"
+                            th:selected="${selectedCustomerId != null and selectedCustomerId == c.id}"
+                            th:text="${c.companyName + ((c.businessUnit != null and c.businessUnit.name() == 'SITE') or (c.customerType != null and c.customerType.name() == 'CONSTRUCTION') ? ' (Şantiye)' : '')}"></option>
                 </select>
             </div>
 
-            <!-- Şantiye / Proje Seçimi (Maliyet Takibi İçin) -->
+            <!-- Şantiye / Proje Seçimi (Müşteriye Bağlı Dinamik Filtreleme) -->
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
-                    <span>Şantiye / Proje (Opsiyonel)</span>
-                    <span class="text-[10px] text-amber-600 font-semibold uppercase">Maliyet / Fire</span>
+                    <span>
+                        Şantiye / Proje
+                        <span x-show="isSiteCustomer" class="text-rose-600 font-black">*</span>
+                        <span x-show="!isSiteCustomer" class="text-slate-400 font-normal">(Müşteriye Bağlı)</span>
+                    </span>
+                    <span x-show="isSiteCustomer" class="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded font-bold uppercase">Şantiye Müşterisi — Zorunlu</span>
+                    <span x-show="!isSiteCustomer" class="text-[10px] text-amber-600 font-semibold uppercase">Maliyet / Fire</span>
                 </label>
-                <select name="projectId"
+                <select name="projectId" x-ref="projectSelect" x-model="selectedProjectId"
+                        :required="isSiteCustomer" :disabled="!selectedCustomerId"
                         class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                    <option value="">-- Projesiz (Atölye Genel Üretim) --</option>
-                    <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.name + ' (' + p.projectCode + ')'}"></option>
+                    <option value="">-- Önce müşteri seçiniz --</option>
                 </select>
-                <p class="text-[10px] text-slate-500 mt-1">Proje seçildiğinde oluşan kesim firesi doğrudan bu projenin maliyetine aktarılır.</p>
+                <p x-show="!selectedCustomerId" class="text-[10px] text-slate-500 mt-1">Proje seçebilmek için önce müşteri seçiniz. Yalnızca seçili müşterinin projeleri listelenir.</p>
+                <p x-show="selectedCustomerId && filteredProjects.length > 0" class="text-[10px] text-slate-500 mt-1">Yalnızca seçili müşteriye ait projeler listelenir. Proje seçildiğinde oluşan kesim firesi doğrudan bu projenin maliyetine aktarılır.</p>
+                <p x-show="selectedCustomerId && filteredProjects.length === 0" class="text-[11px] text-rose-700 font-semibold mt-1">
+                    Bu müşteriye bağlı proje bulunamadı.
+                    <a :href="'/projects/create?customerId=' + selectedCustomerId" class="underline text-blue-700 hover:text-blue-900 ml-1">+ Bu müşteri için yeni proje aç</a>
+                </p>
             </div>
 
             <!-- Kalite Sınıfı -->
@@ -236,11 +488,11 @@
                         <thead class="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
                             <tr>
                                 <th class="py-2.5 px-3 w-10 text-center">#</th>
-                                <th class="py-2.5 px-2 w-24">Kalınlık (cm)*</th>
-                                <th class="py-2.5 px-2 w-24">En (cm)*</th>
-                                <th class="py-2.5 px-2 w-24">Boy (cm)*</th>
-                                <th class="py-2.5 px-2 w-20">Adet*</th>
-                                <th class="py-2.5 px-2 w-24 text-center">m²</th>
+                                <th class="py-2.5 px-2 w-24">Kalınlık (cm)</th>
+                                <th class="py-2.5 px-2 w-24">En (cm)</th>
+                                <th class="py-2.5 px-2 w-24">Boy (cm)</th>
+                                <th class="py-2.5 px-2 w-20">Adet</th>
+                                <th class="py-2.5 px-2 w-28 text-center">Çıkan m² *</th>
                                 <th class="py-2.5 px-2 w-32">Yüzey İşlemi</th>
                                 <th class="py-2.5 px-2 w-32">Kenar İşlemi</th>
                                 <th class="py-2.5 px-3">Tanım / Not</th>
@@ -248,27 +500,28 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 font-medium">
-                            <template x-for="(row, idx) in rows" :key="idx">
+                            <template x-for="(row, idx) in rows" :key="row._key">
                                 <tr class="hover:bg-slate-50/70 transition">
                                     <td class="p-2 text-center font-bold text-slate-400 font-mono" x-text="idx + 1">1</td>
                                     <td class="p-2">
-                                        <input type="number" step="0.1" min="0.1" name="rowThicknessCm" x-model.number="row.thickness" required
+                                        <input type="number" step="0.1" min="0.1" name="rowThicknessCm" x-model="row.thickness" placeholder="Örn: 2"
                                                class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none" />
                                     </td>
                                     <td class="p-2">
-                                        <input type="number" step="0.1" min="1" name="rowWidthCm" x-model.number="row.width" required placeholder="En"
+                                        <input type="number" step="0.1" min="0.1" name="rowWidthCm" x-model="row.width" @input="syncRowM2(row)" placeholder="En"
                                                class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none" />
                                     </td>
                                     <td class="p-2">
-                                        <input type="number" step="0.1" min="1" name="rowLengthCm" x-model.number="row.length" required placeholder="Boy"
+                                        <input type="number" step="0.1" min="0.1" name="rowLengthCm" x-model="row.length" @input="syncRowM2(row)" placeholder="Boy"
                                                class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none" />
                                     </td>
                                     <td class="p-2">
-                                        <input type="number" min="1" name="rowPieceCount" x-model.number="row.count" required
+                                        <input type="number" min="1" name="rowPieceCount" x-model="row.count" @input="syncRowM2(row)" placeholder="Adet"
                                                class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-emerald-500 focus:outline-none text-right" />
                                     </td>
-                                    <td class="p-2 text-center font-mono font-bold text-emerald-800 bg-emerald-50/40" x-text="formatTurkishNumber(calcRowM2(row), 2)">
-                                        3.60
+                                    <td class="p-2 bg-emerald-50/40">
+                                        <input type="number" step="0.01" min="0.01" name="rowQuantity" x-model="row.areaM2" required placeholder="m²"
+                                               class="w-full px-2 py-1.5 border border-emerald-300 bg-white rounded-lg text-xs font-mono font-bold text-emerald-800 text-right focus:ring-1 focus:ring-emerald-500 focus:outline-none" />
                                     </td>
                                     <td class="p-2">
                                         <input type="text" name="rowSurfaceFinish" x-model="row.surfaceFinish" placeholder="Cilalı / Honlu"
@@ -298,22 +551,29 @@
 
             <!-- Toplam Özet Kartı -->
             <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="flex items-center gap-6">
-                    <div>
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Kalem</div>
-                        <div class="text-sm font-black text-slate-900 font-mono" x-text="rows.length + ' satır'"></div>
+                <div class="flex flex-wrap items-center gap-6">
+                    <div x-show="sourceType !== 'NONE' && selectedStockAreaM2 !== null">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Mevcut Kaynak Stok</div>
+                        <div class="text-sm font-black text-indigo-900 font-mono" x-text="(selectedStockAreaM2 || 0).toFixed(2) + ' m²'"></div>
                     </div>
                     <div>
                         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Adet</div>
                         <div class="text-sm font-black text-slate-900 font-mono" x-text="totalPieces + ' adet'"></div>
                     </div>
                     <div>
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Toplam Üretilen Alan</div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Üretilen / Çıkan Ürün</div>
                         <div class="text-base font-black text-emerald-700 font-mono" x-text="formatTurkishNumber(totalM2, 2) + ' m²'"></div>
                     </div>
                     <div x-show="sourceType !== 'NONE'">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Düşülecek Hammadde</div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Stoktan Otomatik Düşülecek</div>
                         <div class="text-sm font-black text-amber-900 font-mono" x-text="formatTurkishNumber(effectiveConsumed, 2) + ' m²'"></div>
+                    </div>
+                    <div x-show="sourceType !== 'NONE' && selectedStockAreaM2 !== null">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlem Sonrası Kalan Stok</div>
+                        <div class="text-sm font-black font-mono"
+                             :class="isExceedingSourceStock ? 'text-rose-600' : 'text-slate-900'"
+                             x-text="remainingSourceStock.toFixed(2) + ' m²'"></div>
+                        <div x-show="isExceedingSourceStock" class="text-[10px] font-bold text-rose-600">Mevcut stok yetersiz!</div>
                     </div>
                 </div>
             </div>
@@ -343,90 +603,6 @@
 
 <th:block layout:fragment="scripts">
     <script>
-        function workshopSizedFormState(rootEl) {
-            const ds = (rootEl && rootEl.dataset) ? rootEl.dataset : {};
-            const prefillSlab = ds.prefillSlab || '';
-            const prefillSourceItem = ds.prefillSourceItem || '';
-
-            let initialSource = 'SLAB';
-            if (prefillSourceItem) initialSource = 'SIZED';
-            else if (prefillSlab) initialSource = 'SLAB';
-
-            const slabDesc = ds.slabDesc || ds.sourceItemDesc || '';
-            const slabThick = parseFloat(ds.slabThickness || ds.sourceItemThickness) || 2.0;
-            const slabW = parseFloat(ds.slabWidth) || 60;
-            const slabL = parseFloat(ds.slabLength) || 60;
-            const slabSurf = ds.slabSurface || 'Cilalı';
-
-            return {
-                sourceType: initialSource,
-                selectedSlabId: prefillSlab,
-                selectedSourceItemId: prefillSourceItem,
-                consumedQuantity: '',
-                wasteQuantity: '',
-                defaultDesc: slabDesc,
-                defaultSurface: slabSurf,
-                defaultEdge: 'Pahlı',
-                rows: [
-                    {
-                        desc: slabDesc || 'Ebatlı Üretim',
-                        thickness: slabThick,
-                        width: slabW,
-                        length: slabL,
-                        count: 10,
-                        surfaceFinish: slabSurf,
-                        edgeFinish: 'Pahlı'
-                    }
-                ],
-                addRow() {
-                    this.rows.push({
-                        desc: this.defaultDesc || '',
-                        thickness: this.rows[0] ? this.rows[0].thickness : 2.0,
-                        width: 60,
-                        length: 60,
-                        count: 10,
-                        surfaceFinish: this.defaultSurface || 'Cilalı',
-                        edgeFinish: this.defaultEdge || 'Pahlı'
-                    });
-                    this.$nextTick(() => {
-                        if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                            window.lucide.createIcons();
-                        }
-                    });
-                },
-                removeRow(i) {
-                    if (this.rows.length > 1) {
-                        this.rows.splice(i, 1);
-                    }
-                },
-                calcRowM2(r) {
-                    const w = parseFloat(r.width) || 0;
-                    const l = parseFloat(r.length) || 0;
-                    const c = parseInt(r.count) || 1;
-                    return ((w * l * c) / 10000).toFixed(2);
-                },
-                get totalPieces() {
-                    return this.rows.reduce((sum, r) => sum + (parseInt(r.count) || 0), 0);
-                },
-                get totalM2() {
-                    return this.rows.reduce((sum, r) => sum + parseFloat(this.calcRowM2(r)), 0).toFixed(2);
-                },
-                get effectiveConsumed() {
-                    if (this.consumedQuantity && parseFloat(this.consumedQuantity) > 0) {
-                        return parseFloat(this.consumedQuantity).toFixed(2);
-                    }
-                    const prod = parseFloat(this.totalM2) || 0;
-                    const waste = parseFloat(this.wasteQuantity) || 0;
-                    return (prod + waste).toFixed(2);
-                },
-                get primaryWidth() { return this.rows[0] ? this.rows[0].width : 60; },
-                get primaryLength() { return this.rows[0] ? this.rows[0].length : 60; },
-                get primaryThickness() { return this.rows[0] ? this.rows[0].thickness : 2.0; },
-                get primaryCount() { return this.rows[0] ? this.rows[0].count : 1; }
-            };
-        }
-        window.workshopSizedFormState = workshopSizedFormState;
-
         document.addEventListener("DOMContentLoaded", () => {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
                 window.lucide.createIcons();

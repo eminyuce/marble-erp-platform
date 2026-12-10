@@ -17,6 +17,9 @@ import com.ozerler.marble.web.GridColumnFilterRewriter;
 @Repository
 public interface ProjectRepository extends BaseRepository<Project, Long> {
 
+    @Query("SELECT p FROM Project p LEFT JOIN FETCH p.customer ORDER BY p.name ASC")
+    List<Project> findAllWithCustomer();
+
     Optional<Project> findByProjectCode(String projectCode);
 
     List<Project> findByStatus(ProjectStatus status);

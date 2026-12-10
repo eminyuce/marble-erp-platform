@@ -113,7 +113,8 @@ public class Invoice extends AuditableEntity {
     /**
      * KDV Tutarı.
      */
-    @Column(name = "tax_amount", nullable = false, precision = 16, scale = 2)
+    @Column(name = "tax_amount", nullable = false, precision = 16, scale = 2,
+            columnDefinition = "numeric(16,2) default 0")
     @Builder.Default
     private BigDecimal taxAmount = BigDecimal.ZERO;
 
@@ -129,7 +130,7 @@ public class Invoice extends AuditableEntity {
     @Builder.Default
     private InvoiceStatus status = InvoiceStatus.ISSUED;
 
-    @Column(name = "stock_processed", nullable = false)
+    @Column(name = "stock_processed", nullable = false, columnDefinition = "boolean default false")
     @Builder.Default
     private Boolean stockProcessed = false;
 

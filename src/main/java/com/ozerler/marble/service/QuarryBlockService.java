@@ -755,8 +755,18 @@ public class QuarryBlockService extends AbstractService {
 
     @Transactional(readOnly = true)
     public List<Block> getAvailableBlocksForProduction() {
-        return blockRepository.findByStatusIn(List.of(
-                BlockStatus.AT_FACTORY, BlockStatus.FACTORY_STOCK, BlockStatus.DISPATCHED, BlockStatus.IN_TRANSIT));
+        List<Block> blocks = new java.util.ArrayList<>(blockRepository.findByStatusIn(List.of(
+                BlockStatus.IN_PROCESS, BlockStatus.SAWING,
+                BlockStatus.AT_FACTORY, BlockStatus.FACTORY_STOCK, BlockStatus.DISPATCHED, BlockStatus.IN_TRANSIT)));
+        blocks.sort(java.util.Comparator
+                .comparing((Block b) -> {
+                    if (b.getStatus() == BlockStatus.IN_PROCESS || b.getStatus() == BlockStatus.SAWING) {
+                        return 0;
+                    }
+                    return 1;
+                })
+                .thenComparing(b -> Objects.requireNonNullElse(b.getBlockCode(), "")));
+        return blocks;
     }
 
     @Transactional(readOnly = true)

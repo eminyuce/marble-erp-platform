@@ -233,6 +233,37 @@
         }
     };
 
+    SearchableSelect.prototype.shouldUsePortal = function () {
+        return this.select.hasAttribute("data-ss-portal")
+            || Boolean(this.root.closest("table, .overflow-x-auto"));
+    };
+
+    SearchableSelect.prototype.positionPortalPanel = function () {
+        if (!this.isPortaled) {
+            return;
+        }
+        const rect = this.trigger.getBoundingClientRect();
+        const viewportW = window.innerWidth || document.documentElement.clientWidth;
+        const viewportH = window.innerHeight || document.documentElement.clientHeight;
+        const panelWidth = Math.max(rect.width, 210);
+        const left = Math.max(8, Math.min(rect.left, viewportW - panelWidth - 8));
+        const spaceBelow = viewportH - rect.bottom - 12;
+        const spaceAbove = rect.top - 12;
+        const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+
+        this.panel.style.left = left + "px";
+        this.panel.style.width = panelWidth + "px";
+        if (openUpward) {
+            this.panel.style.top = "auto";
+            this.panel.style.bottom = (viewportH - rect.top + 6) + "px";
+            this.panel.style.maxHeight = Math.min(440, Math.max(180, spaceAbove)) + "px";
+        } else {
+            this.panel.style.bottom = "auto";
+            this.panel.style.top = (rect.bottom + 6) + "px";
+            this.panel.style.maxHeight = Math.min(460, Math.max(240, spaceBelow)) + "px";
+        }
+    };
+
     SearchableSelect.prototype.open = function () {
         if (this.select.disabled) {
             return;
@@ -244,6 +275,12 @@
         this.searchInput.value = "";
         this.searchClear.hidden = true;
         this.renderList();
+        this.isPortaled = this.shouldUsePortal();
+        if (this.isPortaled) {
+            this.panel.classList.add("erp-ss-panel--portal");
+            document.body.appendChild(this.panel);
+            this.positionPortalPanel();
+        }
         this.panel.hidden = false;
         this.root.classList.add(OPEN_CLASS);
         this.trigger.setAttribute("aria-expanded", "true");
@@ -254,6 +291,18 @@
         this.panel.hidden = true;
         this.root.classList.remove(OPEN_CLASS);
         this.trigger.setAttribute("aria-expanded", "false");
+        if (this.isPortaled) {
+            this.panel.classList.remove("erp-ss-panel--portal");
+            this.panel.style.top = "";
+            this.panel.style.bottom = "";
+            this.panel.style.left = "";
+            this.panel.style.width = "";
+            this.panel.style.maxHeight = "";
+            if (this.panel.parentNode !== this.root) {
+                this.root.appendChild(this.panel);
+            }
+            this.isPortaled = false;
+        }
         if (openInstance === this) {
             openInstance = null;
         }
@@ -383,10 +432,22 @@
         if (!openInstance) {
             return;
         }
-        if (!openInstance.root.contains(event.target)) {
+        if (!openInstance.root.contains(event.target) && !openInstance.panel.contains(event.target)) {
             openInstance.close();
         }
     });
+
+    window.addEventListener("resize", function () {
+        if (openInstance && openInstance.isPortaled) {
+            openInstance.positionPortalPanel();
+        }
+    });
+
+    window.addEventListener("scroll", function () {
+        if (openInstance && openInstance.isPortaled) {
+            openInstance.positionPortalPanel();
+        }
+    }, true);
 
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && openInstance) {

@@ -26,6 +26,7 @@ import com.ozerler.marble.model.Customer;
 import com.ozerler.marble.model.Invoice;
 import com.ozerler.marble.model.InvoiceItem;
 import com.ozerler.marble.model.Project;
+import com.ozerler.marble.model.Slab;
 import com.ozerler.marble.model.StockItem;
 import com.ozerler.marble.model.StockLocation;
 import com.ozerler.marble.model.StockMovement;
@@ -33,8 +34,11 @@ import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.InvoiceStatus;
 import com.ozerler.marble.model.enums.InvoiceType;
+import com.ozerler.marble.model.enums.QualityGrade;
 import com.ozerler.marble.model.enums.QuarryCategory;
+import com.ozerler.marble.model.enums.SlabStatus;
 import com.ozerler.marble.model.enums.StockLocationType;
+import com.ozerler.marble.model.enums.SurfaceFinish;
 import com.ozerler.marble.repository.BlockCustomerMarkRepository;
 import com.ozerler.marble.repository.BlockLocationMovementRepository;
 import com.ozerler.marble.repository.BlockRepository;
@@ -632,6 +636,240 @@ class InvoiceServiceTest {
                 inv.getInvoiceType() == InvoiceType.PURCHASE
                 && inv.getDepartment() == BusinessUnit.SITE
                 && inv.getTargetDepartment() == BusinessUnit.FACTORY
+        ));
+    }
+
+    @Test
+    @DisplayName("Sales invoice with slab in adet deducts only requested pieces and keeps remaining slabs AVAILABLE")
+    void createInvoiceSlabSalesByPiecesDeductsRequestedPiecesOnly() {
+        StockLocation factoryYard = StockLocation.builder()
+                .id(20L)
+                .code("FAB-PLAKA")
+                .locationType(StockLocationType.SLAB_STOCK_YARD)
+                .businessUnit(BusinessUnit.FACTORY)
+                .build();
+
+        Slab slab = Slab.builder()
+                .id(77L)
+                .slabCode("SLB-2026-077")
+                .stoneType("Bej Mermer")
+                .widthCm(new BigDecimal("120"))
+                .lengthCm(new BigDecimal("80"))
+                .thicknessCm(new BigDecimal("2"))
+                .pieceCount(20)
+                .surfaceAreaM2(new BigDecimal("19.2000"))
+                .surfaceFinish(SurfaceFinish.POLISHED)
+                .qualityGrade(QualityGrade.A)
+                .status(SlabStatus.AVAILABLE)
+                .stockLocation(factoryYard)
+                .build();
+
+        Mockito.when(slabRepository.findById(77L)).thenReturn(Optional.of(slab));
+        Mockito.when(slabRepository.findSlabsForLocation(
+                        ArgumentMatchers.eq(StockLocationType.SLAB_STOCK_YARD),
+                        ArgumentMatchers.eq(true),
+                        ArgumentMatchers.eq(null),
+                        ArgumentMatchers.eq(true),
+                        ArgumentMatchers.eq(null),
+                        ArgumentMatchers.eq(false),
+                        ArgumentMatchers.eq(null)))
+                .thenReturn(List.of(slab));
+        Mockito.when(invoiceRepository.save(ArgumentMatchers.any(Invoice.class))).thenAnswer(inv -> {
+            Invoice invObj = inv.getArgument(0);
+            if (invObj.getId() == null) {
+                invObj.setId(777L);
+            }
+            return invObj;
+        });
+
+        List<InvoiceService.InvoiceItemForm> items = List.of(
+                new InvoiceService.InvoiceItemForm(
+                        "Plaka: Bej Mermer 120×80 cm Cilalı", "120×80 cm",
+                        new BigDecimal("5"),
+                        "adet",
+                        new BigDecimal("500.00"),
+                        null, 77L, null,
+                        new BigDecimal("120"), null
+                )
+        );
+
+        Invoice saved = invoiceService.createInvoice(
+                "FAT-SLB-01", LocalDate.now(), null,
+                InvoiceType.SALES, BusinessUnit.FACTORY,
+                null, null, null, null,
+                new BigDecimal("20"), false, "Müşteri B", "5 adet plaka satışı", items
+        );
+
+        Assertions.assertThat(saved.getItems()).hasSize(1);
+        Assertions.assertThat(saved.getItems().get(0).getCalculatedM2()).isEqualByComparingTo("4.80");
+        Assertions.assertThat(slab.getPieceCount()).isEqualTo(15);
+        Assertions.assertThat(slab.getSurfaceAreaM2()).isEqualByComparingTo("14.4000");
+        Assertions.assertThat(slab.getStatus()).isEqualTo(SlabStatus.AVAILABLE);
+    }
+
+    @Test
+    @DisplayName("Internal transfer invoice of slab to workshop transfers only requested pieces")
+    void createInvoiceInternalTransferSlabToWorkshopPartialTransfer() {
+        StockLocation factoryYard = StockLocation.builder()
+                .id(20L)
+                .code("FAB-PLAKA")
+                .locationType(StockLocationType.SLAB_STOCK_YARD)
+                .businessUnit(BusinessUnit.FACTORY)
+                .build();
+        StockLocation workshopYard = StockLocation.builder()
+                .id(30L)
+                .code("ATL-STOK")
+                .locationType(StockLocationType.WORKSHOP_STOCK)
+                .businessUnit(BusinessUnit.WORKSHOP)
+                .build();
+
+        Slab slab = Slab.builder()
+                .id(88L)
+                .slabCode("SLB-2026-088")
+                .stoneType("Traverten")
+                .widthCm(new BigDecimal("120"))
+                .lengthCm(new BigDecimal("80"))
+                .thicknessCm(new BigDecimal("2"))
+                .pieceCount(10)
+                .surfaceAreaM2(new BigDecimal("9.6000"))
+                .surfaceFinish(SurfaceFinish.POLISHED)
+                .qualityGrade(QualityGrade.A)
+                .status(SlabStatus.AVAILABLE)
+                .stockLocation(factoryYard)
+                .build();
+
+        Mockito.when(slabRepository.findById(88L)).thenReturn(Optional.of(slab));
+        Mockito.when(slabRepository.findSlabsForLocation(
+                        ArgumentMatchers.eq(StockLocationType.SLAB_STOCK_YARD),
+                        ArgumentMatchers.eq(true),
+                        ArgumentMatchers.eq(null),
+                        ArgumentMatchers.eq(true),
+                        ArgumentMatchers.eq(null),
+                        ArgumentMatchers.eq(false),
+                        ArgumentMatchers.eq(null)))
+                .thenReturn(List.of(slab));
+        Mockito.when(slabRepository.findSlabsForLocation(
+                        ArgumentMatchers.eq(StockLocationType.WORKSHOP_STOCK),
+                        ArgumentMatchers.eq(false),
+                        ArgumentMatchers.any(),
+                        ArgumentMatchers.eq(true),
+                        ArgumentMatchers.any(),
+                        ArgumentMatchers.anyBoolean(),
+                        ArgumentMatchers.eq(null)))
+                .thenReturn(List.of());
+        Mockito.when(stockLocationRepository.findByLocationTypeAndActiveTrue(StockLocationType.WORKSHOP_STOCK))
+                .thenReturn(Optional.of(workshopYard));
+        Mockito.when(slabRepository.save(ArgumentMatchers.any(Slab.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        Mockito.when(invoiceRepository.save(ArgumentMatchers.any(Invoice.class))).thenAnswer(inv -> {
+            Invoice invObj = inv.getArgument(0);
+            if (invObj.getId() == null) {
+                invObj.setId(888L);
+            }
+            return invObj;
+        });
+
+        List<InvoiceService.InvoiceItemForm> items = List.of(
+                new InvoiceService.InvoiceItemForm(
+                        "Plaka: Traverten 120×80 cm", "120×80 cm",
+                        new BigDecimal("4"),
+                        "adet",
+                        new BigDecimal("400.00"),
+                        null, 88L, null,
+                        new BigDecimal("120"), null
+                )
+        );
+
+        invoiceService.createInvoice(
+                "FAT-WS-01", LocalDate.now(), null,
+                InvoiceType.SALES, BusinessUnit.FACTORY,
+                null, null, BusinessUnit.WORKSHOP, null,
+                BigDecimal.ZERO, false, null, "Atölyeye kısmi sevk", items
+        );
+
+        Assertions.assertThat(slab.getPieceCount()).isEqualTo(6);
+        Assertions.assertThat(slab.getSurfaceAreaM2()).isEqualByComparingTo("5.7600");
+        Assertions.assertThat(slab.getStatus()).isEqualTo(SlabStatus.AVAILABLE);
+
+        Mockito.verify(slabRepository).save(ArgumentMatchers.argThat(savedSlab ->
+                savedSlab != slab
+                        && savedSlab.getStockLocation() == workshopYard
+                        && savedSlab.getPieceCount() == 4
+                        && savedSlab.getSurfaceAreaM2().compareTo(new BigDecimal("3.8400")) == 0
+        ));
+    }
+
+    @Test
+    @DisplayName("Sales invoice billed in m.tül displays m.tül on invoice but deducts slab stock strictly in m²")
+    void createInvoiceSlabBilledInRunningMetersDeductsStockInM2() {
+        StockLocation factoryYard = StockLocation.builder()
+                .id(20L)
+                .code("FAB-PLAKA")
+                .locationType(StockLocationType.SLAB_STOCK_YARD)
+                .businessUnit(BusinessUnit.FACTORY)
+                .build();
+
+        Slab slab = Slab.builder()
+                .id(91L)
+                .slabCode("SLB-2026-091")
+                .stoneType("Bej Mermer")
+                .widthCm(new BigDecimal("80"))
+                .lengthCm(new BigDecimal("120"))
+                .thicknessCm(new BigDecimal("2"))
+                .pieceCount(10)
+                .surfaceAreaM2(new BigDecimal("9.6000"))
+                .surfaceFinish(SurfaceFinish.POLISHED)
+                .qualityGrade(QualityGrade.A)
+                .status(SlabStatus.AVAILABLE)
+                .stockLocation(factoryYard)
+                .build();
+
+        Mockito.when(slabRepository.findById(91L)).thenReturn(Optional.of(slab));
+        Mockito.when(slabRepository.findSlabsForLocation(
+                        ArgumentMatchers.eq(StockLocationType.SLAB_STOCK_YARD),
+                        ArgumentMatchers.eq(true),
+                        ArgumentMatchers.eq(null),
+                        ArgumentMatchers.eq(true),
+                        ArgumentMatchers.eq(null),
+                        ArgumentMatchers.eq(false),
+                        ArgumentMatchers.eq(null)))
+                .thenReturn(List.of(slab));
+        Mockito.when(invoiceRepository.save(ArgumentMatchers.any(Invoice.class))).thenAnswer(inv -> {
+            Invoice invObj = inv.getArgument(0);
+            if (invObj.getId() == null) {
+                invObj.setId(911L);
+            }
+            return invObj;
+        });
+
+        List<InvoiceService.InvoiceItemForm> items = List.of(
+                new InvoiceService.InvoiceItemForm(
+                        "Plaka: Bej Mermer 80×120 cm Cilalı", "80×120 cm (5 adet)",
+                        new BigDecimal("6.00"),
+                        "m.tül",
+                        new BigDecimal("1000.00"),
+                        null, 91L, null,
+                        new BigDecimal("80"), new BigDecimal("4.80")
+                )
+        );
+
+        Invoice saved = invoiceService.createInvoice(
+                "FAT-MT-01", LocalDate.now(), null,
+                InvoiceType.SALES, BusinessUnit.FACTORY,
+                null, null, null, null,
+                new BigDecimal("20"), false, "Müşteri C", "m.tül faturası", items
+        );
+
+        Assertions.assertThat(saved.getItems()).hasSize(1);
+        Assertions.assertThat(saved.getItems().get(0).getUnit()).isEqualTo("m.tül");
+        Assertions.assertThat(saved.getItems().get(0).getQuantity()).isEqualByComparingTo("6.00");
+        Assertions.assertThat(saved.getItems().get(0).getCalculatedM2()).isEqualByComparingTo("4.80");
+        Assertions.assertThat(saved.getSubtotalAmount()).isEqualByComparingTo("6000.00");
+        Assertions.assertThat(slab.getSurfaceAreaM2()).isEqualByComparingTo("4.8000");
+        Assertions.assertThat(slab.getPieceCount()).isEqualTo(5);
+        Mockito.verify(stockMovementRepository).save(ArgumentMatchers.argThat(mov ->
+                "m2".equals(mov.getQuantityUnit())
+                        && mov.getQuantity().compareTo(new BigDecimal("4.80")) == 0
         ));
     }
 }

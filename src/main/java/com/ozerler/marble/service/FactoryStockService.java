@@ -7,9 +7,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
@@ -22,6 +26,7 @@ import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.view.BlockView;
 import com.ozerler.marble.dto.view.SlabView;
 import com.ozerler.marble.dto.view.StockItemView;
+import com.ozerler.marble.exception.RejectedInputException;
 import com.ozerler.marble.mapper.SlabMapper;
 import com.ozerler.marble.mapper.StockItemMapper;
 import com.ozerler.marble.model.Block;
@@ -79,6 +84,11 @@ public class FactoryStockService extends AbstractService {
     @Transactional(readOnly = true)
     public List<Block> getIncomingBlocksInTransit() {
         return blockRepository.findByStatusIn(List.of(BlockStatus.IN_TRANSIT, BlockStatus.DISPATCHED));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Block> getBlocksInCutting() {
+        return blockRepository.findBlocksInCutting();
     }
 
     @Transactional
@@ -147,9 +157,11 @@ public class FactoryStockService extends AbstractService {
                     "Yalnızca fabrikada bulunan ve henüz kesilmemiş bloklar kesime alınabilir.");
         }
 
+        StockLocation previousLocation = block.getCurrentLocation();
         block.setStatus(BlockStatus.IN_PROCESS);
+        block.setCurrentLocation(null);
         Block saved = blockRepository.save(block);
-        stockMovementService.recordBlockCuttingStart(saved, notes);
+        stockMovementService.recordBlockCuttingStart(saved, previousLocation, notes);
         return saved;
     }
 
@@ -325,7 +337,105 @@ public class FactoryStockService extends AbstractService {
         return map;
     }
 
-    // --- 2. FABRİKA PLAKA STOK SAHASI ---
+    // --- 2. FABRİKA & ATÖLYE PLAKA STOK SAHASI (GRUPLU STOK + KISMİ SEVK) ---
+
+    public record SlabGroupKey(
+            String stoneType,
+            BigDecimal widthCm,
+            BigDecimal lengthCm,
+            BigDecimal thicknessCm,
+            SurfaceFinish surfaceFinish,
+            QualityGrade qualityGrade,
+            Long customerId,
+            SlabStatus status,
+            StockLocationType locationType
+    ) {
+        public static SlabGroupKey from(Slab slab) {
+            String stone = normalizeKeyText(slab.getEffectiveStoneType());
+            BigDecimal w = normalizeDecimal(slab.getWidthCm());
+            BigDecimal l = normalizeDecimal(slab.getLengthCm());
+            BigDecimal t = normalizeDecimal(slab.getThicknessCm());
+            SurfaceFinish finish = Objects.requireNonNullElse(slab.getSurfaceFinish(), SurfaceFinish.RAW);
+            QualityGrade grade = Objects.requireNonNullElse(slab.getQualityGrade(), QualityGrade.A);
+            Long custId = null;
+            if (slab.getCustomer() != null) {
+                custId = slab.getCustomer().getId();
+            }
+            SlabStatus st = Objects.requireNonNullElse(slab.getStatus(), SlabStatus.AVAILABLE);
+            StockLocationType locType = StockLocationType.SLAB_STOCK_YARD;
+            if (slab.getStockLocation() != null && slab.getStockLocation().getLocationType() != null) {
+                locType = slab.getStockLocation().getLocationType();
+            }
+            return new SlabGroupKey(stone, w, l, t, finish, grade, custId, st, locType);
+        }
+
+        private static String normalizeKeyText(String text) {
+            if (text == null) {
+                return "mermer";
+            }
+            return text.trim().toLowerCase(Locale.ROOT);
+        }
+
+        private static BigDecimal normalizeDecimal(BigDecimal value) {
+            if (value == null) {
+                return BigDecimal.ZERO;
+            }
+            BigDecimal stripped = value.stripTrailingZeros();
+            if (stripped.compareTo(BigDecimal.ZERO) == 0) {
+                return BigDecimal.ZERO;
+            }
+            return stripped;
+        }
+    }
+
+    public record GroupedSlabStock(
+            Long id,
+            List<Long> slabIds,
+            String slabCode,
+            String sourceBlockCode,
+            String stoneType,
+            QualityGrade qualityGrade,
+            SurfaceFinish surfaceFinish,
+            BigDecimal thicknessCm,
+            BigDecimal widthCm,
+            BigDecimal lengthCm,
+            BigDecimal singlePieceAreaM2,
+            BigDecimal surfaceAreaM2,
+            int pieceCount,
+            Long customerId,
+            String customerName,
+            SlabStatus status,
+            StockLocationType locationType,
+            LocalDateTime createdDate
+    ) {
+        public String getDimensionsLabel() {
+            if (widthCm == null || lengthCm == null) {
+                return "—";
+            }
+            return widthCm.stripTrailingZeros().toPlainString()
+                    + "×" + lengthCm.stripTrailingZeros().toPlainString() + " cm";
+        }
+
+        public String getGroupTitle() {
+            String finish;
+            if (surfaceFinish != null) {
+                finish = surfaceFinish.getDisplayName();
+            } else {
+                finish = "Cilalı";
+            }
+            String stone = Objects.requireNonNullElse(stoneType, "Mermer");
+            return getDimensionsLabel() + " " + finish + " " + stone;
+        }
+    }
+
+    public record SlabTransferResult(
+            Slab workshopSlab,
+            int transferredPieces,
+            BigDecimal transferredAreaM2,
+            int remainingFactoryPieces,
+            BigDecimal remainingFactoryAreaM2
+    ) {
+    }
 
     @Transactional(readOnly = true)
     public Page<Slab> getFactorySlabsPaged(
@@ -342,6 +452,119 @@ public class FactoryStockService extends AbstractService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public List<GroupedSlabStock> getGroupedFactorySlabs(
+            SlabStatus status, Long customerId, boolean generalStockOnly, String search) {
+        boolean excludeDepleted = (status == null);
+        List<Slab> slabs = slabRepository.findSlabsForLocation(
+                StockLocationType.SLAB_STOCK_YARD, true, status, excludeDepleted, customerId, generalStockOnly, search);
+        return groupSlabs(slabs);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupedSlabStock> getGroupedWorkshopSlabs(
+            SlabStatus status, Long customerId, boolean generalStockOnly, String search) {
+        boolean excludeDepleted = (status == null);
+        List<Slab> slabs = slabRepository.findSlabsForLocation(
+                StockLocationType.WORKSHOP_STOCK, false, status, excludeDepleted, customerId, generalStockOnly, search);
+        return groupSlabs(slabs);
+    }
+
+    @Transactional(readOnly = true)
+    public GroupedSlabStock getGroupedFactorySlabById(Long slabId) {
+        Slab ref = slabRepository.findById(slabId)
+                .orElseThrow(() -> new IllegalArgumentException("Plaka bulunamadı: " + slabId));
+        SlabGroupKey targetKey = SlabGroupKey.from(ref);
+        List<Slab> factorySlabs = slabRepository.findSlabsForLocation(
+                StockLocationType.SLAB_STOCK_YARD, true, null, true, null, false, null);
+        List<Slab> matching = factorySlabs.stream()
+                .filter(s -> SlabGroupKey.from(s).equals(targetKey))
+                .toList();
+        if (matching.isEmpty()) {
+            return groupSlabs(List.of(ref)).get(0);
+        }
+        return groupSlabs(matching).get(0);
+    }
+
+    public static List<GroupedSlabStock> groupSlabs(List<Slab> slabs) {
+        if (slabs == null || slabs.isEmpty()) {
+            return List.of();
+        }
+        Map<SlabGroupKey, List<Slab>> buckets = new LinkedHashMap<>();
+        for (Slab slab : slabs) {
+            if (slab == null) {
+                continue;
+            }
+            SlabGroupKey key = SlabGroupKey.from(slab);
+            buckets.computeIfAbsent(key, k -> new ArrayList<>()).add(slab);
+        }
+        List<GroupedSlabStock> grouped = new ArrayList<>(buckets.size());
+        for (List<Slab> group : buckets.values()) {
+            Slab first = group.get(0);
+            int totalPieces = 0;
+            BigDecimal totalArea = BigDecimal.ZERO;
+            List<Long> ids = new ArrayList<>(group.size());
+            Set<String> blockCodes = new LinkedHashSet<>();
+            for (Slab s : group) {
+                ids.add(s.getId());
+                totalPieces += s.getEffectivePieceCount();
+                if (s.getSurfaceAreaM2() != null) {
+                    totalArea = totalArea.add(s.getSurfaceAreaM2());
+                }
+                if (s.getBlock() != null
+                        && s.getBlock().getBlockCode() != null
+                        && !s.getBlock().getBlockCode().isBlank()) {
+                    blockCodes.add(s.getBlock().getBlockCode());
+                }
+            }
+            String blockLabel;
+            if (blockCodes.isEmpty()) {
+                blockLabel = "—";
+            } else if (blockCodes.size() == 1) {
+                blockLabel = blockCodes.iterator().next();
+            } else {
+                blockLabel = blockCodes.iterator().next() + " (+" + (blockCodes.size() - 1) + ")";
+            }
+            String codeLabel;
+            if (group.size() == 1) {
+                codeLabel = first.getSlabCode();
+            } else {
+                codeLabel = first.getSlabCode() + " (+" + (group.size() - 1) + ")";
+            }
+            StockLocationType locType = StockLocationType.SLAB_STOCK_YARD;
+            if (first.getStockLocation() != null && first.getStockLocation().getLocationType() != null) {
+                locType = first.getStockLocation().getLocationType();
+            }
+            Long custId = null;
+            String custName = null;
+            if (first.getCustomer() != null) {
+                custId = first.getCustomer().getId();
+                custName = first.getCustomer().getCompanyName();
+            }
+            grouped.add(new GroupedSlabStock(
+                    first.getId(),
+                    ids,
+                    codeLabel,
+                    blockLabel,
+                    first.getEffectiveStoneType(),
+                    Objects.requireNonNullElse(first.getQualityGrade(), QualityGrade.A),
+                    Objects.requireNonNullElse(first.getSurfaceFinish(), SurfaceFinish.RAW),
+                    Objects.requireNonNullElse(first.getThicknessCm(), new BigDecimal("2.00")),
+                    first.getWidthCm(),
+                    first.getLengthCm(),
+                    first.getSinglePieceAreaM2(),
+                    totalArea.setScale(2, RoundingMode.HALF_UP),
+                    totalPieces,
+                    custId,
+                    custName,
+                    Objects.requireNonNullElse(first.getStatus(), SlabStatus.AVAILABLE),
+                    locType,
+                    first.getCreatedDate()
+            ));
+        }
+        return grouped;
+    }
+
     @Transactional
     public Slab assignCustomerToSlab(Long slabId, Long customerId) {
         Slab slab = slabRepository.findById(slabId)
@@ -353,85 +576,43 @@ public class FactoryStockService extends AbstractService {
         } else {
             customer = null;
         }
-        slab.setCustomer(customer);
-        if (customer != null && slab.getStatus() == SlabStatus.AVAILABLE) {
-            slab.setStatus(SlabStatus.RESERVED);
-        } else if (customer == null && slab.getStatus() == SlabStatus.RESERVED) {
-            slab.setStatus(SlabStatus.AVAILABLE);
+        SlabGroupKey targetKey = SlabGroupKey.from(slab);
+        List<Slab> candidates = slabRepository.findSlabsForLocation(
+                targetKey.locationType(),
+                targetKey.locationType() == StockLocationType.SLAB_STOCK_YARD,
+                null, true, null, false, null);
+        List<Slab> groupSlabs = candidates.stream()
+                .filter(s -> SlabGroupKey.from(s).equals(targetKey))
+                .toList();
+        if (groupSlabs.isEmpty()) {
+            groupSlabs = List.of(slab);
         }
-        return slabRepository.save(slab);
+        Slab lastSaved = slab;
+        for (Slab s : groupSlabs) {
+            s.setCustomer(customer);
+            if (customer != null && s.getStatus() == SlabStatus.AVAILABLE) {
+                s.setStatus(SlabStatus.RESERVED);
+            } else if (customer == null && s.getStatus() == SlabStatus.RESERVED) {
+                s.setStatus(SlabStatus.AVAILABLE);
+            }
+            lastSaved = slabRepository.save(s);
+        }
+        return lastSaved;
     }
 
     @Transactional
     public Slab createSlabDirect(Long blockId, BigDecimal thicknessCm, BigDecimal widthCm, BigDecimal lengthCm,
                                 QualityGrade qualityGrade, SurfaceFinish surfaceFinish, Long customerId, String notes) {
-
-        Block block = blockRepository.findById(blockId)
-                .orElseThrow(() -> new IllegalArgumentException("Kaynak blok bulunamadı: " + blockId));
-
-        Customer customer;
-        if (customerId != null) {
-            customer = customerRepository.findById(customerId).orElse(null);
-        } else {
-            customer = null;
-        }
-        BigDecimal thick;
-        if (thicknessCm != null) {
-            thick = thicknessCm;
-        } else {
-            thick = new BigDecimal("2.00");
-        }
-        BigDecimal width;
-        if (widthCm != null) {
-            width = widthCm;
-        } else {
-            width = BigDecimal.valueOf(block.getWidthCm());
-        }
-        BigDecimal length;
-        if (lengthCm != null) {
-            length = lengthCm;
-        } else {
-            length = BigDecimal.valueOf(block.getLengthCm());
-        }
-        BigDecimal area = width.multiply(length).divide(BigDecimal.valueOf(CM2_PER_M2), 4, RoundingMode.HALF_UP);
-
-        String orderNo = UniqueCodes.yearly("PRD", productionOrderRepository::existsByOrderNo);
-        ProductionOrder order = productionOrderRepository.save(ProductionOrder.builder()
-                .orderNo(orderNo)
-                .block(block)
-                .machineName("ST / Katrak")
-                .processType(ProcessType.ST)
-                .startTime(LocalDateTime.now())
-                .status("COMPLETED")
-                .operatorName("Operatör")
-                .build());
-
-        String slabCode = UniqueCodes.yearly("SLB", slabRepository::existsBySlabCode);
-
-        SlabStatus status;
-        if (customer != null) {
-            status = SlabStatus.RESERVED;
-        } else {
-            status = SlabStatus.AVAILABLE;
-        }
-        Slab slab = Slab.builder()
-                .slabCode(slabCode)
-                .productionOrder(order)
-                .block(block)
-                .thicknessCm(thick)
-                .widthCm(width)
-                .lengthCm(length)
-                .surfaceAreaM2(area)
-                .qualityGrade(Objects.requireNonNullElse(qualityGrade, QualityGrade.A))
-                .surfaceFinish(Objects.requireNonNullElse(surfaceFinish, SurfaceFinish.RAW))
-                .customer(customer)
-                .status(status)
-                .costPerM2(BigDecimal.ZERO)
-                .build();
-
-        Slab saved = slabRepository.save(slab);
-        stockMovementService.recordSlabProduction(saved, block, customer);
-        return saved;
+        BigDecimal thick = Objects.requireNonNullElse(thicknessCm, new BigDecimal("2.00"));
+        BigDecimal width = Objects.requireNonNullElse(widthCm, new BigDecimal("180"));
+        BigDecimal length = Objects.requireNonNullElse(lengthCm, new BigDecimal("280"));
+        List<Slab> created = createSlabsBatch(
+                blockId, thicknessCm, qualityGrade, surfaceFinish, customerId, notes,
+                List.of(thick),
+                List.of(width),
+                List.of(length),
+                List.of(1));
+        return created.get(0);
     }
 
     @Transactional
@@ -449,6 +630,8 @@ public class FactoryStockService extends AbstractService {
         } else {
             customer = null;
         }
+        StockLocation factorySlabYard = getOrCreateStockLocation(
+                StockLocationType.SLAB_STOCK_YARD, "FAB-PLAKA", "Plaka Stok Sahası", BusinessUnit.FACTORY);
 
         String orderNo = UniqueCodes.yearly("PRD", productionOrderRepository::existsByOrderNo);
         ProductionOrder order = productionOrderRepository.save(ProductionOrder.builder()
@@ -461,10 +644,31 @@ public class FactoryStockService extends AbstractService {
                 .operatorName("Operatör")
                 .build());
 
-        List<Slab> createdSlabs = new ArrayList<>();
+        List<Slab> savedSlabs = new ArrayList<>();
         if (widths == null || widths.isEmpty()) {
-            return createdSlabs;
+            return savedSlabs;
         }
+
+        QualityGrade resolvedGrade = Objects.requireNonNullElse(qualityGrade, QualityGrade.A);
+        SurfaceFinish resolvedFinish = Objects.requireNonNullElse(surfaceFinish, SurfaceFinish.RAW);
+        SlabStatus targetStatus;
+        if (customer != null) {
+            targetStatus = SlabStatus.RESERVED;
+        } else {
+            targetStatus = SlabStatus.AVAILABLE;
+        }
+        String stoneType = "Mermer";
+        if (block.getStoneType() != null && !block.getStoneType().isBlank()) {
+            stoneType = block.getStoneType().trim();
+        }
+
+        Long customerIdFilter = null;
+        if (customer != null) {
+            customerIdFilter = customer.getId();
+        }
+        List<Slab> activeFactorySlabs = new ArrayList<>(slabRepository.findSlabsForLocation(
+                StockLocationType.SLAB_STOCK_YARD, true, targetStatus, true,
+                customerIdFilter, customer == null, null));
 
         for (int i = 0; i < widths.size(); i++) {
             RowDimensions.Row row = RowDimensions.positiveWidth(
@@ -476,15 +680,44 @@ public class FactoryStockService extends AbstractService {
             BigDecimal w = row.width();
             BigDecimal l = row.length();
             BigDecimal t = row.thickness();
-            int count;
-            if (pieceCounts != null && i < pieceCounts.size() && pieceCounts.get(i) != null) {
+            int count = 1;
+            if (pieceCounts != null && i < pieceCounts.size() && pieceCounts.get(i) != null && pieceCounts.get(i) > 0) {
                 count = pieceCounts.get(i);
-            } else {
-                count = 1;
             }
-            BigDecimal area = w.multiply(l).divide(BigDecimal.valueOf(CM2_PER_M2), 4, RoundingMode.HALF_UP);
+            BigDecimal singleArea = w.multiply(l).divide(BigDecimal.valueOf(CM2_PER_M2), 4, RoundingMode.HALF_UP);
+            BigDecimal addedArea = singleArea.multiply(BigDecimal.valueOf(count)).setScale(4, RoundingMode.HALF_UP);
 
-            for (int k = 0; k < count; k++) {
+            SlabGroupKey candidateKey = new SlabGroupKey(
+                    stoneType.toLowerCase(Locale.ROOT),
+                    SlabGroupKey.normalizeDecimal(w),
+                    SlabGroupKey.normalizeDecimal(l),
+                    SlabGroupKey.normalizeDecimal(t),
+                    resolvedFinish,
+                    resolvedGrade,
+                    customerIdFilter,
+                    targetStatus,
+                    StockLocationType.SLAB_STOCK_YARD
+            );
+
+            Slab existingMatch = activeFactorySlabs.stream()
+                    .filter(s -> SlabGroupKey.from(s).equals(candidateKey))
+                    .findFirst()
+                    .orElse(null);
+
+            if (existingMatch != null) {
+                existingMatch.setPieceCount(existingMatch.getEffectivePieceCount() + count);
+                BigDecimal currentArea = Objects.requireNonNullElse(existingMatch.getSurfaceAreaM2(), BigDecimal.ZERO);
+                existingMatch.setSurfaceAreaM2(currentArea.add(addedArea).setScale(4, RoundingMode.HALF_UP));
+                if (existingMatch.getStockLocation() == null) {
+                    existingMatch.setStockLocation(factorySlabYard);
+                }
+                if (existingMatch.getStoneType() == null || existingMatch.getStoneType().isBlank()) {
+                    existingMatch.setStoneType(stoneType);
+                }
+                Slab merged = slabRepository.save(existingMatch);
+                stockMovementService.recordSlabProduction(merged, block, customer, count, addedArea);
+                savedSlabs.add(merged);
+            } else {
                 String slabCode = UniqueCodes.yearly("SLB", slabRepository::existsBySlabCode);
                 SlabStatus status;
                 if (customer != null) {
@@ -496,23 +729,293 @@ public class FactoryStockService extends AbstractService {
                         .slabCode(slabCode)
                         .productionOrder(order)
                         .block(block)
+                        .stoneType(stoneType)
+                        .stockLocation(factorySlabYard)
                         .thicknessCm(t)
                         .widthCm(w)
                         .lengthCm(l)
-                        .surfaceAreaM2(area)
-                        .qualityGrade(Objects.requireNonNullElse(qualityGrade, QualityGrade.A))
-                        .surfaceFinish(Objects.requireNonNullElse(surfaceFinish, SurfaceFinish.RAW))
+                        .pieceCount(count)
+                        .surfaceAreaM2(addedArea)
+                        .qualityGrade(resolvedGrade)
+                        .surfaceFinish(resolvedFinish)
                         .customer(customer)
-                        .status(status)
+                        .status(targetStatus)
                         .costPerM2(BigDecimal.ZERO)
                         .build();
 
                 Slab saved = slabRepository.save(slab);
-                stockMovementService.recordSlabProduction(saved, block, customer);
-                createdSlabs.add(saved);
+                activeFactorySlabs.add(saved);
+                stockMovementService.recordSlabProduction(saved, block, customer, count, addedArea);
+                savedSlabs.add(saved);
             }
         }
-        return createdSlabs;
+        return savedSlabs;
+    }
+
+    /**
+     * Fabrikadaki plaka stoğundan Atölyeye kısmi sevk (adet veya m² bazlı).
+     * Sadece istenen miktar fabrikadan düşülüp atölyeye aktarılır, kalan stok fabrikada kalır.
+     */
+    @Transactional
+    public SlabTransferResult transferSlabToWorkshop(Long representativeSlabId,
+                                                     String transferMode,
+                                                     Integer requestedPieces,
+                                                     BigDecimal requestedAreaM2,
+                                                     String notes) {
+        Slab ref = slabRepository.findById(representativeSlabId)
+                .orElseThrow(() -> new IllegalArgumentException("Plaka bulunamadı: " + representativeSlabId));
+
+        SlabGroupKey groupKey = SlabGroupKey.from(ref);
+        List<Slab> factoryGroup = slabRepository.findSlabsForLocation(
+                        StockLocationType.SLAB_STOCK_YARD, true, null, true, null, false, null)
+                .stream()
+                .filter(s -> SlabGroupKey.from(s).equals(groupKey))
+                .toList();
+
+        if (factoryGroup.isEmpty()) {
+            throw new RejectedInputException("Bu plaka grubu için fabrika stoğunda sevk edilebilir miktar bulunmuyor.");
+        }
+
+        int totalAvailablePieces = factoryGroup.stream()
+                .mapToInt(s -> s.getEffectivePieceCount())
+                .sum();
+        BigDecimal totalAvailableArea = factoryGroup.stream()
+                .map(s -> Objects.requireNonNullElse(s.getSurfaceAreaM2(), BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
+        BigDecimal singlePieceArea = ref.getSinglePieceAreaM2();
+
+        boolean byArea = "AREA".equalsIgnoreCase(transferMode)
+                || ((requestedPieces == null || requestedPieces <= 0) && requestedAreaM2 != null);
+
+        int piecesToTransfer;
+        BigDecimal areaToTransfer;
+
+        if (byArea) {
+            if (requestedAreaM2 == null || requestedAreaM2.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new RejectedInputException("Sevk edilecek alan (m²) 0'dan büyük olmalıdır.", "areaM2");
+            }
+            if (requestedAreaM2.subtract(totalAvailableArea).compareTo(new BigDecimal("0.01")) > 0) {
+                String availText = totalAvailableArea.setScale(2, RoundingMode.HALF_UP)
+                        .stripTrailingZeros().toPlainString();
+                String reqText = requestedAreaM2.setScale(2, RoundingMode.HALF_UP)
+                        .stripTrailingZeros().toPlainString();
+                throw new RejectedInputException(
+                        String.format(
+                                "Yetersiz fabrika plaka stoğu. Mevcut: %s m², İstenen: %s m².",
+                                availText, reqText),
+                        "areaM2");
+            }
+            if (requestedAreaM2.compareTo(totalAvailableArea) >= 0) {
+                areaToTransfer = totalAvailableArea;
+            } else {
+                areaToTransfer = requestedAreaM2.setScale(4, RoundingMode.HALF_UP);
+            }
+            if (areaToTransfer.compareTo(totalAvailableArea) >= 0) {
+                piecesToTransfer = totalAvailablePieces;
+            } else if (singlePieceArea.compareTo(BigDecimal.ZERO) > 0) {
+                int est = areaToTransfer.divide(singlePieceArea, 0, RoundingMode.HALF_UP).intValue();
+                piecesToTransfer = Math.max(1, Math.min(totalAvailablePieces, est));
+                if (totalAvailablePieces > 1 && piecesToTransfer >= totalAvailablePieces) {
+                    piecesToTransfer = totalAvailablePieces - 1;
+                }
+            } else {
+                piecesToTransfer = 1;
+            }
+        } else {
+            if (requestedPieces == null || requestedPieces <= 0) {
+                throw new RejectedInputException("Sevk edilecek plaka adedi en az 1 olmalıdır.", "pieces");
+            }
+            if (requestedPieces > totalAvailablePieces) {
+                throw new RejectedInputException(
+                        String.format("Yetersiz fabrika plaka stoğu. Mevcut: %d adet, İstenen: %d adet.",
+                                totalAvailablePieces, requestedPieces),
+                        "pieces");
+            }
+            piecesToTransfer = requestedPieces;
+            if (piecesToTransfer >= totalAvailablePieces) {
+                areaToTransfer = totalAvailableArea;
+            } else if (singlePieceArea.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal calc = singlePieceArea
+                        .multiply(BigDecimal.valueOf(piecesToTransfer))
+                        .setScale(4, RoundingMode.HALF_UP);
+                if (calc.compareTo(totalAvailableArea) > 0) {
+                    areaToTransfer = totalAvailableArea;
+                } else {
+                    areaToTransfer = calc;
+                }
+            } else {
+                areaToTransfer = totalAvailableArea
+                        .multiply(BigDecimal.valueOf(piecesToTransfer))
+                        .divide(BigDecimal.valueOf(totalAvailablePieces), 4, RoundingMode.HALF_UP);
+            }
+        }
+
+        deductFromSlabGroup(factoryGroup, piecesToTransfer, areaToTransfer, SlabStatus.IN_CUTTING);
+
+        StockLocation factoryYard = getOrCreateStockLocation(
+                StockLocationType.SLAB_STOCK_YARD, "FAB-PLAKA", "Plaka Stok Sahası", BusinessUnit.FACTORY);
+        StockLocation workshopYard = getOrCreateStockLocation(
+                StockLocationType.WORKSHOP_STOCK, "ATL-STOK", "Atölye Stoku", BusinessUnit.WORKSHOP);
+
+        Slab workshopSlab = addOrMergeSlabAtLocation(ref, workshopYard, piecesToTransfer, areaToTransfer);
+        stockMovementService.recordSlabTransferToWorkshop(
+                workshopSlab,
+                factoryYard,
+                workshopYard,
+                piecesToTransfer,
+                areaToTransfer.setScale(2, RoundingMode.HALF_UP),
+                notes);
+
+        int remainingPieces = Math.max(0, totalAvailablePieces - piecesToTransfer);
+        BigDecimal remainingArea = totalAvailableArea
+                .subtract(areaToTransfer)
+                .max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        return new SlabTransferResult(
+                workshopSlab,
+                piecesToTransfer,
+                areaToTransfer.setScale(2, RoundingMode.HALF_UP),
+                remainingPieces,
+                remainingArea
+        );
+    }
+
+    public void deductFromSlabGroup(
+            List<Slab> groupSlabs, int piecesToDeduct, BigDecimal areaToDeduct, SlabStatus depletedStatus) {
+        int remainingPieces = Math.max(0, piecesToDeduct);
+        BigDecimal remainingArea = BigDecimal.ZERO;
+        if (areaToDeduct != null) {
+            remainingArea = areaToDeduct.max(BigDecimal.ZERO);
+        }
+
+        for (Slab slab : groupSlabs) {
+            if (remainingPieces <= 0 && remainingArea.compareTo(new BigDecimal("0.0001")) <= 0) {
+                break;
+            }
+            int currentPieces = slab.getEffectivePieceCount();
+            BigDecimal currentArea = Objects.requireNonNullElse(slab.getSurfaceAreaM2(), BigDecimal.ZERO);
+
+            boolean consumesAllArea = remainingArea.compareTo(currentArea) >= 0
+                    || currentArea.subtract(remainingArea).compareTo(new BigDecimal("0.01")) <= 0;
+            boolean consumesAllPieces = remainingPieces >= currentPieces;
+
+            if (consumesAllArea && consumesAllPieces) {
+                slab.setPieceCount(0);
+                slab.setSurfaceAreaM2(BigDecimal.ZERO);
+                slab.setStatus(depletedStatus);
+                slabRepository.save(slab);
+                remainingPieces = Math.max(0, remainingPieces - currentPieces);
+                remainingArea = remainingArea.subtract(currentArea).max(BigDecimal.ZERO);
+            } else if (consumesAllArea) {
+                slab.setPieceCount(0);
+                slab.setSurfaceAreaM2(BigDecimal.ZERO);
+                slab.setStatus(depletedStatus);
+                slabRepository.save(slab);
+                remainingPieces = Math.max(0, remainingPieces - currentPieces);
+                remainingArea = remainingArea.subtract(currentArea).max(BigDecimal.ZERO);
+            } else {
+                int takePieces = Math.min(remainingPieces, currentPieces);
+                BigDecimal takeArea = remainingArea;
+                if (remainingArea.compareTo(currentArea) > 0) {
+                    takeArea = currentArea;
+                }
+                int newPieces = Math.max(0, currentPieces - takePieces);
+                BigDecimal newArea = currentArea
+                        .subtract(takeArea)
+                        .max(BigDecimal.ZERO)
+                        .setScale(4, RoundingMode.HALF_UP);
+                if (newArea.compareTo(new BigDecimal("0.01")) <= 0) {
+                    slab.setPieceCount(0);
+                    slab.setSurfaceAreaM2(BigDecimal.ZERO);
+                    slab.setStatus(depletedStatus);
+                } else {
+                    slab.setPieceCount(Math.max(1, newPieces));
+                    slab.setSurfaceAreaM2(newArea);
+                }
+                slabRepository.save(slab);
+                remainingPieces = Math.max(0, remainingPieces - takePieces);
+                remainingArea = remainingArea.subtract(takeArea).max(BigDecimal.ZERO);
+            }
+        }
+    }
+
+    public Slab addOrMergeSlabAtLocation(Slab template, StockLocation targetLocation, int pieces, BigDecimal areaM2) {
+        SlabStatus targetStatus = SlabStatus.AVAILABLE;
+        Long templateCustId = null;
+        if (template.getCustomer() != null) {
+            targetStatus = SlabStatus.RESERVED;
+            templateCustId = template.getCustomer().getId();
+        }
+        StockLocationType targetLocType = targetLocation.getLocationType();
+        String stoneType = template.getEffectiveStoneType();
+        SurfaceFinish finish = Objects.requireNonNullElse(template.getSurfaceFinish(), SurfaceFinish.RAW);
+        QualityGrade grade = Objects.requireNonNullElse(template.getQualityGrade(), QualityGrade.A);
+
+        SlabGroupKey targetKey = new SlabGroupKey(
+                stoneType.toLowerCase(Locale.ROOT),
+                SlabGroupKey.normalizeDecimal(template.getWidthCm()),
+                SlabGroupKey.normalizeDecimal(template.getLengthCm()),
+                SlabGroupKey.normalizeDecimal(template.getThicknessCm()),
+                finish,
+                grade,
+                templateCustId,
+                targetStatus,
+                targetLocType
+        );
+
+        Slab existing = slabRepository.findSlabsForLocation(
+                        targetLocType, false, targetStatus, true,
+                        templateCustId,
+                        template.getCustomer() == null, null)
+                .stream()
+                .filter(s -> SlabGroupKey.from(s).equals(targetKey))
+                .findFirst()
+                .orElse(null);
+
+        if (existing != null) {
+            existing.setPieceCount(existing.getEffectivePieceCount() + Math.max(1, pieces));
+            BigDecimal currentArea = Objects.requireNonNullElse(existing.getSurfaceAreaM2(), BigDecimal.ZERO);
+            existing.setSurfaceAreaM2(currentArea.add(areaM2).setScale(4, RoundingMode.HALF_UP));
+            return slabRepository.save(existing);
+        }
+
+        String prefix = "SLB";
+        if (targetLocType == StockLocationType.WORKSHOP_STOCK) {
+            prefix = "ATL-SLB";
+        }
+        String newCode = UniqueCodes.yearly(prefix, slabRepository::existsBySlabCode);
+        Slab created = Slab.builder()
+                .slabCode(newCode)
+                .productionOrder(template.getProductionOrder())
+                .block(template.getBlock())
+                .stoneType(stoneType)
+                .stockLocation(targetLocation)
+                .thicknessCm(template.getThicknessCm())
+                .widthCm(template.getWidthCm())
+                .lengthCm(template.getLengthCm())
+                .pieceCount(Math.max(1, pieces))
+                .surfaceAreaM2(areaM2.setScale(4, RoundingMode.HALF_UP))
+                .surfaceFinish(finish)
+                .qualityGrade(grade)
+                .glossLevel(template.getGlossLevel())
+                .costPerM2(Objects.requireNonNullElse(template.getCostPerM2(), BigDecimal.ZERO))
+                .customer(template.getCustomer())
+                .status(targetStatus)
+                .build();
+        return slabRepository.save(created);
+    }
+
+    private StockLocation getOrCreateStockLocation(
+            StockLocationType type, String defaultCode, String defaultName, BusinessUnit unit) {
+        return stockLocationRepository.findByLocationTypeAndActiveTrue(type)
+                .orElseGet(() -> stockLocationRepository.save(StockLocation.builder()
+                        .code(defaultCode)
+                        .name(defaultName)
+                        .businessUnit(unit)
+                        .locationType(type)
+                        .active(true)
+                        .build()));
     }
 
     @Transactional(readOnly = true)
@@ -1222,6 +1725,11 @@ public class FactoryStockService extends AbstractService {
     @Transactional(readOnly = true)
     public List<BlockView> getIncomingBlockViewsInTransit() {
         return getIncomingBlocksInTransit().stream().map(blockViews::toView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BlockView> getBlockViewsInCutting() {
+        return getBlocksInCutting().stream().map(blockViews::toView).toList();
     }
 
     /**

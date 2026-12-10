@@ -95,11 +95,19 @@ public class ProjectDto {
     private BigDecimal totalInstalledAreaM2;
 
     public static ProjectDto fromEntity(Project p) {
-        BigDecimal variance = p.getActualCost().subtract(p.getEstimatedCost());
+        BigDecimal actual = BigDecimal.ZERO;
+        if (p.getActualCost() != null) {
+            actual = p.getActualCost();
+        }
+        BigDecimal estimated = BigDecimal.ZERO;
+        if (p.getEstimatedCost() != null) {
+            estimated = p.getEstimatedCost();
+        }
+        BigDecimal variance = actual.subtract(estimated);
         BigDecimal varPct;
-        if (p.getEstimatedCost().compareTo(BigDecimal.ZERO) > 0) {
+        if (estimated.compareTo(BigDecimal.ZERO) > 0) {
             varPct =
-                    variance.divide(p.getEstimatedCost(), 4, RoundingMode.HALF_UP)
+                    variance.divide(estimated, 4, RoundingMode.HALF_UP)
                             .multiply(new BigDecimal("100"))
                             .setScale(1, RoundingMode.HALF_UP);
         } else {

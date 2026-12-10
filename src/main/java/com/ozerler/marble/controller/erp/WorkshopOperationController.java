@@ -1,6 +1,7 @@
 package com.ozerler.marble.controller.erp;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,10 +25,12 @@ import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.view.SlabView;
 import com.ozerler.marble.dto.view.StockItemView;
 import com.ozerler.marble.dto.view.WorkOrderView;
+import com.ozerler.marble.exception.RejectedInputException;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.OperationWorkOrderStatus;
 import com.ozerler.marble.model.enums.QualityGrade;
 import com.ozerler.marble.model.enums.SlabStatus;
+import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.enums.StockProductType;
 import com.ozerler.marble.model.enums.SurfaceFinish;
 import com.ozerler.marble.service.FactoryStockService;
@@ -109,25 +112,29 @@ public class WorkshopOperationController extends AbstractController {
             @ModelAttribute ListQuery query,
             Model model) {
 
-        Page<SlabView> slabsPage = StockYardResponses.slabPage(
-                factoryStockService, status, customerId, generalStockOnly, query);
+        List<FactoryStockService.GroupedSlabStock> groupedSlabs =
+                factoryStockService.getGroupedWorkshopSlabs(
+                        status, customerId, generalStockOnly, query.getSearch());
         var customers = formLookup.customers();
 
-        BigDecimal totalAvailableM2 = slabsPage.getContent().stream()
-                .map(slab -> slab.getSurfaceAreaM2()).filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
-        long totalAvailableCount = slabsPage.getTotalElements();
+        BigDecimal totalAvailableM2 = groupedSlabs.stream()
+                .map(g -> g.surfaceAreaM2())
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
+        long totalAvailableCount = groupedSlabs.stream()
+                .mapToLong(g -> g.pieceCount())
+                .sum();
 
-        model.addAttribute("slabs", slabsPage.getContent());
-        model.addAttribute("page", slabsPage);
+        model.addAttribute("slabs", groupedSlabs);
+        model.addAttribute("totalGroupCount", groupedSlabs.size());
         model.addAttribute("customers", customers);
         model.addAttribute("totalAvailableM2", totalAvailableM2);
         model.addAttribute("totalAvailableCount", totalAvailableCount);
         model.addAttribute("selectedStatus", status);
         model.addAttribute("selectedCustomerId", customerId);
         model.addAttribute("generalStockOnly", generalStockOnly);
-        model.addAttribute("grid", WorkshopSlabGrid.view(
-                slabsPage, query.pageNumber(), query.pageSize(), query.sortKey(), query.sortDirection()));
+        model.addAttribute("grid", WorkshopSlabGrid.viewGrouped(
+                groupedSlabs, query.pageNumber(), query.pageSize(), query.sortKey(), query.sortDirection()));
         model.addAttribute("activeSection", "workshop");
         model.addAttribute("activeSubSection", "slabs");
 
@@ -143,7 +150,9 @@ public class WorkshopOperationController extends AbstractController {
             @RequestParam(required = false, name = "status") SlabStatus status,
             @RequestParam(required = false, name = "customerId") Long customerId,
             @RequestParam(name = "generalStockOnly", defaultValue = "false") boolean generalStockOnly) {
-        return StockYardResponses.slabs(factoryStockService, page, size, search, status, customerId, generalStockOnly);
+        List<FactoryStockService.GroupedSlabStock> grouped =
+                factoryStockService.getGroupedWorkshopSlabs(status, customerId, generalStockOnly, search);
+        return StockYardResponses.groupedSlabs(grouped, page, size);
     }
 
     // --- 3. ATÖLYE EBATLI STOK SAHASI ---
@@ -207,36 +216,11 @@ public class WorkshopOperationController extends AbstractController {
     // --- 4. ATÖLYE EBATLAMA / YENİDEN EBATLAMA ÜRETİM MODÜLÜ ---
     @GetMapping({"/sized/new", "/sized/create"})
     public String newWorkshopSizedForm(
+            @RequestParam(value = "sourceType", required = false) String sourceType,
             @RequestParam(value = "slabId", required = false) Long slabId,
             @RequestParam(value = "sourceStockItemId", required = false) Long sourceStockItemId,
             Model model) {
-        var selectedSlab = formLookup.findSlabWithDetails(slabId);
-        var selectedSourceItem = formLookup.findStockItemWithCustomer(sourceStockItemId);
-
-        var slabsList = new ArrayList<>(formLookup.slabsInStatus(List.of(SlabStatus.AVAILABLE, SlabStatus.RESERVED)));
-        if (selectedSlab != null && slabsList.stream().noneMatch(s -> s.getId().equals(selectedSlab.getId()))) {
-            slabsList.add(0, selectedSlab);
-        }
-
-        var sourceSizedList = new ArrayList<>(formLookup.stockByTypeAndStatus(StockProductType.SIZED, "AVAILABLE"));
-        if (selectedSourceItem != null
-                && sourceSizedList.stream()
-                        .noneMatch(it -> it.getId().equals(selectedSourceItem.getId()))) {
-            sourceSizedList.add(0, selectedSourceItem);
-        }
-
-        model.addAttribute("slabs", slabsList);
-        model.addAttribute("sourceSizedItems", sourceSizedList);
-        model.addAttribute("customers", formLookup.customers());
-        model.addAttribute("projects", formLookup.projects());
-        model.addAttribute("qualityGrades", QualityGrade.values());
-        model.addAttribute("surfaceFinishes", SurfaceFinish.values());
-        model.addAttribute("prefillSlabId", slabId);
-        model.addAttribute("prefillSourceStockItemId", sourceStockItemId);
-        model.addAttribute("selectedSlab", selectedSlab);
-        model.addAttribute("selectedSourceItem", selectedSourceItem);
-        model.addAttribute("activeSection", "workshop");
-        model.addAttribute("activeSubSection", "sized");
+        populateWorkshopSizedForm(model, sourceType, slabId, sourceStockItemId, null, null);
         return "operations/workshop/sized-form";
     }
 
@@ -263,6 +247,7 @@ public class WorkshopOperationController extends AbstractController {
             @RequestParam(required = false, name = "rowQuantity") List<BigDecimal> rowQuantities,
             @RequestParam(required = false, name = "rowSurfaceFinish") List<String> rowSurfaceFinishes,
             @RequestParam(required = false, name = "rowEdgeFinish") List<String> rowEdgeFinishes,
+            Model model,
             RedirectAttributes redirectAttributes) {
         try {
             List<StockItemView> created = workshopOperationService.produceWorkshopSizedItemsBatchViews(
@@ -272,25 +257,106 @@ public class WorkshopOperationController extends AbstractController {
                     rowSurfaceFinishes, rowEdgeFinishes
             );
             BigDecimal totalM2 = created.stream()
-                    .map(i -> {
-                        if (i.getQuantity() != null) {
-                            return i.getQuantity();
-                        }
-                        return BigDecimal.ZERO;
-                    })
+                    .map(i -> Objects.requireNonNullElse(i.getQuantity(), BigDecimal.ZERO))
                     .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
+            BigDecimal deductedM2;
+            if (consumedQuantity != null && consumedQuantity.compareTo(BigDecimal.ZERO) > 0) {
+                deductedM2 = consumedQuantity;
+            } else {
+                deductedM2 = totalM2.add(Objects.requireNonNullElse(wasteQuantity, BigDecimal.ZERO));
+            }
+            String stockNote = "";
+            if (!"NONE".equalsIgnoreCase(sourceType)) {
+                stockNote = " Kaynak stoktan "
+                        + deductedM2.setScale(2, RoundingMode.HALF_UP)
+                        + " m² otomatik düşüldü.";
+            }
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Atölye ebatlama işlemi başarıyla tamamlandı. "
                             + created.size()
                             + " grup ürün ("
                             + totalM2
-                            + " m²) Atölye Ebatlı Stok Sahasına eklendi.");
+                            + " m²) Atölye Ebatlı Stok Sahasına eklendi."
+                            + stockNote);
             return "redirect:/operations/workshop/sized";
+        } catch (RejectedInputException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("invalidFields", ex.fieldNames());
+            populateWorkshopSizedForm(model, sourceType, slabId, sourceStockItemId, customerId, projectId);
+            return "operations/workshop/sized-form";
         } catch (Exception e) {
             log.error("Atölye ebatlı ürün üretim hatası", e);
-            redirectAttributes.addFlashAttribute("errorMessage", "Hata: " + e.getMessage());
-            return "redirect:/operations/workshop/sized/new";
+            model.addAttribute("errorMessage", "Hata: " + e.getMessage());
+            populateWorkshopSizedForm(model, sourceType, slabId, sourceStockItemId, customerId, projectId);
+            return "operations/workshop/sized-form";
         }
+    }
+
+    private void populateWorkshopSizedForm(
+            Model model,
+            String sourceType,
+            Long slabId,
+            Long sourceStockItemId,
+            Long selectedCustomerId,
+            Long selectedProjectId) {
+        final SlabView selectedSlab =
+                formLookup.findSlabWithDetailsInLocation(slabId, StockLocationType.WORKSHOP_STOCK);
+        final StockItemView selectedSourceItem =
+                formLookup.findStockItemWithCustomerInLocation(
+                        sourceStockItemId, StockLocationType.WORKSHOP_STOCK, true);
+
+        // Atölye ebatlama ekranında SADECE atölye stoğu (WORKSHOP_STOCK) gösterilir; fabrika stoğu görünmez.
+        List<SlabView> slabsList =
+                new ArrayList<>(formLookup.slabsForLocation(StockLocationType.WORKSHOP_STOCK, false));
+        if (selectedSlab != null && slabsList.stream().noneMatch(s -> s.getId().equals(selectedSlab.getId()))) {
+            slabsList.add(0, selectedSlab);
+        }
+
+        List<StockItemView> sourceSizedList =
+                new ArrayList<>(
+                        formLookup.stockByTypeStatusAndLocation(
+                                StockProductType.SIZED,
+                                "AVAILABLE",
+                                StockLocationType.WORKSHOP_STOCK,
+                                false));
+        if (selectedSourceItem != null
+                && sourceSizedList.stream().noneMatch(it -> it.getId().equals(selectedSourceItem.getId()))) {
+            sourceSizedList.add(0, selectedSourceItem);
+        }
+
+        Long effectiveCustomerId = selectedCustomerId;
+        if (effectiveCustomerId == null) {
+            if (selectedSlab != null && selectedSlab.getCustomer() != null) {
+                effectiveCustomerId = selectedSlab.getCustomer().getId();
+            } else if (selectedSourceItem != null && selectedSourceItem.getCustomer() != null) {
+                effectiveCustomerId = selectedSourceItem.getCustomer().getId();
+            }
+        }
+
+        Long prefillSlabId = null;
+        if (selectedSlab != null) {
+            prefillSlabId = selectedSlab.getId();
+        }
+        Long prefillSourceStockItemId = null;
+        if (selectedSourceItem != null) {
+            prefillSourceStockItemId = selectedSourceItem.getId();
+        }
+
+        model.addAttribute("slabs", slabsList);
+        model.addAttribute("sourceSizedItems", sourceSizedList);
+        model.addAttribute("customers", formLookup.customersByCompanyName());
+        model.addAttribute("projects", formLookup.projectViews());
+        model.addAttribute("selectedCustomerId", effectiveCustomerId);
+        model.addAttribute("selectedProjectId", selectedProjectId);
+        model.addAttribute("prefillSourceType", sourceType);
+        model.addAttribute("qualityGrades", QualityGrade.values());
+        model.addAttribute("surfaceFinishes", SurfaceFinish.values());
+        model.addAttribute("prefillSlabId", prefillSlabId);
+        model.addAttribute("prefillSourceStockItemId", prefillSourceStockItemId);
+        model.addAttribute("selectedSlab", selectedSlab);
+        model.addAttribute("selectedSourceItem", selectedSourceItem);
+        model.addAttribute("activeSection", "workshop");
+        model.addAttribute("activeSubSection", "sized");
     }
 }

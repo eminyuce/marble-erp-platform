@@ -91,14 +91,18 @@ public class FactoryProductionService extends AbstractService {
     @Transactional
     public FactoryWorkOrder acceptBlock(Long blockId, Long machineId, String responsibleName) {
         Block block = quarryBlockService.getBlockById(blockId);
-        if (!block.getCanonicalStatus().isAvailableForFactoryAccept()
-                && block.getCanonicalStatus() != BlockStatus.AT_FACTORY) {
+        BlockStatus canonical = block.getCanonicalStatus();
+        if (!canonical.isAvailableForFactoryAccept()
+                && canonical != BlockStatus.AT_FACTORY
+                && canonical != BlockStatus.IN_PROCESS) {
             throw new IllegalArgumentException(MessageUtils.getMessage("error.factory.accept.not_dispatched"));
         }
         StockLocation factoryYard = location(StockLocationType.FACTORY_BLOCK_YARD);
-        block.setStatus(BlockStatus.AT_FACTORY);
-        block.setCurrentLocation(factoryYard);
-        blockRepository.save(block);
+        if (canonical != BlockStatus.IN_PROCESS) {
+            block.setStatus(BlockStatus.AT_FACTORY);
+            block.setCurrentLocation(factoryYard);
+            blockRepository.save(block);
+        }
 
         FactoryWorkOrder existing = workOrderRepository.findFirstByBlockIdOrderByIdDesc(blockId).orElse(null);
         if (existing != null && existing.getStatus() != FactoryWorkOrderStatus.CANCELLED
@@ -215,6 +219,7 @@ public class FactoryProductionService extends AbstractService {
         recordCuttingExpense(request.directCuttingExpense(), operation, block);
 
         block.setStatus(BlockStatus.IN_PROCESS);
+        block.setCurrentLocation(null);
         blockRepository.save(block);
         workOrder.setStatus(FactoryWorkOrderStatus.WAITING_NEXT_STEP);
         workOrder.setAssignedMachine(machine);
@@ -354,6 +359,7 @@ public class FactoryProductionService extends AbstractService {
         }
         operation.getWorkOrder().setStatus(FactoryWorkOrderStatus.IN_PROGRESS);
         operation.getWorkOrder().getBlock().setStatus(BlockStatus.IN_PROCESS);
+        operation.getWorkOrder().getBlock().setCurrentLocation(null);
         return operationRepository.save(operation);
     }
 
@@ -649,24 +655,40 @@ public class FactoryProductionService extends AbstractService {
     private long addGrade(List<Slab> slabs, ProductionOrder order, Block block, int count, QualityGrade grade,
                           BigDecimal thickness, BigDecimal width, BigDecimal length, BigDecimal area,
                           BigDecimal base, long sequence) {
-        BigDecimal cost = base.multiply(grade.getMultiplier()).setScale(Constants.COST_SCALE, RoundingMode.HALF_UP);
-        for (int i = 0; i < count; i++) {
-            slabs.add(Slab.builder()
-                    .slabCode(nextSlabCode(sequence + i))
-                    .productionOrder(order)
-                    .block(block)
-                    .thicknessCm(thickness)
-                    .widthCm(width)
-                    .lengthCm(length)
-                    .surfaceAreaM2(area)
-                    .surfaceFinish(SurfaceFinish.RAW)
-                    .qualityGrade(grade)
-                    .glossLevel(0)
-                    .costPerM2(cost)
-                    .status(SlabStatus.AVAILABLE)
-                    .build());
+        if (count <= 0) {
+            return sequence;
         }
-        return sequence + count;
+        BigDecimal cost = base.multiply(grade.getMultiplier()).setScale(Constants.COST_SCALE, RoundingMode.HALF_UP);
+        BigDecimal totalArea = area.multiply(BigDecimal.valueOf(count))
+                .setScale(Constants.AREA_SCALE, RoundingMode.HALF_UP);
+        StockLocation slabYard = null;
+        if (stockLocationRepository != null) {
+            slabYard = stockLocationRepository
+                    .findByLocationTypeAndActiveTrue(StockLocationType.SLAB_STOCK_YARD)
+                    .orElse(null);
+        }
+        String stoneType = null;
+        if (block != null) {
+            stoneType = block.getStoneType();
+        }
+        slabs.add(Slab.builder()
+                .slabCode(nextSlabCode(sequence))
+                .productionOrder(order)
+                .block(block)
+                .stoneType(stoneType)
+                .stockLocation(slabYard)
+                .thicknessCm(thickness)
+                .widthCm(width)
+                .lengthCm(length)
+                .pieceCount(count)
+                .surfaceAreaM2(totalArea)
+                .surfaceFinish(SurfaceFinish.RAW)
+                .qualityGrade(grade)
+                .glossLevel(0)
+                .costPerM2(cost)
+                .status(SlabStatus.AVAILABLE)
+                .build());
+        return sequence + 1;
     }
 
     private void createLots(List<Slab> slabs, FactoryOperation operation, Block block, ProductForm form) {
@@ -685,7 +707,7 @@ public class FactoryProductionService extends AbstractService {
                             .thicknessCm(slab.getThicknessCm())
                             .widthCm(slab.getWidthCm())
                             .lengthCm(slab.getLengthCm())
-                            .quantity(1)
+                            .quantity(slab.getEffectivePieceCount())
                             .totalAreaM2(slab.getSurfaceAreaM2())
                             .stockLocation(slabYard)
                             .status(MaterialLotStatus.AVAILABLE)

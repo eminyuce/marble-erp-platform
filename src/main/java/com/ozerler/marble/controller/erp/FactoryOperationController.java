@@ -1,7 +1,10 @@
 package com.ozerler.marble.controller.erp;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,15 +25,19 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.ozerler.marble.common.Constants;
 import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.TabulatorResponse;
+import com.ozerler.marble.dto.view.BlockView;
 import com.ozerler.marble.dto.view.MachineFuelEntryView;
 import com.ozerler.marble.dto.view.MachineRef;
 import com.ozerler.marble.dto.view.SlabView;
 import com.ozerler.marble.dto.view.StockItemView;
 import com.ozerler.marble.dto.view.WorkOrderView;
+import com.ozerler.marble.exception.RejectedInputException;
+import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.OperationWorkOrderStatus;
 import com.ozerler.marble.model.enums.QualityGrade;
 import com.ozerler.marble.model.enums.SlabStatus;
+import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.enums.SurfaceFinish;
 import com.ozerler.marble.service.FactoryInventoryService;
 import com.ozerler.marble.service.FactoryStockService;
@@ -51,6 +58,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class FactoryOperationController extends AbstractController {
+
+    private static final BigDecimal CM2_PER_M2 = BigDecimal.valueOf(10000);
 
     private final FormLookupService formLookup;
 
@@ -84,6 +93,7 @@ public class FactoryOperationController extends AbstractController {
 
         model.addAttribute("blocks", factoryStockService.getFactoryUncutBlockViews(customerId, generalStockOnly));
         model.addAttribute("incomingBlocks", factoryStockService.getIncomingBlockViewsInTransit());
+        model.addAttribute("cuttingBlocks", factoryStockService.getBlockViewsInCutting());
         model.addAttribute("customers", customers);
         model.addAttribute("selectedCustomerId", customerId);
         model.addAttribute("generalStockOnly", generalStockOnly);
@@ -168,8 +178,9 @@ public class FactoryOperationController extends AbstractController {
                            @RequestParam(value = "generalStockOnly", defaultValue = "false") boolean generalStockOnly,
                            @ModelAttribute ListQuery query, Model model) {
 
-        Page<SlabView> slabsPage = StockYardResponses.slabPage(
-                factoryStockService, status, customerId, generalStockOnly, query);
+        List<FactoryStockService.GroupedSlabStock> groupedSlabs =
+                factoryStockService.getGroupedFactorySlabs(
+                        status, customerId, generalStockOnly, query.getSearch());
         var customers = formLookup.customers();
         BigDecimal customerSlabArea;
         if (customerId != null) {
@@ -177,17 +188,23 @@ public class FactoryOperationController extends AbstractController {
         } else {
             customerSlabArea = BigDecimal.ZERO;
         }
+        int totalPieceCount = groupedSlabs.stream().mapToInt(g -> g.pieceCount()).sum();
+        BigDecimal totalAreaM2 = groupedSlabs.stream()
+                .map(g -> Objects.requireNonNullElse(g.surfaceAreaM2(), BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
 
-        model.addAttribute("slabs", slabsPage.getContent());
-        model.addAttribute("page", slabsPage);
+        model.addAttribute("slabs", groupedSlabs);
+        model.addAttribute("totalGroupCount", groupedSlabs.size());
+        model.addAttribute("totalPieceCount", totalPieceCount);
+        model.addAttribute("totalAreaM2", totalAreaM2);
         model.addAttribute("customers", customers);
         model.addAttribute("selectedStatus", status);
         model.addAttribute("selectedCustomerId", customerId);
         model.addAttribute("generalStockOnly", generalStockOnly);
         model.addAttribute("search", query.getSearch());
         model.addAttribute("customerSlabArea", customerSlabArea);
-        model.addAttribute("grid", FactorySlabGrid.view(
-                slabsPage, query.pageNumber(), query.pageSize(), query.sortKey(), query.sortDirection()));
+        model.addAttribute("grid", FactorySlabGrid.viewGrouped(
+                groupedSlabs, query.pageNumber(), query.pageSize(), query.sortKey(), query.sortDirection()));
         model.addAttribute("activeSection", "factory");
         model.addAttribute("activeSubSection", "slabs");
 
@@ -203,12 +220,71 @@ public class FactoryOperationController extends AbstractController {
             @RequestParam(value = "status", required = false) SlabStatus status,
             @RequestParam(value = "customerId", required = false) Long customerId,
             @RequestParam(value = "generalStockOnly", defaultValue = "false") boolean generalStockOnly) {
-        return StockYardResponses.slabs(factoryStockService, page, size, search, status, customerId, generalStockOnly);
+        List<FactoryStockService.GroupedSlabStock> grouped =
+                factoryStockService.getGroupedFactorySlabs(status, customerId, generalStockOnly, search);
+        return StockYardResponses.groupedSlabs(grouped, page, size);
+    }
+
+    @GetMapping("/slabs/{id}/transfer-workshop")
+    public String showTransferSlabToWorkshopForm(@PathVariable("id") Long id, Model model) {
+        FactoryStockService.GroupedSlabStock group = factoryStockService.getGroupedFactorySlabById(id);
+        model.addAttribute("slabGroup", group);
+        model.addAttribute("activeSection", "factory");
+        model.addAttribute("activeSubSection", "slabs");
+        return "operations/factory/slab-transfer";
+    }
+
+    @PreAuthorize(Constants.PRE_AUTH_FACTORY_WRITE)
+    @PostMapping("/slabs/{id}/transfer-workshop")
+    public String transferSlabToWorkshop(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "transferMode", defaultValue = "PIECES") String transferMode,
+            @RequestParam(value = "pieces", required = false) Integer pieces,
+            @RequestParam(value = "areaM2", required = false) BigDecimal areaM2,
+            @RequestParam(value = "notes", required = false) String notes,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            FactoryStockService.SlabTransferResult result = factoryStockService.transferSlabToWorkshop(
+                    id, transferMode, pieces, areaM2, notes);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    String.format(
+                            "%d adet (%s m²) plaka atölyeye sevk edildi. Fabrikada kalan stok: %d adet (%s m²).",
+                            result.transferredPieces(),
+                            result.transferredAreaM2(),
+                            result.remainingFactoryPieces(),
+                            result.remainingFactoryAreaM2()));
+            return "redirect:/operations/factory/slabs";
+        } catch (RejectedInputException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("invalidFields", ex.fieldNames());
+            model.addAttribute("slabGroup", factoryStockService.getGroupedFactorySlabById(id));
+            model.addAttribute("activeSection", "factory");
+            model.addAttribute("activeSubSection", "slabs");
+            return "operations/factory/slab-transfer";
+        } catch (Exception ex) {
+            model.addAttribute("errorMessage", "Atölyeye sevk işlemi tamamlanamadı: " + ex.getMessage());
+            model.addAttribute("slabGroup", factoryStockService.getGroupedFactorySlabById(id));
+            model.addAttribute("activeSection", "factory");
+            model.addAttribute("activeSubSection", "slabs");
+            return "operations/factory/slab-transfer";
+        }
     }
 
     @GetMapping({"/slabs/new", "/slabs/create"})
-    public String newSlabForm(Model model) {
-        model.addAttribute("blocks", formLookup.blocksWithQuarry());
+    public String newSlabForm(
+            @RequestParam(value = "blockId", required = false) Long blockId, Model model) {
+        List<BlockView> blocks = new ArrayList<>(formLookup.blocksWithQuarry());
+        blocks.sort(
+                Comparator.comparing((BlockView b) -> {
+                    if (b.getStatus() == BlockStatus.IN_PROCESS || b.getStatus() == BlockStatus.SAWING) {
+                        return 0;
+                    }
+                    return 1;
+                }).thenComparing(b -> Objects.requireNonNullElse(b.getBlockCode(), "")));
+        model.addAttribute("blocks", blocks);
+        model.addAttribute("selectedBlockId", blockId);
         model.addAttribute("customers", formLookup.customers());
         model.addAttribute("qualityGrades", QualityGrade.values());
         model.addAttribute("surfaceFinishes", SurfaceFinish.values());
@@ -238,20 +314,38 @@ public class FactoryOperationController extends AbstractController {
                         blockId, thicknessCm, qualityGrade, surfaceFinish, customerId, notes,
                         rowThicknesses, rowWidths, rowLengths, rowPieceCounts
                 );
-                BigDecimal totalM2 = slabs.stream()
-                        .map(s -> {
-                            if (s.getSurfaceAreaM2() != null) {
-                                return s.getSurfaceAreaM2();
-                            }
-                            return BigDecimal.ZERO;
-                        })
-                        .reduce(BigDecimal.ZERO, (total, amount) -> total.add(amount));
+                int enteredPieces = 0;
+                BigDecimal enteredM2 = BigDecimal.ZERO;
+                for (int i = 0; i < rowWidths.size(); i++) {
+                    BigDecimal w = rowWidths.get(i);
+                    if (w == null || w.compareTo(BigDecimal.ZERO) <= 0) {
+                        continue;
+                    }
+                    BigDecimal l = w;
+                    if (rowLengths != null && i < rowLengths.size() && rowLengths.get(i) != null) {
+                        l = rowLengths.get(i);
+                    }
+                    int cnt = 1;
+                    if (rowPieceCounts != null
+                            && i < rowPieceCounts.size()
+                            && rowPieceCounts.get(i) != null
+                            && rowPieceCounts.get(i) > 0) {
+                        cnt = rowPieceCounts.get(i);
+                    }
+                    enteredPieces += cnt;
+                    enteredM2 = enteredM2.add(
+                            w.multiply(l)
+                                    .multiply(BigDecimal.valueOf(cnt))
+                                    .divide(CM2_PER_M2, 2, RoundingMode.HALF_UP));
+                }
                 redirectAttributes.addFlashAttribute(
                         "successMessage",
-                        slabs.size()
+                        enteredPieces
                                 + " adet plaka ("
-                                + totalM2
-                                + " m²) başarıyla Plaka Stok Sahasına eklendi.");
+                                + enteredM2
+                                + " m²) "
+                                + slabs.size()
+                                + " stok grubunda Plaka Stok Sahasına eklendi.");
                 return "redirect:/operations/factory/slabs";
             }
 
@@ -345,7 +439,8 @@ public class FactoryOperationController extends AbstractController {
     @GetMapping({"/sized/new", "/sized/create"})
     public String newSizedForm(Model model) {
         model.addAttribute("blocks", formLookup.blocksWithQuarry());
-        model.addAttribute("slabs", formLookup.slabsInStatus(List.of(SlabStatus.AVAILABLE, SlabStatus.RESERVED)));
+        // Fabrika ebatlama ekranında yalnızca fabrika plaka stoğu (SLAB_STOCK_YARD) gösterilir.
+        model.addAttribute("slabs", formLookup.slabsForLocation(StockLocationType.SLAB_STOCK_YARD, true));
         model.addAttribute("customers", formLookup.customers());
         model.addAttribute("qualityGrades", QualityGrade.values());
         model.addAttribute("surfaceFinishes", SurfaceFinish.values());

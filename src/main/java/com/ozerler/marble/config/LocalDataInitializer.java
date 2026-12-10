@@ -656,11 +656,75 @@ public class LocalDataInitializer implements CommandLineRunner {
     }
 
     private void dropCheckConstraintsOnH2() {
+        // Convert all legacy H2 ENUM columns to VARCHAR(50) so newly added Java enum values
+        // (e.g. READY_FOR_DISPATCH, INTERNAL_TRANSFER, etc.) never trigger H2 value-not-permitted errors.
+        try {
+            List<java.util.Map<String, Object>> enumColumns = jdbcTemplate.queryForList(
+                    "SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+                            + "WHERE LOWER(TABLE_SCHEMA) = 'public' AND LOWER(DATA_TYPE) = 'enum'"
+            );
+            for (java.util.Map<String, Object> col : enumColumns) {
+                Object rawTable = col.get("TABLE_NAME");
+                if (rawTable == null) {
+                    rawTable = col.get("table_name");
+                }
+                Object rawCol = col.get("COLUMN_NAME");
+                if (rawCol == null) {
+                    rawCol = col.get("column_name");
+                }
+                String tableName = String.valueOf(rawTable);
+                String columnName = String.valueOf(rawCol);
+                if (tableName == null || columnName == null || "null".equals(tableName) || "null".equals(columnName)) {
+                    continue;
+                }
+                String alterSql = "ALTER TABLE \"" + tableName + "\" ALTER COLUMN \"" + columnName + "\" VARCHAR(50)";
+                try {
+                    jdbcTemplate.execute(alterSql);
+                    log.info("Converted H2 ENUM column to VARCHAR(50): {}.{}", tableName, columnName);
+                } catch (Exception e) {
+                    log.debug("H2 ENUM conversion skipped for {}.{}: {}", tableName, columnName, e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            log.debug("H2 ENUM scan skipped: {}", e.getMessage());
+        }
+
         List<String> alterStatements = List.of(
                 "ALTER TABLE stock_locations ALTER COLUMN location_type VARCHAR(50)",
                 "ALTER TABLE stock_items ALTER COLUMN product_type VARCHAR(50)",
                 "ALTER TABLE stock_items ALTER COLUMN quarry_category VARCHAR(50)",
-                "ALTER TABLE invoices ALTER COLUMN quarry_category VARCHAR(50)"
+                "ALTER TABLE blocks ALTER COLUMN status VARCHAR(50)",
+                "ALTER TABLE slabs ALTER COLUMN status VARCHAR(50)",
+                "ALTER TABLE slabs ADD COLUMN IF NOT EXISTS piece_count INTEGER NOT NULL DEFAULT 1",
+                "ALTER TABLE slabs ADD COLUMN IF NOT EXISTS stock_location_id BIGINT",
+                "ALTER TABLE slabs ADD COLUMN IF NOT EXISTS stone_type VARCHAR(100)",
+                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS stock_processed BOOLEAN NOT NULL DEFAULT FALSE",
+                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS tax_amount NUMERIC(16,2) NOT NULL DEFAULT 0",
+                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS direct_expense BOOLEAN DEFAULT FALSE",
+                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS quarry_category VARCHAR(50)",
+                "ALTER TABLE invoices ALTER COLUMN quarry_category VARCHAR(50)",
+                "ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS waste_quantity NUMERIC(14,4) DEFAULT 0",
+                "ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS width_cm NUMERIC(10,2)",
+                "ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS calculated_m2 NUMERIC(12,4)",
+                "ALTER TABLE checks ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
+                "ALTER TABLE collections ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
+                "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
+                "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE cari_transactions ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE collections ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE sales_orders ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE purchase_orders ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE production_orders ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE factory_work_orders ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE operation_work_orders ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret_encrypted VARCHAR(512)",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_setup_completed BOOLEAN NOT NULL DEFAULT FALSE",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_used_step BIGINT",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP"
         );
         for (String sql : alterStatements) {
             try {
@@ -671,20 +735,38 @@ public class LocalDataInitializer implements CommandLineRunner {
             }
         }
 
-        for (String table : List.of("STOCK_LOCATIONS", "STOCK_ITEMS", "INVOICES", "EXPENSES")) {
+        List<String> checkTables = List.of(
+                "STOCK_LOCATIONS", "STOCK_ITEMS", "INVOICES", "EXPENSES",
+                "BLOCKS", "SLABS", "CHECKS", "COLLECTIONS");
+        for (String table : checkTables) {
             try {
                 List<String> constraintNames = jdbcTemplate.queryForList(
                         "SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS "
-                        + "WHERE TABLE_NAME = ? AND CONSTRAINT_TYPE = 'CHECK'",
+                        + "WHERE UPPER(TABLE_NAME) = ? AND CONSTRAINT_TYPE = 'CHECK'",
                         String.class, table
                 );
                 for (String cName : constraintNames) {
                     log.info("Dropping legacy check constraint on {}: {}", table, cName);
-                    jdbcTemplate.execute("ALTER TABLE " + table + " DROP CONSTRAINT " + cName);
+                    String lowerTable = table.toLowerCase(java.util.Locale.ROOT);
+                    jdbcTemplate.execute("ALTER TABLE " + lowerTable + " DROP CONSTRAINT " + cName);
                 }
             } catch (Exception e) {
                 log.debug("Check constraint cleanup skipped for {}: {}", table, e.getMessage());
             }
+        }
+
+        try {
+            jdbcTemplate.execute(
+                    "UPDATE slabs SET piece_count = 1 WHERE piece_count IS NULL");
+            jdbcTemplate.execute(
+                    "UPDATE slabs s SET stone_type = (SELECT b.stone_type FROM blocks b WHERE b.id = s.block_id) "
+                            + "WHERE s.stone_type IS NULL AND s.block_id IS NOT NULL");
+            jdbcTemplate.execute(
+                    "UPDATE slabs SET stock_location_id = ("
+                            + "SELECT id FROM stock_locations WHERE location_type = 'SLAB_STOCK_YARD' "
+                            + "ORDER BY id ASC LIMIT 1) WHERE stock_location_id IS NULL");
+        } catch (Exception e) {
+            log.debug("H2 slab backfill skipped: {}", e.getMessage());
         }
     }
 

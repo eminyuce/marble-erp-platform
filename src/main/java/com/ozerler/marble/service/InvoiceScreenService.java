@@ -22,7 +22,7 @@ import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.InvoiceStatus;
 import com.ozerler.marble.model.enums.InvoiceType;
 import com.ozerler.marble.model.enums.QuarryCategory;
-import com.ozerler.marble.model.enums.SlabStatus;
+import com.ozerler.marble.model.enums.StockLocationType;
 
 import lombok.RequiredArgsConstructor;
 
@@ -392,25 +392,65 @@ public class InvoiceScreenService extends AbstractService {
             }
         }
 
-        // 4. Plakalar (Fabrika & Atölye)
+        // 4. Plakalar (Fabrika & Atölye — aynı ebat/yüzey gruplu, adet & m² bazlı)
         if ((department == null || department == BusinessUnit.FACTORY || department == BusinessUnit.WORKSHOP)
                 && (stockType == null || stockType.isBlank() || "SLAB".equalsIgnoreCase(stockType))) {
-            List<Slab> slabs = formLookup.slabsByStatusEntities(SlabStatus.AVAILABLE).stream()
-                        .filter(sl -> s.isEmpty() || sl.getSlabCode().toLowerCase().contains(s))
-                        .limit(MAX_ROWS)
-                        .toList();
-            for (Slab sl : slabs) {
+            List<Slab> rawSlabs;
+            if (department == BusinessUnit.WORKSHOP) {
+                rawSlabs = formLookup.slabsForLocationEntities(StockLocationType.WORKSHOP_STOCK, false);
+            } else if (department == BusinessUnit.FACTORY) {
+                rawSlabs = formLookup.slabsForLocationEntities(StockLocationType.SLAB_STOCK_YARD, true);
+            } else {
+                rawSlabs = formLookup.activeSlabEntities();
+            }
+            if (rawSlabs == null) {
+                rawSlabs = List.of();
+            }
+            List<FactoryStockService.GroupedSlabStock> groupedSlabs =
+                    FactoryStockService.groupSlabs(rawSlabs).stream()
+                            .filter(g -> g.pieceCount() > 0
+                                    && g.surfaceAreaM2() != null
+                                    && g.surfaceAreaM2().compareTo(BigDecimal.ZERO) > 0)
+                            .filter(g -> s.isEmpty()
+                                    || (g.slabCode() != null && g.slabCode().toLowerCase().contains(s))
+                                    || (g.stoneType() != null && g.stoneType().toLowerCase().contains(s))
+                                    || g.getDimensionsLabel().toLowerCase().contains(s)
+                                    || (g.surfaceFinish() != null
+                                            && g.surfaceFinish().getDisplayName().toLowerCase().contains(s)))
+                            .limit(MAX_ROWS)
+                            .toList();
+            for (FactoryStockService.GroupedSlabStock g : groupedSlabs) {
                 Map<String, Object> m = new HashMap<>();
+                String finishLabel;
+                if (g.surfaceFinish() != null) {
+                    finishLabel = g.surfaceFinish().getDisplayName();
+                } else {
+                    finishLabel = "Cilalı";
+                }
+                String thicknessLabel;
+                if (g.thicknessCm() != null) {
+                    thicknessLabel = g.thicknessCm().stripTrailingZeros().toPlainString() + " cm";
+                } else {
+                    thicknessLabel = "2 cm";
+                }
                 m.put("category", "SLAB");
                 m.put("categoryLabel", "Plaka");
-                m.put("id", sl.getId());
-                m.put("code", sl.getSlabCode());
-                m.put("name", "Plaka: " + sl.getSlabCode());
-                m.put("stoneType", "Plaka");
-                m.put("dimensions", sl.getWidthCm() + "x" + sl.getLengthCm() + "x" + sl.getThicknessCm() + " cm");
-                m.put("quantity", scaleQuantity(Objects.requireNonNullElse(sl.getSurfaceAreaM2(), BigDecimal.ONE)));
+                m.put("id", g.id());
+                m.put("code", g.slabCode());
+                m.put("name", "Plaka: " + g.stoneType() + " " + g.getDimensionsLabel() + " " + finishLabel);
+                m.put("stoneType", g.stoneType());
+                m.put("surfaceFinish", finishLabel);
+                m.put("dimensions", g.getDimensionsLabel() + " × " + thicknessLabel + " (" + finishLabel + ")");
+                m.put("pieceCount", g.pieceCount());
+                m.put("singlePieceAreaM2", scaleQuantity(g.singlePieceAreaM2()));
+                m.put("surfaceAreaM2", scaleQuantity(g.surfaceAreaM2()));
+                m.put("quantity", scaleQuantity(g.surfaceAreaM2()));
                 m.put("unit", "m2");
-                m.put("widthCm", sl.getWidthCm());
+                m.put("widthCm", g.widthCm());
+                m.put("lengthCm", g.lengthCm());
+                m.put("isMarked", g.customerId() != null);
+                m.put("isMarkedForCustomer", customerId != null && customerId.equals(g.customerId()));
+                m.put("assignedCustomerName", g.customerName());
                 result.add(m);
             }
         }
@@ -473,9 +513,30 @@ public class InvoiceScreenService extends AbstractService {
                                 + "x"
                                 + Objects.requireNonNullElse(st.getThicknessCm(), "")
                                 + " cm");
-                m.put("quantity", scaleQuantity(st.getQuantity()));
-                m.put("unit", Objects.requireNonNullElse(st.getUnit(), "m2"));
+                int pieces = 1;
+                if (st.getPieceCount() != null && st.getPieceCount() > 0) {
+                    pieces = st.getPieceCount();
+                }
+                BigDecimal totalArea = Objects.requireNonNullElse(st.getQuantity(), BigDecimal.ZERO);
+                BigDecimal singleArea = BigDecimal.ZERO;
+                if (st.getWidthCm() != null
+                        && st.getLengthCm() != null
+                        && st.getWidthCm().compareTo(BigDecimal.ZERO) > 0
+                        && st.getLengthCm().compareTo(BigDecimal.ZERO) > 0) {
+                    singleArea =
+                            st.getWidthCm()
+                                    .multiply(st.getLengthCm())
+                                    .divide(new BigDecimal("10000"), 4, RoundingMode.HALF_UP);
+                } else if (totalArea.compareTo(BigDecimal.ZERO) > 0) {
+                    singleArea = totalArea.divide(BigDecimal.valueOf(pieces), 4, RoundingMode.HALF_UP);
+                }
+                m.put("pieceCount", pieces);
+                m.put("singlePieceAreaM2", scaleQuantity(singleArea));
+                m.put("surfaceAreaM2", scaleQuantity(totalArea));
+                m.put("quantity", scaleQuantity(totalArea));
+                m.put("unit", "m2");
                 m.put("widthCm", st.getWidthCm());
+                m.put("lengthCm", st.getLengthCm());
                 result.add(m);
             }
         }

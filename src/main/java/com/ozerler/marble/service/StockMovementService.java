@@ -238,6 +238,12 @@ public class StockMovementService extends AbstractService {
 
     @Transactional
     public StockMovement recordBlockCuttingStart(Block block, String notes) {
+        return recordBlockCuttingStart(block, block.getCurrentLocation(), notes);
+    }
+
+    @Transactional
+    public StockMovement recordBlockCuttingStart(
+            Block block, StockLocation fromLocation, String notes) {
         BigDecimal ton;
         if (block.getActualTonnage() != null) {
             ton = block.getActualTonnage();
@@ -249,7 +255,7 @@ public class StockMovementService extends AbstractService {
                 BusinessUnit.FACTORY,
                 BusinessUnit.FACTORY,
                 TargetDestination.FACTORY,
-                block.getCurrentLocation(),
+                fromLocation,
                 null,
                 block,
                 null,
@@ -267,11 +273,24 @@ public class StockMovementService extends AbstractService {
 
     @Transactional
     public StockMovement recordSlabProduction(Slab slab, Block block, Customer customer) {
-        String value;
-        if (customer != null) {
-            value = " (" + customer.getCompanyName() + ")";
+        return recordSlabProduction(
+                slab, block, customer, slab.getEffectivePieceCount(), slab.getSurfaceAreaM2());
+    }
+
+    @Transactional
+    public StockMovement recordSlabProduction(
+            Slab slab, Block block, Customer customer, int pieceCount, BigDecimal areaM2) {
+        BigDecimal effectiveArea;
+        if (areaM2 != null) {
+            effectiveArea = areaM2;
         } else {
-            value = " (Genel Stok)";
+            effectiveArea = slab.getSurfaceAreaM2();
+        }
+        String customerSuffix;
+        if (customer != null) {
+            customerSuffix = " (" + customer.getCompanyName() + ")";
+        } else {
+            customerSuffix = " (Genel Stok)";
         }
         return recordMovement(
                 StockMovementType.PRODUCTION,
@@ -279,18 +298,65 @@ public class StockMovementService extends AbstractService {
                 BusinessUnit.FACTORY,
                 TargetDestination.FACTORY,
                 null,
-                null,
+                slab.getStockLocation(),
                 block,
                 slab,
                 null,
-                "Plaka Üretimi: " + slab.getSlabCode(),
-                slab.getSurfaceAreaM2(),
+                "Plaka Üretimi: " + slab.getSlabCode() + " (" + pieceCount + " adet)",
+                effectiveArea,
                 "m2",
                 null,
                 customer,
                 null,
                 null,
-                "Plaka Stok Sahasına eklendi" + value
+                pieceCount
+                        + " adet plaka ("
+                        + effectiveArea
+                        + " m²) Plaka Stok Sahasına eklendi"
+                        + customerSuffix
+        );
+    }
+
+    @Transactional
+    public StockMovement recordSlabTransferToWorkshop(
+            Slab slab,
+            StockLocation fromLoc,
+            StockLocation toLoc,
+            int transferredPieces,
+            BigDecimal transferredAreaM2,
+            String notes) {
+        String baseDesc =
+                "Atölyeye Plaka Sevki: "
+                        + slab.getEffectiveStoneType()
+                        + " ("
+                        + transferredPieces
+                        + " adet / "
+                        + transferredAreaM2
+                        + " m²)";
+        String effectiveNotes;
+        if (notes != null && !notes.isBlank()) {
+            effectiveNotes = notes;
+        } else {
+            effectiveNotes = baseDesc;
+        }
+        return recordMovement(
+                StockMovementType.TRANSFER,
+                BusinessUnit.FACTORY,
+                BusinessUnit.WORKSHOP,
+                TargetDestination.WORKSHOP,
+                fromLoc,
+                toLoc,
+                slab.getBlock(),
+                slab,
+                null,
+                baseDesc,
+                transferredAreaM2,
+                "m2",
+                null,
+                slab.getCustomer(),
+                null,
+                null,
+                effectiveNotes
         );
     }
 
@@ -350,6 +416,53 @@ public class StockMovementService extends AbstractService {
                 null,
                 null,
                 "Atölye Ebatlı Stok Sahasına eklendi" + value
+        );
+    }
+
+    @Transactional
+    public StockMovement recordWorkshopSourceConsumption(
+            Slab sourceSlab, StockItem sourceItem, BigDecimal consumedM2, String notes) {
+        String desc;
+        StockLocation fromLocation = null;
+        Block sourceBlock = null;
+        Customer customer = null;
+        if (sourceSlab != null) {
+            desc = "Atölye Üretim Plaka Tüketimi: " + sourceSlab.getSlabCode();
+            fromLocation = sourceSlab.getStockLocation();
+            sourceBlock = sourceSlab.getBlock();
+            customer = sourceSlab.getCustomer();
+        } else if (sourceItem != null) {
+            desc = "Atölye Üretim Stok Tüketimi: " + sourceItem.getItemCode();
+            fromLocation = sourceItem.getStockLocation();
+            sourceBlock = sourceItem.getSourceBlock();
+            customer = sourceItem.getCustomer();
+        } else {
+            desc = "Atölye Hammadde Tüketimi";
+        }
+        String effectiveNotes;
+        if (notes != null && !notes.isBlank()) {
+            effectiveNotes = notes;
+        } else {
+            effectiveNotes = "Atölye üretiminde m² bazlı otomatik stok düşümü";
+        }
+        return recordMovement(
+                StockMovementType.PRODUCTION_CONSUMPTION,
+                BusinessUnit.WORKSHOP,
+                BusinessUnit.WORKSHOP,
+                TargetDestination.WORKSHOP,
+                fromLocation,
+                null,
+                sourceBlock,
+                sourceSlab,
+                sourceItem,
+                desc,
+                consumedM2,
+                "m2",
+                null,
+                customer,
+                null,
+                null,
+                effectiveNotes
         );
     }
 

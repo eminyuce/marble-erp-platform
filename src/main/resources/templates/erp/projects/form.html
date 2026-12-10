@@ -3,6 +3,47 @@
       layout:decorate="~{layout/base}">
 <head>
     <title th:text="${(isEdit ?: false) ? 'Şantiye Düzenle | Özerler Mermer ERP' : 'Yeni Şantiye | Özerler Mermer ERP'}">Yeni Şantiye | Özerler Mermer ERP</title>
+    <script>
+        function projectCustomerPicker(rootEl) {
+            const ds = (rootEl && rootEl.dataset) ? rootEl.dataset : {};
+            const initialMode = ds.cariMode === 'new' ? 'new' : 'existing';
+            return {
+                cariMode: initialMode,
+                selectedCustomerId: ds.initialCustomerId || '',
+                customName: ds.initialCustomName || '',
+                init() {
+                    this.$nextTick(() => this.syncInputs());
+                },
+                selectMode(mode) {
+                    this.cariMode = mode === 'new' ? 'new' : 'existing';
+                    if (this.cariMode === 'existing') {
+                        this.customName = '';
+                    } else {
+                        this.selectedCustomerId = '';
+                    }
+                    this.$nextTick(() => {
+                        this.syncInputs();
+                        if (this.cariMode === 'existing' && this.$refs.customerSelect) {
+                            this.$refs.customerSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                        } else if (this.cariMode === 'new' && this.$refs.customerNameInput) {
+                            this.$refs.customerNameInput.focus();
+                        }
+                    });
+                },
+                syncInputs() {
+                    if (this.$refs.customerSelect) {
+                        this.$refs.customerSelect.disabled = this.cariMode !== 'existing';
+                        this.$refs.customerSelect.required = this.cariMode === 'existing';
+                    }
+                    if (this.$refs.customerNameInput) {
+                        this.$refs.customerNameInput.disabled = this.cariMode !== 'new';
+                        this.$refs.customerNameInput.required = this.cariMode === 'new';
+                    }
+                }
+            };
+        }
+        window.projectCustomerPicker = projectCustomerPicker;
+    </script>
 </head>
 <body>
 <div layout:fragment="content" class="erp-form-page">
@@ -29,31 +70,27 @@
                                    placeholder="PROJ-2026-0043">
                         </div>
                         <div class="erp-form-field erp-form-field--full"
-                             th:data-cari-mode="${(record != null and record.customer != null) ? 'existing' : ((record != null and record.customerName != null and record.customerName != '') ? 'existing' : 'existing')}"
-                             th:data-selected-customer-id="${record != null and record.customer != null ? record.customer.id : (selectedCustomerId != null ? selectedCustomerId : '')}"
-                             th:data-custom-name="${record != null and record.customerName != null ? record.customerName : ''}"
-                             x-data="{
-                                 cariMode: 'existing',
-                                 selectedCustomerId: '',
-                                 customName: ''
-                             }"
-                             x-init="cariMode = $el.dataset.cariMode || 'existing'; selectedCustomerId = $el.dataset.selectedCustomerId || ''; customName = $el.dataset.customName || ''">
+                             th:data-cari-mode="${(record != null and record.customer == null and record.customerName != null and !#strings.isEmpty(record.customerName)) ? 'new' : 'existing'}"
+                             th:data-initial-customer-id="${record != null and record.customer != null ? record.customer.id : (selectedCustomerId != null ? selectedCustomerId : '')}"
+                             th:data-initial-custom-name="${record != null and record.customerName != null ? record.customerName : ''}"
+                             x-data="projectCustomerPicker($el)">
                             <div class="flex items-center justify-between mb-1.5">
-                                <label class="erp-form-label mb-0" for="customerSelect">Müşteri / Cari (İşveren) <span class="req">*</span></label>
+                                <label class="erp-form-label mb-0" for="customerId">Müşteri / Cari (İşveren) <span class="req">*</span></label>
                                 <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
                                     <button type="button" class="px-2.5 py-1 rounded-md font-bold transition cursor-pointer"
                                             :class="cariMode === 'existing' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'"
-                                            @click="cariMode = 'existing'">Mevcut Cari Seç</button>
+                                            @click="selectMode('existing')">Mevcut Cari Seç</button>
                                     <button type="button" class="px-2.5 py-1 rounded-md font-bold transition cursor-pointer"
                                             :class="cariMode === 'new' ? 'bg-white text-blue-600 shadow-2xs' : 'text-slate-500 hover:text-slate-800'"
-                                            @click="cariMode = 'new'">+ Yeni Cari Aç</button>
+                                            @click="selectMode('new')">+ Yeni Cari Aç</button>
                                 </div>
                             </div>
 
                             <!-- 1. Mevcut Cari Seçimi -->
                             <div x-show="cariMode === 'existing'">
-                                <select id="customerId" name="customerId" x-model="selectedCustomerId"
+                                <select id="customerId" name="customerId" x-ref="customerSelect" x-model="selectedCustomerId"
                                         class="erp-form-select"
+                                        :disabled="cariMode !== 'existing'"
                                         :required="cariMode === 'existing'">
                                     <option value="">-- Mevcut Müşterilerden Seçiniz --</option>
                                     <option th:each="c : ${customers}" th:value="${c.id}"
@@ -64,9 +101,10 @@
                             </div>
 
                             <!-- 2. Yeni Cari Açma -->
-                            <div x-show="cariMode === 'new'" style="display: none;">
-                                <input id="customerName" type="text" name="customerName" x-model="customName"
+                            <div x-show="cariMode === 'new'" x-cloak>
+                                <input id="customerName" type="text" name="customerName" x-ref="customerNameInput" x-model="customName"
                                        class="erp-form-input"
+                                       :disabled="cariMode !== 'new'"
                                        :required="cariMode === 'new'"
                                        placeholder="Örn: Akdeniz İnşaat Taahhüt Ltd. Şti.">
                                 <p class="text-[11px] text-slate-500 mt-1">Yeni bir cari kart otomatik olarak oluşturulacak ve bu şantiyeye bağlanacaktır.</p>

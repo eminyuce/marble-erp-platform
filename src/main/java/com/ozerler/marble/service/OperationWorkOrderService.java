@@ -199,6 +199,7 @@ public class OperationWorkOrderService extends AbstractService {
         // If stock is allocated and used right away, deduct from stock and record movement
         if (block != null) {
             block.setStatus(BlockStatus.IN_PROCESS);
+            block.setCurrentLocation(null);
             if (customer != null && block.getAssignedCustomer() == null) {
                 block.setAssignedCustomer(customer);
             }
@@ -261,6 +262,7 @@ public class OperationWorkOrderService extends AbstractService {
             Block b = order.getSourceBlock();
             if (b.getStatus() != BlockStatus.IN_PROCESS) {
                 b.setStatus(BlockStatus.IN_PROCESS);
+                b.setCurrentLocation(null);
                 blockRepository.save(b);
             }
         }

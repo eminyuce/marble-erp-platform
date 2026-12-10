@@ -133,6 +133,66 @@ public final class StockYardResponses {
         return TabulatorResponse.of(data, slabsPage.getTotalPages(), slabsPage.getTotalElements());
     }
 
+    public static TabulatorResponse<Map<String, Object>> groupedSlabs(
+            List<FactoryStockService.GroupedSlabStock> grouped, int page, int size) {
+        int safeSize = Math.max(1, size);
+        int totalElements = grouped.size();
+        int totalPages = 1;
+        if (totalElements > 0) {
+            totalPages = (int) Math.ceil((double) totalElements / safeSize);
+        }
+        int fromIndex = Math.min(Math.max(0, page - 1) * safeSize, totalElements);
+        int toIndex = Math.min(fromIndex + safeSize, totalElements);
+        List<FactoryStockService.GroupedSlabStock> pageSlice = grouped.subList(fromIndex, toIndex);
+
+        List<Map<String, Object>> data = pageSlice.stream().map(g -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("id", g.id());
+            map.put("slabCode", g.slabCode());
+            map.put("sourceBlockCode", g.sourceBlockCode());
+            map.put("stoneType", g.stoneType());
+            map.put("groupTitle", g.getGroupTitle());
+            if (g.qualityGrade() != null) {
+                map.put("qualityGrade", g.qualityGrade().getDisplayName());
+            } else {
+                map.put("qualityGrade", "1. Sınıf");
+            }
+            if (g.surfaceFinish() != null) {
+                map.put("surfaceFinish", g.surfaceFinish().getDisplayName());
+            } else {
+                map.put("surfaceFinish", "Cilalı");
+            }
+            if (g.thicknessCm() != null) {
+                map.put("thicknessCm", g.thicknessCm().stripTrailingZeros().toPlainString() + " cm");
+            } else {
+                map.put("thicknessCm", "2 cm");
+            }
+            map.put("dimensions", g.getDimensionsLabel());
+            map.put("singlePieceAreaM2", g.singlePieceAreaM2());
+            map.put("surfaceAreaM2", g.surfaceAreaM2());
+            map.put("pieceCount", g.pieceCount());
+            map.put("customerName", g.customerName());
+            map.put("customerId", g.customerId());
+            map.put("isGeneralStock", g.customerId() == null);
+            if (g.status() != null) {
+                map.put("status", g.status().name());
+                map.put("statusLabel", g.status().getDisplayName());
+            } else {
+                map.put("status", "AVAILABLE");
+                map.put("statusLabel", "Hazır");
+            }
+            if (g.createdDate() != null) {
+                map.put("createdDate", g.createdDate().format(DATE_FORMAT));
+            } else {
+                map.put("createdDate", "—");
+            }
+            map.put("notes", "");
+            return map;
+        }).collect(Collectors.toList());
+
+        return TabulatorResponse.of(data, totalPages, totalElements);
+    }
+
     public static TabulatorResponse<Map<String, Object>> factorySized(Page<StockItemView> itemsPage) {
         return respond(itemsPage, item -> factorySizedRow(item));
     }

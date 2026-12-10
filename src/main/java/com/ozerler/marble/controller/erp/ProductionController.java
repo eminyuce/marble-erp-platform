@@ -99,8 +99,10 @@ public class ProductionController extends AbstractController {
     }
 
     @GetMapping("/create")
-    public String showCreateForm(Locale locale, Model model) {
+    public String showCreateForm(@RequestParam(value = "blockId", required = false) Long blockId,
+                                 Locale locale, Model model) {
         populateProductionForm(model, locale);
+        model.addAttribute("selectedBlockId", blockId);
         return "erp/production/order-form";
     }
 

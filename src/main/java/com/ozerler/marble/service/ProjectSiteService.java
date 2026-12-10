@@ -72,11 +72,7 @@ public class ProjectSiteService extends AbstractService {
         long total = all.size();
         long active =
                 all.stream()
-                        .filter(
-                                p ->
-                                        p.getStatus() != null
-                                                && "IN_PROGRESS"
-                                                        .equalsIgnoreCase(p.getStatus().name()))
+                        .filter(p -> p.getStatus() == ProjectStatus.ACTIVE)
                         .count();
         long completed =
                 all.stream()

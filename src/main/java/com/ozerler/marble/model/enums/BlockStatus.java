@@ -49,7 +49,7 @@ public enum BlockStatus {
 
     public boolean isAtFactory() {
         BlockStatus current = canonical();
-        return current == AT_FACTORY || current == IN_PROCESS;
+        return current == AT_FACTORY;
     }
 
     public boolean isAvailableForFactoryAccept() {

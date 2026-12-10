@@ -19,6 +19,7 @@ public class SlabView extends AuditView {
     private BigDecimal thicknessCm;
     private BigDecimal widthCm;
     private BigDecimal lengthCm;
+    private Integer pieceCount;
     private BigDecimal surfaceAreaM2;
     private BigDecimal costPerM2;
     private Integer glossLevel;
@@ -27,8 +28,16 @@ public class SlabView extends AuditView {
     private SlabStatus status;
     private PartyView customer;
     private BlockView block;
+    private BlockView.LocationView stockLocation;
     private PalletRef pallet;
     private OrderRef productionOrder;
+
+    public int getEffectivePieceCount() {
+        if (pieceCount != null && pieceCount > 0) {
+            return pieceCount;
+        }
+        return 1;
+    }
 
     public String getCustomerName() {
         return ViewLabels.customerName(customer);
