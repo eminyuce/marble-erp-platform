@@ -109,7 +109,7 @@ In template fragment scripts, guard new function calls:
 
 Run both before a pull request or a direct push to `main`.
 
-`verify` is the command that fails the job. It runs Checkstyle (`validate`), the tests, JaCoCo, and PMD (`pmd:check` and `cpd-check`). `./mvnw test` stops before PMD. A green test run can still fail `main`, which is what happened with `UselessParentheses` and `UnusedLocalVariable` in `FactoryStockService`.
+`verify` is the command that fails the job. It runs Checkstyle (`validate`), the tests, JaCoCo, and PMD (`pmd:check`). `cpd-check` prints duplicate-code warnings and does not fail the build. `./mvnw test` stops before PMD. A green test run can still fail `main`, which is what happened with `UselessParentheses` and `UnusedLocalVariable` in `FactoryStockService`.
 
 The standalone Checkstyle step is `continue-on-error`. A red Checkstyle line in that step does not fail the job by itself. The same violation still fails `verify`.
 
