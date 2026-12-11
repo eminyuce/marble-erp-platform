@@ -48,6 +48,9 @@ jobs:
             org.opencontainers.image.source=https://github.com/eminyuce/marble-erp-platform
             org.opencontainers.image.revision=${{ github.sha }}
 
+      - name: Check the dependency pom ignores the project version
+        run: python3 .github/scripts/dep-pom.py check
+
       - name: Read version from pom.xml
         id: appver
         run: |

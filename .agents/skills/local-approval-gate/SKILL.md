@@ -60,7 +60,7 @@ Temel ilke: **Kullanıcı lokal ortamda test edip açık onay vermeden HİÇBİR
 - SADECE kullanıcıdan onay alındıktan sonra:
   1. `pom.xml` sürümü ve `app.version` elle değiştirilmez. Değişiklik `main`’e inince sürüm iş akışı yamayı kendi commit’inde artırır.
   2. Tailwind CSS derlenir (`npm run build`).
-  3. Testler çalıştırılır (`./mvnw test`).
+  3. CI'nin çalıştırdığı iki komut çalıştırılır. İşi düşüren komut `verify`'dir (`./mvnw -B -ntp checkstyle:check`, ardından `./mvnw -B -ntp verify`). `./mvnw test` PMD'den önce biter.
   4. Git commit ve push adımları kullanıcının belirlediği dal ve yöntemle gerçekleştirilir. Doğrudan `main`’e push da geçerlidir; sürüm satırına dokunulmaz.
 
 ---
