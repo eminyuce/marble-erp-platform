@@ -1,7 +1,13 @@
 package com.ozerler.marble.service;
 
 import java.lang.reflect.Method;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
@@ -16,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ozerler.marble.web.GridColumnFilterJpql;
 import com.ozerler.marble.web.GridColumnFilterSpecifications;
 import com.ozerler.marble.web.GridFilterCatalog;
+import com.ozerler.marble.web.GridFilterTypes;
 import com.ozerler.marble.web.GridFilterValue;
 
 /**
@@ -48,13 +55,47 @@ public class GridColumnFilterValuesService extends AbstractService {
 
     private List<String> load(Class<?> entityType, String relative) {
         CriteriaBuilder builder = entityManager.getCriteriaBuilder();
-        CriteriaQuery<String> query = builder.createQuery(String.class);
+        CriteriaQuery<Object> query = builder.createQuery(Object.class);
         Root<?> root = query.from(entityType);
         Path<?> path = GridColumnFilterSpecifications.resolve(root, relative);
-        query.select(path.as(String.class)).distinct(true);
+        // Casting a status enum or a number to String in SQL is what made
+        // /grid-filter-values fail with an unhandled exception.
+        query.select(path).distinct(true);
         query.where(builder.isNotNull(path));
         query.orderBy(builder.asc(path));
-        return entityManager.createQuery(query).setMaxResults(LIMIT).getResultList();
+        List<Object> rows = entityManager.createQuery(query).setMaxResults(LIMIT).getResultList();
+        List<String> values = new ArrayList<>();
+        for (Object row : rows) {
+            if (row != null) {
+                values.add(stringValue(row));
+            }
+        }
+        return values;
+    }
+
+    private static String stringValue(Object value) {
+        if (value instanceof Enum<?> enumerated) {
+            return enumerated.name();
+        }
+        if (value instanceof LocalDate date) {
+            return date.toString();
+        }
+        if (value instanceof LocalDateTime dateTime) {
+            return dateTime.toLocalDate().toString();
+        }
+        if (value instanceof Instant instant) {
+            return instant.atZone(GridFilterTypes.ZONE).toLocalDate().toString();
+        }
+        if (value instanceof OffsetDateTime offset) {
+            return offset.toLocalDate().toString();
+        }
+        if (value instanceof ZonedDateTime zoned) {
+            return zoned.toLocalDate().toString();
+        }
+        if (value instanceof Date date) {
+            return date.toInstant().atZone(GridFilterTypes.ZONE).toLocalDate().toString();
+        }
+        return value.toString();
     }
 
     private List<GridFilterValue> format(Class<?> entityType, String relative, List<String> raw) {

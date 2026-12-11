@@ -130,6 +130,19 @@ class GridHeaderFilterRenderTest {
         Assertions.assertTrue(body.contains("BLK-DROP"));
     }
 
+    @Test
+    @DisplayName("Distinct values for an enum column do not fail the request")
+    void distinctValuesForEnumColumn() throws Exception {
+        String body = mockMvc.perform(MockMvcRequestBuilders.get("/grid-filter-values")
+                        .param("grid", "blocks-table")
+                        .param("column", "status"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        Assertions.assertTrue(body.contains("PRODUCED"), body);
+    }
+
     private <T> T persist(T entity) {
         entityManager.persist(entity);
         return entity;
