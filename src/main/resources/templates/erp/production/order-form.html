@@ -260,8 +260,13 @@
                 const opt = blockSelect.options[blockSelect.selectedIndex];
                 if (opt) {
                     const tonnage = opt.getAttribute('data-tonnage');
-                    if (tonnage && inputQuantity && (!inputQuantity.value || parseFloat(inputQuantity.value) <= 0)) {
-                        inputQuantity.value = parseFloat(tonnage).toFixed(3);
+                    const readNumber = window.parseDisplayNumber || parseFloat;
+                    if (tonnage && inputQuantity && (!inputQuantity.value || readNumber(inputQuantity.value) <= 0)) {
+                        if (window.writeTurkishInput) {
+                            window.writeTurkishInput(inputQuantity, parseFloat(tonnage).toFixed(3));
+                        } else {
+                            inputQuantity.value = parseFloat(tonnage).toFixed(3);
+                        }
                         calcYield();
                     }
                 }
@@ -269,9 +274,10 @@
         }
 
         window.calcYield = function () {
-            const inTon = parseFloat(inputQuantity ? inputQuantity.value : 0) || 0;
-            const outM2 = parseFloat(outputQuantity ? outputQuantity.value : 0) || 0;
-            const thickCm = parseFloat(thicknessInput ? thicknessInput.value : 2.0) || 2.0;
+            const readNumber = window.parseDisplayNumber || parseFloat;
+            const inTon = readNumber(inputQuantity ? inputQuantity.value : 0) || 0;
+            const outM2 = readNumber(outputQuantity ? outputQuantity.value : 0) || 0;
+            const thickCm = readNumber(thicknessInput ? thicknessInput.value : 2.0) || 2.0;
             const density = 2.70; // ton / m3
 
             if (inTon > 0) {

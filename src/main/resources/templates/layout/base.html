@@ -18,7 +18,8 @@
     <link rel="stylesheet" th:href="@{/css/app.css(v=${assetVersion})}">
     <link rel="stylesheet" th:href="@{/css/searchable-select.css(v=${assetVersion})}">
     <link rel="stylesheet" th:href="@{/css/data-grid.css(v=${assetVersion})}">
-    <link rel="stylesheet" th:href="@{/css/image-gallery.css(v=${assetVersion},b=2)}">
+    <link rel="stylesheet" th:href="@{/css/image-gallery.css(v=${assetVersion},b=3)}">
+    <link rel="stylesheet" th:href="@{/css/notes-editor.css(v=${assetVersion})}">
     <link rel="stylesheet" th:href="@{/vendor/tabulator/tabulator.min.css}">
 
     <style>
@@ -670,6 +671,17 @@
     </aside>
 </div>
 
+<dialog id="erp-confirm-dialog" class="erp-dialog-panel">
+    <form method="dialog" class="erp-dialog-body">
+        <h3 id="erp-confirm-title" class="erp-dialog-title">Onay</h3>
+        <p id="erp-confirm-message" class="erp-dialog-lead"></p>
+        <div class="erp-dialog-actions">
+            <button type="button" id="erp-confirm-cancel" class="erp-btn-secondary">Vazgeç</button>
+            <button type="button" id="erp-confirm-ok" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold cursor-pointer">Evet, Sil</button>
+        </div>
+    </form>
+</dialog>
+
 <script th:src="@{/vendor/htmx.min.js}"></script>
 <script th:src="@{/js/help-panel.js(v=${assetVersion})}"></script>
 <script th:src="@{/js/change-password-form.js(v=${assetVersion})}"></script>
@@ -680,6 +692,7 @@
 <script th:src="@{/vendor/xlsx.full.min.js}"></script>
 <script th:src="@{/vendor/lucide.min.js}"></script>
 <script th:src="@{/js/app.js(v=${assetVersion})}"></script>
+<script th:src="@{/js/turkish-inputs.js(v=${assetVersion})}"></script>
 <script th:src="@{/js/image-gallery.js(v=${assetVersion},b=2)}"></script>
 <script>
 (function (window) {
@@ -792,6 +805,7 @@
 <script th:src="@{/js/searchable-select.js(v=${assetVersion})}"></script>
 <script th:inline="javascript">window.ERP_GRID_PAGE_SIZE = /*[[${gridDefaultPageSize}]]*/ 25;</script>
 <script th:src="@{/js/mega-menu.js(v=${assetVersion})}"></script>
+<script th:src="@{/vendor/tinymce/tinymce.min.js(v=${assetVersion})}"></script>
 <script th:src="@{/js/editor-setup.js(v=${assetVersion})}"></script>
 
 <th:block layout:fragment="scripts"></th:block>

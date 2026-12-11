@@ -229,7 +229,7 @@ Giriş, 2FA, erişim reddi, sistem sağlığı, yayın, ayarlar ve yönetici pan
 | Durum / para / tarih | Hücreyi `*GridRows` veya DTO biçimlendirir; ham enum adı gösterilmez |
 | Satır eylemleri | İlk kolon “İşlemler” (`erp-data-grid__op`); donmuş kolon `frozenCount` ile |
 | Boş durum | “Kayıt bulunamadı.” (`erp-data-grid__empty`) |
-| Kayıt sayısı | “Toplam N”; sütun filtresi varken “Filtreleri temizle” |
+| Kayıt sayısı | “Toplam N”; sütun veya liste filtresi varken ızgaranın üstünde kaldırılabilir çipler ve “Tüm Filtreleri Temizle” |
 | Süzgeç mesajı | `gridLinks.filterMessages` |
 | Dışa aktarma | `exportDropdown` |
 | Yeniden yükleme | Tam sayfa GET (mevcut davranış) |
@@ -312,7 +312,7 @@ Kurallar:
 | Bağlam | Bileşen | Davranış |
 | --- | --- | --- |
 | İş listesi | `erp-search-form` + `searchSubmit` | `search` parametresi, sunucu taraflı, sayfa 1’e döner, süzgeçlerle birlikte korunur |
-| DataGrid sütunu | `erp-data-grid__colfilter` | `cf.` / `co.` / `ct.`; “Filtreleri temizle” |
+| DataGrid sütunu | `erp-data-grid__colfilter` | `cf.` / `co.` / `ct.`; çoktan seçmeli panel; aktif çipler ve “Tüm Filtreleri Temizle” |
 | Durum / birim çipleri | `erp-yard-chip` | Değerler gerçek enum’dan; geçersiz değer yok sayılır |
 | Üst çubuk global arama | `admin-topbar-search` | En az 2 karakter, 250ms debounce, `/admin/dashboard/api/search`, Enter ile panele `?q=` |
 | Yönetici paneli global arama | `dashboard-mega-search` | Aynı API; hap biçimi; placeholder: “Malzeme kodu, proje, envanter, talep, belge arasında arayın”; 280ms debounce; Temizle hap içinde |

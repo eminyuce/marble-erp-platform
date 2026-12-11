@@ -269,38 +269,251 @@ function onGridColumnFilterKey(event) {
     options[index].focus();
 }
 
-function fillGridColumnFilterValues(list, values, input, operator, form) {
+function parseFilterValues(raw) {
+    if (!raw) {
+        return [];
+    }
+    try {
+        var parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function formatGridCount(value) {
+    var number = Number(value);
+    if (!isFinite(number)) {
+        return "";
+    }
+    return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(number);
+}
+
+function activeFilterMode(panel) {
+    var active = panel.querySelector("[data-filter-mode].is-active");
+    if (active) {
+        return active.getAttribute("data-filter-mode") || "contains";
+    }
+    var hidden = panel.querySelector("input[name^='co.']");
+    return hidden ? hidden.value : "contains";
+}
+
+function setActiveFilterMode(panel, mode) {
+    var buttons = panel.querySelectorAll("[data-filter-mode]");
+    buttons.forEach(function (button) {
+        var selected = button.getAttribute("data-filter-mode") === mode;
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+    var kind = panel.getAttribute("data-filter-kind") || "text";
+    if (kind !== "text") {
+        var hidden = panel.querySelector("input[name^='co.']");
+        if (hidden) {
+            hidden.value = mode;
+        }
+        var toField = panel.querySelector(".erp-data-grid__colfilter-to");
+        if (toField) {
+            toField.classList.toggle("is-hidden", mode !== "between");
+        }
+    }
+    applyOptionSearch(panel);
+    placeOpenGridColumnFilter();
+}
+
+function optionMatches(label, query, mode) {
+    var left = String(label || "").toLocaleLowerCase("tr");
+    var right = String(query || "").trim().toLocaleLowerCase("tr");
+    if (!right) {
+        return true;
+    }
+    if (mode === "equals") {
+        return left === right;
+    }
+    if (mode === "starts") {
+        return left.indexOf(right) === 0;
+    }
+    if (mode === "not_contains") {
+        return left.indexOf(right) < 0;
+    }
+    return left.indexOf(right) >= 0;
+}
+
+function visibleFilterOptions(panel) {
+    return Array.prototype.filter.call(
+        panel.querySelectorAll(".erp-data-grid__colfilter-option"),
+        function (row) { return !row.hidden; }
+    );
+}
+
+function refreshFilterSelection(panel) {
+    var visible = visibleFilterOptions(panel);
+    var visibleChecked = visible.filter(function (row) {
+        var box = row.querySelector("input");
+        return box && box.checked;
+    }).length;
+    var selectAll = panel.querySelector("[data-select-all]");
+    if (selectAll) {
+        selectAll.checked = visible.length > 0 && visibleChecked === visible.length;
+        selectAll.indeterminate = visibleChecked > 0 && visibleChecked < visible.length;
+    }
+    var countLabel = panel.querySelector("[data-option-count]");
+    if (countLabel) {
+        countLabel.textContent = "(" + formatGridCount(visible.length) + ")";
+    }
+    var status = panel.querySelector("[data-filter-status]");
+    var totalChecked = panel.querySelectorAll(".erp-data-grid__colfilter-option input:checked").length;
+    if (status) {
+        status.textContent = formatGridCount(totalChecked) + " seçenek aktif";
+    }
+}
+
+function applyOptionSearch(panel) {
+    var search = panel.querySelector("[data-filter-search]");
+    var query = search ? search.value : "";
+    var mode = activeFilterMode(panel);
+    panel.querySelectorAll(".erp-data-grid__colfilter-option").forEach(function (row) {
+        row.hidden = !optionMatches(row.getAttribute("data-label"), query, mode);
+    });
+    refreshFilterSelection(panel);
+}
+
+function fillGridColumnFilterValues(list, values, selected) {
+    var panel = list.closest("form") || list.parentElement;
     list.innerHTML = "";
     if (!values || !values.length) {
         var empty = document.createElement("div");
         empty.className = "erp-data-grid__colfilter-empty";
         empty.textContent = "Değer yok";
         list.appendChild(empty);
+        refreshFilterSelection(panel);
         placeOpenGridColumnFilter();
         return;
     }
+    var chosen = selected || [];
     values.forEach(function (item) {
-        var option = document.createElement("button");
-        option.type = "button";
-        option.setAttribute("role", "option");
-        option.setAttribute("aria-selected", "false");
-        option.textContent = item.label || item.value;
-        option.addEventListener("click", function () {
-            input.value = item.value;
-            operator.value = "equals";
-            form.submit();
+        var label = item.label || item.value || "";
+        var row = document.createElement("label");
+        row.className = "erp-data-grid__colfilter-option";
+        row.setAttribute("data-label", label);
+        var box = document.createElement("input");
+        box.type = "checkbox";
+        box.value = item.value;
+        box.checked = chosen.indexOf(item.value) >= 0;
+        if (box.checked) {
+            row.classList.add("is-checked");
+        }
+        box.addEventListener("change", function () {
+            row.classList.toggle("is-checked", box.checked);
+            refreshFilterSelection(panel);
         });
-        list.appendChild(option);
+        var text = document.createElement("span");
+        text.className = "erp-data-grid__colfilter-option-label";
+        text.textContent = label;
+        var count = document.createElement("span");
+        count.className = "erp-data-grid__colfilter-option-count";
+        if (item.count) {
+            count.textContent = formatGridCount(item.count);
+        }
+        row.appendChild(box);
+        row.appendChild(text);
+        row.appendChild(count);
+        list.appendChild(row);
     });
+    applyOptionSearch(panel);
     placeOpenGridColumnFilter();
 }
 
-function loadGridColumnFilterValues(url, list, input, operator, form) {
+function loadGridColumnFilterValues(url, list, selected) {
     list.textContent = "Yükleniyor…";
     fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
         .then(function (response) { return response.ok ? response.json() : []; })
-        .then(function (values) { fillGridColumnFilterValues(list, values, input, operator, form); })
-        .catch(function () { fillGridColumnFilterValues(list, [], input, operator, form); });
+        .then(function (values) { fillGridColumnFilterValues(list, values, selected); })
+        .catch(function () { fillGridColumnFilterValues(list, [], selected); });
+}
+
+function bindGridColumnFilterPanel(panel, button) {
+    var closeButton = panel.querySelector(".erp-data-grid__colfilter-close");
+    if (closeButton) {
+        closeButton.addEventListener("click", function (event) {
+            event.preventDefault();
+            closeGridColumnFilter();
+        });
+    }
+    panel.querySelectorAll("[data-filter-mode]").forEach(function (modeButton) {
+        modeButton.addEventListener("click", function () {
+            setActiveFilterMode(panel, modeButton.getAttribute("data-filter-mode"));
+        });
+    });
+    var search = panel.querySelector("[data-filter-search]");
+    if (search) {
+        search.addEventListener("input", function () {
+            applyOptionSearch(panel);
+        });
+    }
+    var selectAll = panel.querySelector("[data-select-all]");
+    if (selectAll) {
+        selectAll.addEventListener("change", function () {
+            visibleFilterOptions(panel).forEach(function (row) {
+                var box = row.querySelector("input");
+                if (box) {
+                    box.checked = selectAll.checked;
+                    row.classList.toggle("is-checked", box.checked);
+                }
+            });
+            refreshFilterSelection(panel);
+        });
+    }
+    var clearSelection = panel.querySelector("[data-clear-selection]");
+    if (clearSelection) {
+        clearSelection.addEventListener("click", function () {
+            panel.querySelectorAll(".erp-data-grid__colfilter-option input").forEach(function (box) {
+                box.checked = false;
+                if (box.parentElement) {
+                    box.parentElement.classList.remove("is-checked");
+                }
+            });
+            refreshFilterSelection(panel);
+        });
+    }
+    var kind = button.getAttribute("data-filter-kind") || "text";
+    if (kind !== "text") {
+        setActiveFilterMode(panel, activeFilterMode(panel));
+        return;
+    }
+    var operator = button.getAttribute("data-filter-operator") || "contains";
+    var selected = parseFilterValues(button.getAttribute("data-filter-values"));
+    if (operator !== "one_of" && operator !== "equals" && search && selected.length) {
+        search.value = selected[0];
+    }
+    panel.addEventListener("submit", function () {
+        var checked = panel.querySelectorAll(".erp-data-grid__colfilter-option input:checked");
+        var valueName = panel.getAttribute("data-value-name");
+        var operatorInput = panel.querySelector("input[name^='co.']");
+        if (checked.length > 0) {
+            if (operatorInput) {
+                operatorInput.value = checked.length > 1 ? "one_of" : "equals";
+            }
+            Array.prototype.forEach.call(checked, function (box) {
+                box.name = valueName;
+            });
+            return;
+        }
+        var typed = search ? search.value.trim() : "";
+        if (!typed) {
+            if (operatorInput) {
+                operatorInput.disabled = true;
+            }
+            return;
+        }
+        if (operatorInput) {
+            operatorInput.value = activeFilterMode(panel);
+        }
+        var hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = valueName;
+        hidden.value = typed;
+        panel.appendChild(hidden);
+    });
 }
 
 function syncGridColumnFilterRange(select) {
@@ -345,24 +558,25 @@ function toggleGridColumnFilter(event, button) {
     activeGridColumnFilter = { button: button, panel: panel };
     placeOpenGridColumnFilter();
     panel.style.visibility = "visible";
-    var input = panel.querySelector("input[name^='cf.']");
-    var operator = panel.querySelector("select");
-    var list = panel.querySelector(".erp-data-grid__colfilter-values");
-    var form = panel;
     var kind = button.getAttribute("data-filter-kind") || "text";
-    if (operator) {
-        operator.addEventListener("change", function () {
-            syncGridColumnFilterRange(operator);
-        });
-        syncGridColumnFilterRange(operator);
-    }
+    var list = panel.querySelector(".erp-data-grid__colfilter-values");
+    var selected = parseFilterValues(button.getAttribute("data-filter-values"));
+    bindGridColumnFilterPanel(panel, button);
     if (list && kind === "text" && button.getAttribute("data-values-url")) {
-        loadGridColumnFilterValues(button.getAttribute("data-values-url"), list, input, operator, form);
+        var chosen = button.getAttribute("data-filter-operator") === "contains"
+                || button.getAttribute("data-filter-operator") === "starts"
+                || button.getAttribute("data-filter-operator") === "not_contains"
+            ? []
+            : selected;
+        loadGridColumnFilterValues(button.getAttribute("data-values-url"), list, chosen);
     }
-    if (input) {
-        input.focus();
-        if (typeof input.select === "function") {
-            input.select();
+    var search = panel.querySelector("[data-filter-search]");
+    var input = panel.querySelector("input[name^='cf.']");
+    var focusTarget = search || input;
+    if (focusTarget) {
+        focusTarget.focus();
+        if (focusTarget !== search && typeof focusTarget.select === "function") {
+            focusTarget.select();
         }
     }
     bindGridColumnFilterListeners();

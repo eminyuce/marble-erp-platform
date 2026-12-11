@@ -13,6 +13,7 @@
     "tailwindcss": "4.3.5"
   },
   "dependencies": {
-    "playwright-core": "^1.63.0"
+    "playwright-core": "^1.63.0",
+    "tinymce": "^8.11.1"
   }
 }

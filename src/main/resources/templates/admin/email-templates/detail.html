@@ -49,7 +49,7 @@
                     </span>
                 </div>
                 <h1 class="text-2xl font-black text-slate-900 mt-2" th:text="${template.templateName}">Şablon Adı</h1>
-                <p class="text-xs text-slate-600" th:text="${template.description}">Açıklama</p>
+                <p class="erp-notes-html text-xs text-slate-600" th:utext="${#notes.render(template.description)}">Açıklama</p>
             </div>
             <!-- Quick Actions -->
             <div class="flex items-center gap-2">
@@ -271,10 +271,12 @@
             <h4 class="text-xs font-black text-rose-900">Şablonu Sil</h4>
             <p class="text-[11px] text-rose-700 mt-0.5">Sadece kullanıcı tarafından eklenen özel şablonlar silinebilir. Temel ERP şablonları sistem güvenliği gereği korunmaktadır.</p>
         </div>
-        <form th:action="@{/admin/email-templates/{id}/delete(id=${template.id})}" method="post"
-              onsubmit="return confirm('Bu e-posta şablonunu kalıcı olarak silmek istediğinize emin misiniz?');">
+        <form th:action="@{/admin/email-templates/{id}/delete(id=${template.id})}" method="post">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-            <button type="submit" class="px-4 py-2 text-xs font-bold text-rose-700 bg-white hover:bg-rose-100 border border-rose-300 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer">
+            <button type="button"
+                    th:attr="data-confirm-name=${template.templateName}"
+                    onclick="confirmFormAction(this, { title: 'E-posta Şablonunu Sil', name: this.getAttribute('data-confirm-name'), detail: 'şablonunu kalıcı olarak silmek istediğinize emin misiniz?', confirmLabel: 'Evet, Sil' })"
+                    class="px-4 py-2 text-xs font-bold text-rose-700 bg-white hover:bg-rose-100 border border-rose-300 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 <span>Şablonu Sil</span>
             </button>

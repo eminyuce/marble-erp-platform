@@ -399,7 +399,7 @@
                                       th:text="${it.edgeOperation != null and not #strings.isEmpty(it.edgeOperation) ? it.edgeOperation : 'Standart'}">Pah</span>
                             </td>
                             <td class="p-2.5 text-slate-700"
-                                th:text="${it.notes != null and not #strings.isEmpty(it.notes) ? it.notes : '—'}">—</td>
+                                th:utext="${it.notes != null and not #strings.isEmpty(it.notes) ? #notes.render(it.notes) : '—'}">—</td>
                             <td class="p-2 text-center wo-print-only-cell">
                                 <span class="wo-check-box" aria-hidden="true"></span>
                             </td>
@@ -501,8 +501,8 @@
                     </span>
                 </div>
             </div>
-            <div class="text-slate-900 whitespace-pre-line font-mono text-xs leading-relaxed"
-                 th:text="${order.notes != null and not #strings.isEmpty(order.notes) ? order.notes : '—'}">—</div>
+            <div class="erp-notes-html text-slate-900 text-sm leading-relaxed"
+                 th:utext="${order.notes != null and not #strings.isEmpty(order.notes) ? #notes.render(order.notes) : '—'}">—</div>
         </div>
 
         <!-- Yalnızca Yazdırmada Görünen İmalat Teslim & İmza Alanı -->

@@ -198,9 +198,16 @@ function openDeleteUser(id, displayName) {
         dialog.showModal();
         return;
     }
-    if (confirm("Bu kullanıcıyı silmek (arşivlemek) istediğinizden emin misiniz?")) {
-        confirmDeleteUser();
-    }
+    window.erpConfirm({
+        title: "Kullanıcıyı Sil",
+        name: displayName || ("#" + id),
+        detail: "kullanıcısını arşivlemek istediğinize emin misiniz?",
+        confirmLabel: "Evet, Sil"
+    }).then(function (accepted) {
+        if (accepted) {
+            confirmDeleteUser();
+        }
+    });
 }
 
 function confirmDeleteUser() {

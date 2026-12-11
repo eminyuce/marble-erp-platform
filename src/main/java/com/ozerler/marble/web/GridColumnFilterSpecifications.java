@@ -93,8 +93,18 @@ public final class GridColumnFilterSpecifications {
 
     private static Predicate textPredicate(CriteriaBuilder builder, Path<?> path, GridColumnFilter filter) {
         var text = builder.lower(path.as(String.class));
-        String expected = filter.getValue().toLowerCase(Locale.ROOT);
         GridFilterOperator operator = filter.getOperator();
+        if (operator == GridFilterOperator.ONE_OF) {
+            List<String> expected = new ArrayList<>();
+            for (String item : filter.getValues()) {
+                expected.add(item.toLowerCase(Locale.ROOT));
+            }
+            if (expected.isEmpty()) {
+                return builder.disjunction();
+            }
+            return text.in(expected);
+        }
+        String expected = filter.getValue().toLowerCase(Locale.ROOT);
         if (operator == GridFilterOperator.EQUALS) {
             return builder.equal(text, expected);
         }

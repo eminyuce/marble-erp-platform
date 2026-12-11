@@ -77,8 +77,11 @@ public final class GridColumnFilterJpql {
 
     private static String textClause(String path, GridColumnFilter filter) {
         String expression = "LOWER(CAST(" + path + " AS string))";
-        String literal = GridLikeEscapes.jpqlLiteral(filter.getValue()).toLowerCase(Locale.ROOT);
         GridFilterOperator operator = filter.getOperator();
+        if (operator == GridFilterOperator.ONE_OF) {
+            return inClause(expression, filter.getValues());
+        }
+        String literal = GridLikeEscapes.jpqlLiteral(filter.getValue()).toLowerCase(Locale.ROOT);
         if (operator == GridFilterOperator.EQUALS) {
             return expression + " = '" + literal + "'";
         }
@@ -89,6 +92,18 @@ public final class GridColumnFilterJpql {
             return "(" + path + " IS NULL OR " + like.replaceFirst(" LIKE ", " NOT LIKE ") + ")";
         }
         return like;
+    }
+
+    private static String inClause(String expression, List<String> values) {
+        if (values == null || values.isEmpty()) {
+            return "1 = 0";
+        }
+        List<String> literals = new ArrayList<>();
+        for (String item : values) {
+            String literal = GridLikeEscapes.jpqlLiteral(item.toLowerCase(Locale.ROOT));
+            literals.add("'" + literal + "'");
+        }
+        return expression + " IN (" + String.join(", ", literals) + ")";
     }
 
     private static String dateClause(String path, Class<?> javaType, GridColumnFilter filter) {

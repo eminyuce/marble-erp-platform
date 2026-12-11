@@ -80,7 +80,10 @@ class GridHeaderFilterRenderTest {
         Assertions.assertTrue(html.contains("Eşittir"), "missing equals operator");
         Assertions.assertTrue(html.contains("İle Başlar"), "missing starts-with operator");
         Assertions.assertTrue(html.contains("İçermez"), "missing not-contains operator");
-        Assertions.assertTrue(html.contains("name=\"cf.blockCode\""), "missing blockCode filter field");
+        Assertions.assertTrue(html.contains("data-value-name=\"cf.blockCode\""), "missing blockCode filter field");
+        Assertions.assertTrue(html.contains("Çoktan seçmeli sütun filtresi"), "missing multi-select subtitle");
+        Assertions.assertTrue(html.contains("Uygula"), "missing apply action");
+        Assertions.assertTrue(html.contains("Arama modu"), "missing search mode");
         Assertions.assertTrue(html.contains("Aralık"), "missing between operator");
         Assertions.assertTrue(html.contains("Önce") && html.contains("Sonra"), "missing date comparison operators");
         Assertions.assertTrue(html.contains("name=\"cf.extractionDate\""), "missing date filter field");
@@ -103,7 +106,9 @@ class GridHeaderFilterRenderTest {
                 .getContentAsString();
         Assertions.assertTrue(html.contains("BLK-KEEP"), "matching row should remain");
         Assertions.assertFalse(html.contains("BLK-DROP"), "non-matching row should be filtered out");
-        Assertions.assertTrue(html.contains("Filtreleri temizle"), "reset link should appear when a filter is active");
+        Assertions.assertTrue(html.contains("Tüm Filtreleri Temizle"), "reset link should appear");
+        Assertions.assertTrue(html.contains("erp-data-grid__filter-chip"), "active filter chip should appear");
+        Assertions.assertTrue(html.contains("İçerir KEEP"), "chip should name the active filter");
     }
 
     @Test

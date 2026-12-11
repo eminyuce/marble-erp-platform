@@ -1,0 +1,93 @@
+.erp-notes-editor {
+    width: 100%;
+}
+
+.erp-notes-editor .tox-tinymce {
+    width: 100%;
+    border-radius: 8px;
+}
+
+.erp-notes-html p {
+    margin: 0 0 0.4rem;
+}
+
+.erp-notes-html p:last-child {
+    margin-bottom: 0;
+}
+
+.erp-notes-html h1,
+.erp-notes-html h2,
+.erp-notes-html h3,
+.erp-notes-html h4 {
+    margin: 0.6rem 0 0.3rem;
+    font-weight: 700;
+}
+
+.erp-notes-html ul,
+.erp-notes-html ol {
+    margin: 0 0 0.5rem;
+    padding-left: 1.25rem;
+}
+
+.erp-notes-html blockquote {
+    margin: 0 0 0.5rem;
+    padding-left: 0.75rem;
+    border-left: 3px solid #cbd5e1;
+}
+
+.erp-notes-editor table,
+.erp-notes-html table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 0.5rem;
+}
+
+.erp-notes-editor td,
+.erp-notes-editor th,
+.erp-notes-html td,
+.erp-notes-html th {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    vertical-align: top;
+}
+
+.erp-notes-editor img,
+.erp-notes-html img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.erp-mention,
+.erp-hashtag,
+.erp-notes-html span[data-type="mention"],
+.erp-notes-html span[data-type="hashtag"] {
+    padding: 0 4px;
+    border-radius: 6px;
+    font-weight: 700;
+}
+
+.erp-mention,
+.erp-notes-html span[data-type="mention"] {
+    background: #dbeafe;
+    color: #1e3a8a;
+}
+
+.erp-hashtag,
+.erp-notes-html span[data-type="hashtag"] {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.erp-notes-html ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0;
+}
+
+.erp-notes-html ul[data-type="taskList"] li::before {
+    content: "☐ ";
+}
+
+.erp-notes-html ul[data-type="taskList"] li[data-checked="true"]::before {
+    content: "☑ ";
+}

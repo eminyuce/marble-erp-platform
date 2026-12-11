@@ -127,7 +127,8 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("confirm-save-tonnage")?.addEventListener("click", function () {
         const dialog = document.getElementById("tonnage-modal-dialog");
         const inputEl = document.getElementById("input-actual-tonnage");
-        const val = inputEl ? parseFloat(inputEl.value) : null;
+        const readNumber = window.parseDisplayNumber || parseFloat;
+        const val = inputEl ? readNumber(inputEl.value) : null;
         if (!val || isNaN(val) || val <= 0) {
             showBlocksPageToast("Lütfen geçerli bir kantar tonajı girin.", false);
             return;
@@ -153,7 +154,8 @@ document.addEventListener("DOMContentLoaded", function () {
             showBlocksPageToast("Lütfen bir müşteri seçin.", false);
             return;
         }
-        const price = priceEl ? parseFloat(priceEl.value) : null;
+        const readPrice = window.parseDisplayNumber || parseFloat;
+        const price = priceEl ? readPrice(priceEl.value) : null;
         if (!pendingMarkBlockId) {
             return;
         }

@@ -40,6 +40,12 @@ public enum GridFilterKind {
     }
 
     public boolean supports(GridFilterOperator operator) {
+        if (operator == null) {
+            return false;
+        }
+        if (this == TEXT && operator == GridFilterOperator.ONE_OF) {
+            return true;
+        }
         return operators().contains(operator);
     }
 

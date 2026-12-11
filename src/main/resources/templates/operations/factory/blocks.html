@@ -340,12 +340,18 @@
     <script>
         window.dispatchFactoryBlockToCutting = function(blockId, blockCode) {
             if (!blockId) return;
-            const msg = (blockCode ? blockCode + ' kodlu ' : '') + 'blok kesime alınacak ve fabrika blok stoğundan düşülecek. Devam edilsin mi?';
-            if (!window.confirm(msg)) return;
             const form = document.getElementById('factory-dispatch-cutting-form');
-            if (!form) return;
-            form.action = '/operations/factory/blocks/' + blockId + '/dispatch-cutting';
-            form.submit();
+            if (!form || !window.erpConfirm) return;
+            window.erpConfirm({
+                title: 'Kesime Al',
+                name: blockCode || '',
+                detail: 'kodlu blok kesime alınacak ve fabrika blok stoğundan düşülecek. Devam edilsin mi?',
+                confirmLabel: 'Evet, Kesime Al'
+            }).then(function (accepted) {
+                if (!accepted) return;
+                form.action = '/operations/factory/blocks/' + blockId + '/dispatch-cutting';
+                form.submit();
+            });
         };
     </script>
 </th:block>

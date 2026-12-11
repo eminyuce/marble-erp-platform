@@ -124,6 +124,12 @@ management:
 app:
   media:
     dir: ${APP_MEDIA_DIR:media}
+    library:
+      max-file-size: ${MEDIA_MAX_FILE_SIZE:10MB}
+      unused-retention: ${MEDIA_UNUSED_RETENTION:PT24H}
+      cleanup-cron: ${MEDIA_CLEANUP_CRON:0 30 3 * * ?}
+      cleanup-dry-run: ${MEDIA_CLEANUP_DRY_RUN:false}
+      max-pixels: ${MEDIA_MAX_PIXELS:10000000}
   upload:
     dir: ${APP_UPLOAD_DIR:media}
   storage:

@@ -24,6 +24,7 @@ Skills and the shared Java rule:
 - [`.agents/skills/pr-release-protocol/SKILL.md`](.agents/skills/pr-release-protocol/SKILL.md) — checklist before a pull request
 - [`.agents/skills/local-approval-gate/SKILL.md`](.agents/skills/local-approval-gate/SKILL.md) — local test and user approval before pushing to `main`
 - [`.agents/skills/tdk-number-format/SKILL.md`](.agents/skills/tdk-number-format/SKILL.md) — TDK number format for screens, Excel, PDF, and other output
+- `C:\Users\eminy\LogiLink\wmsai\.agents\skills\turkish-number-spelling\skill.md` — mandatory Turkish number spelling for every page
 
 ### [`.cursor`](.cursor)
 
@@ -62,3 +63,29 @@ The full rules are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
 ## UI/UX
 
 User-visible text is Turkish. New and changed screens follow [docs/UI_UX_STANDARDS.md](docs/UI_UX_STANDARDS.md): shared page layout, the shared DataGrid for interactive business lists, and the documented tokens and components. Do not invent a second design language or a second grid.
+
+## Notes and description
+
+Every `notes` and `description` field uses the shared TinyMCE HTML editor and accepts HTML.
+
+- Field names: `notes`, `saleNotes`, any name ending in `Notes`, `description`, and any name ending in `Description`. The shared binder is `src/main/resources/static/js/editor-setup.js` with `vendor/tinymce/tinymce.min.js`. A prepared host uses `data-html-notes`.
+- The value stored and posted is the editor HTML. Edit screens load that HTML back into TinyMCE. Plain text already in the database still loads.
+- Images inside that HTML are uploaded to `/api/v1/media/tinymce/upload` and stored as `/api/v1/media/{id}/content`. Do not persist Base64 or presigned RustFS URLs.
+- Detail, print, and other read-only views render it with `notesHtml.render` (`th:utext`). Do not show the raw tags as escaped text.
+- `NotesHtml` keeps the editor marks (`p`, `br`, `strong`, `em`, lists, headings, links) and drops script and other unsafe markup.
+- Line-item cells inside a `<table>` or `<template>` stay plain inputs. A `select` named `description` stays a select.
+
+## Turkish number spelling
+
+`C:\Users\eminy\LogiLink\wmsai\.agents\skills\turkish-number-spelling\skill.md` is mandatory on every page: list, detail, edit, print, Excel, PDF, e-mail, and other human-readable output. Read that file before changing a screen that shows a number, money amount, date, percent, or measurement. The in-repo summary is [`.agents/skills/tdk-number-format/SKILL.md`](.agents/skills/tdk-number-format/SKILL.md). Where they differ, the skill file above wins.
+
+Apply all of these:
+
+- Thousands are grouped with a dot: `4.567`, `1.250.000`. `999` has no dot.
+- The decimal mark is a comma: `15,2`, `1.500,00`. Money shows two fraction digits.
+- The percent and per-mille signs sit against the number: `%25`, `‰50`. Do not write `25%` or `% 25`.
+- Clock times, money, measures, and statistics use digits. Multi-word numbers written as words stay separate (`iki yüz`), except on invoices, checks, and notes, where the amount in words is closed up: `650,35 (altıyüzelliTL,otuzbeşkr.)`.
+- Ordinals written with a suffix have no extra dot: `8'inci`, not `8.'inci`. Distributives are words: `ikişer`, not `2'şer`.
+- Do not start a sentence with a digit unless the field is a code, a time, or a measure.
+- Dates shown to people are `gg.aa.yyyy` (`11.12.2026`).
+- What the person sees is Turkish. The posted form value, JSON, and SQL stay machine format: decimal point, no grouping (`12500.50`), and dates as `yyyy-MM-dd`. `turkish-inputs.js` does that for money, number, and date inputs. Java output goes through `TurkishNumbers`.

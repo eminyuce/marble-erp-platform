@@ -87,6 +87,7 @@ public class QuarryBlockService extends AbstractService {
     private final FileStorageService fileStorageService;
     private final QuarryInventoryService quarryInventoryService;
     private final BlockViews blockViews;
+    private final MediaAssociationService mediaAssociationService;
 
     private String getMessage(String code, Object... args) {
         if (messageSource != null) {
@@ -471,7 +472,11 @@ public class QuarryBlockService extends AbstractService {
         }
 
         block.calculateMetrics(block.getQuarry().getSpecificGravity());
-        return blockRepository.save(block);
+        Block saved = blockRepository.save(block);
+        if (mediaAssociationService != null) {
+            mediaAssociationService.sync("BLOCK", saved.getId(), "NOTES", notes);
+        }
+        return saved;
     }
 
     @Transactional
@@ -695,6 +700,9 @@ public class QuarryBlockService extends AbstractService {
         block.setSaleDate(saleDateValue);
         block.setSaleNotes(saleNotes);
         Block saved = blockRepository.save(block);
+        if (mediaAssociationService != null) {
+            mediaAssociationService.sync("BLOCK", saved.getId(), "SALE_NOTES", saleNotes);
+        }
         recordMovement(saved, from, from, "Satış: " + customer.getCompanyName()
                 + " — " + salePrice + " TL");
         return saved;

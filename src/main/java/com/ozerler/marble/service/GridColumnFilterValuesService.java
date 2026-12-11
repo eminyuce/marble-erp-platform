@@ -1,6 +1,5 @@
 package com.ozerler.marble.service;
 
-import java.lang.reflect.Method;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -11,8 +10,10 @@ import java.util.Date;
 import java.util.List;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
 
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ozerler.marble.web.GridColumnFilterJpql;
 import com.ozerler.marble.web.GridColumnFilterSpecifications;
 import com.ozerler.marble.web.GridFilterCatalog;
+import com.ozerler.marble.web.GridFilterLabels;
 import com.ozerler.marble.web.GridFilterTypes;
 import com.ozerler.marble.web.GridFilterValue;
 
@@ -49,26 +51,35 @@ public class GridColumnFilterValuesService extends AbstractService {
         if (entityType == null || relative == null || !GridColumnFilterJpql.isSafePath(relative)) {
             return List.of();
         }
-        List<String> raw = load(entityType, relative);
+        List<CountedValue> raw = load(entityType, relative);
         return format(entityType, relative, raw);
     }
 
-    private List<String> load(Class<?> entityType, String relative) {
+    private List<CountedValue> load(Class<?> entityType, String relative) {
         CriteriaBuilder builder = entityManager.getCriteriaBuilder();
-        CriteriaQuery<Object> query = builder.createQuery(Object.class);
+        CriteriaQuery<Tuple> query = builder.createTupleQuery();
         Root<?> root = query.from(entityType);
         Path<?> path = GridColumnFilterSpecifications.resolve(root, relative);
-        // Casting a status enum or a number to String in SQL is what made
-        // /grid-filter-values fail with an unhandled exception.
-        query.select(path).distinct(true);
+        // Grouping on the entity attribute avoids casting a status enum or a
+        // number to String, which made /grid-filter-values fail.
+        Expression<Long> count = builder.count(root);
+        query.multiselect(path, count);
         query.where(builder.isNotNull(path));
-        query.orderBy(builder.asc(path));
-        List<Object> rows = entityManager.createQuery(query).setMaxResults(LIMIT).getResultList();
-        List<String> values = new ArrayList<>();
-        for (Object row : rows) {
-            if (row != null) {
-                values.add(stringValue(row));
+        query.groupBy(path);
+        query.orderBy(builder.desc(count), builder.asc(path));
+        List<Tuple> rows = entityManager.createQuery(query).setMaxResults(LIMIT).getResultList();
+        List<CountedValue> values = new ArrayList<>();
+        for (Tuple row : rows) {
+            Object raw = row.get(0);
+            if (raw == null) {
+                continue;
             }
+            long occurrences = 0L;
+            Object counted = row.get(1);
+            if (counted instanceof Number number) {
+                occurrences = number.longValue();
+            }
+            values.add(new CountedValue(stringValue(raw), occurrences));
         }
         return values;
     }
@@ -98,73 +109,18 @@ public class GridColumnFilterValuesService extends AbstractService {
         return value.toString();
     }
 
-    private List<GridFilterValue> format(Class<?> entityType, String relative, List<String> raw) {
-        Class<? extends Enum<?>> enumType = enumType(entityType, relative);
+    private List<GridFilterValue> format(Class<?> entityType, String relative, List<CountedValue> raw) {
         List<GridFilterValue> values = new ArrayList<>();
-        for (String item : raw) {
-            if (item == null || item.isBlank()) {
+        for (CountedValue item : raw) {
+            if (item.value() == null || item.value().isBlank()) {
                 continue;
             }
-            values.add(new GridFilterValue(item, labelFor(enumType, item)));
+            String label = GridFilterLabels.label(entityType, relative, item.value());
+            values.add(new GridFilterValue(item.value(), label, item.count()));
         }
         return List.copyOf(values);
     }
 
-    private static Class<? extends Enum<?>> enumType(Class<?> entityType, String relative) {
-        try {
-            Class<?> current = entityType;
-            String[] parts = relative.split("\\.");
-            java.lang.reflect.Field field = null;
-            for (String part : parts) {
-                field = declared(current, part);
-                current = field.getType();
-            }
-            if (field != null && current.isEnum()) {
-                @SuppressWarnings("unchecked")
-                Class<? extends Enum<?>> type = (Class<? extends Enum<?>>) current;
-                return type;
-            }
-        } catch (ReflectiveOperationException ignored) {
-            return null;
-        }
-        return null;
-    }
-
-    private static java.lang.reflect.Field declared(Class<?> type, String name) throws NoSuchFieldException {
-        Class<?> current = type;
-        while (current != null && current != Object.class) {
-            try {
-                return current.getDeclaredField(name);
-            } catch (NoSuchFieldException ex) {
-                current = current.getSuperclass();
-            }
-        }
-        throw new NoSuchFieldException(name);
-    }
-
-    private static String labelFor(Class<? extends Enum<?>> enumType, String name) {
-        if (enumType == null) {
-            return name;
-        }
-        Enum<?> constant = null;
-        for (Enum<?> candidate : enumType.getEnumConstants()) {
-            if (name.equals(candidate.name())) {
-                constant = candidate;
-                break;
-            }
-        }
-        if (constant == null) {
-            return name;
-        }
-        try {
-            Method label = constant.getClass().getMethod("getLabel");
-            Object value = label.invoke(constant);
-            if (value != null && !value.toString().isBlank()) {
-                return value.toString();
-            }
-        } catch (ReflectiveOperationException ex) {
-            return name;
-        }
-        return name;
+    private record CountedValue(String value, long count) {
     }
 }
