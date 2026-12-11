@@ -4,18 +4,29 @@
     var index = 0;
     var lastFocus = null;
 
+    function usableImageUrl(src) {
+        if (!src) {
+            return "";
+        }
+        if (src.indexOf("http://") === 0 || src.indexOf("https://") === 0
+                || src.indexOf("blob:") === 0 || src.indexOf("/") === 0) {
+            return src;
+        }
+        return "";
+    }
+
     function rootOf(element) {
         return element.closest("[data-erp-gallery-root]") || document.body;
     }
 
     function readItem(element) {
         var image = element.querySelector("img");
-        var src = element.getAttribute("data-erp-gallery-src");
+        var src = usableImageUrl(element.getAttribute("data-erp-gallery-src"));
         if (!src && image) {
-            src = image.getAttribute("src") || image.src;
+            src = usableImageUrl(image.getAttribute("src") || image.src);
         }
         if (!src) {
-            src = element.getAttribute("href");
+            src = usableImageUrl(element.getAttribute("href"));
         }
         var name = element.getAttribute("data-erp-gallery-name");
         if (!name && image) {
@@ -31,7 +42,7 @@
 
     function collect(element) {
         var root = rootOf(element);
-        var nodes = root.querySelectorAll("[data-erp-gallery]");
+        var nodes = root.querySelectorAll("[data-erp-gallery], [data-erp-gallery-src]");
         var list = [];
         var start = 0;
         var seen = {};
@@ -65,20 +76,20 @@
         layer.hidden = true;
         layer.innerHTML =
             '<div class="erp-gallery__backdrop" data-erp-gallery-close></div>' +
-            '<button type="button" class="erp-gallery__nav erp-gallery__nav--prev" data-erp-gallery-prev aria-label="Önceki görsel">' +
-            '<span aria-hidden="true">‹</span></button>' +
             '<div class="erp-gallery__dialog" role="dialog" aria-modal="true" aria-label="Fotoğraf galerisi">' +
             '<header class="erp-gallery__header">' +
             '<h2 class="erp-gallery__title"></h2>' +
             '<button type="button" class="erp-gallery__close" data-erp-gallery-close aria-label="Kapat">×</button>' +
             '</header>' +
-            '<div class="erp-gallery__stage"><img class="erp-gallery__image" alt=""></div>' +
+            '<div class="erp-gallery__stage">' +
+            '<button type="button" class="erp-gallery__nav erp-gallery__nav--prev" data-erp-gallery-prev aria-label="Önceki görsel" title="Önceki">&lt;</button>' +
+            '<img class="erp-gallery__image" alt="">' +
+            '<button type="button" class="erp-gallery__nav erp-gallery__nav--next" data-erp-gallery-next aria-label="Sonraki görsel" title="Sonraki">&gt;</button>' +
+            '</div>' +
             '<footer class="erp-gallery__footer">' +
             '<span class="erp-gallery__count"></span>' +
             '<span class="erp-gallery__name"></span>' +
-            '</footer></div>' +
-            '<button type="button" class="erp-gallery__nav erp-gallery__nav--next" data-erp-gallery-next aria-label="Sonraki görsel">' +
-            '<span aria-hidden="true">›</span></button>';
+            '</footer></div>';
         document.body.appendChild(layer);
         layer.addEventListener("click", function (event) {
             if (event.target.closest("[data-erp-gallery-close]")) {
@@ -161,7 +172,7 @@
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
         }
-        var trigger = event.target.closest("[data-erp-gallery]");
+        var trigger = event.target.closest("[data-erp-gallery], [data-erp-gallery-src]");
         if (!trigger) {
             return;
         }

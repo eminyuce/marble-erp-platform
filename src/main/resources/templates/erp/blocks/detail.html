@@ -301,7 +301,7 @@
                     <a th:href="@{'/api/upload/view/' + ${img.id}}"
                        class="block w-full aspect-square overflow-hidden relative cursor-pointer focus:outline-hidden"
                        title="Fotoğraflar arasında gezinmek için tıklayın"
-                       th:attr="data-erp-gallery='',
+                       th:attr="data-erp-gallery='image',
                                 data-erp-gallery-src=${img.presignedImageUrl} ?: ${img.filePath},
                                 data-erp-gallery-name=${img.originalName},
                                 data-file-id=${img.id}">

@@ -355,7 +355,7 @@ public class FileStorageService extends AbstractService {
             return null;
         }
         String presignedImageUrl = presignedImageUrlFor(entity);
-        if (presignedImageUrl != null) {
+        if (isBrowserImageUrl(presignedImageUrl)) {
             dto.setPresignedImageUrl(presignedImageUrl);
         }
         return dto;
@@ -373,7 +373,23 @@ public class FileStorageService extends AbstractService {
         if (objectKey == null || objectKey.isBlank()) {
             return null;
         }
-        return objectStorageService.presignedImageUrl(objectKey);
+        String url;
+        try {
+            url = objectStorageService.presignedImageUrl(objectKey);
+        } catch (StoredFileNotFoundException ex) {
+            return null;
+        }
+        if (!isBrowserImageUrl(url)) {
+            return null;
+        }
+        return url;
+    }
+
+    private static boolean isBrowserImageUrl(String url) {
+        if (url == null) {
+            return false;
+        }
+        return url.startsWith("https://") || url.startsWith("http://");
     }
 
     public FileStorage requireAccessibleFile(Long fileId) {

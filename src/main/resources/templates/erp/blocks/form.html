@@ -216,7 +216,7 @@
                                    th:title="${file.image} ? 'Fotoğraflar arasında gezinmek için tıklayın' : 'Önizlemek için tıklayın'"
                                    th:target="${file.image} ? null : '_blank'"
                                    th:rel="${file.image} ? null : 'noopener'"
-                                   th:attr="data-erp-gallery=${file.image} ? '' : null,
+                                   th:attr="data-erp-gallery=${file.image} ? 'image' : null,
                                             data-erp-gallery-src=${file.image} ? (${file.presignedImageUrl} ?: ${file.filePath}) : null,
                                             data-erp-gallery-name=${file.image} ? ${file.originalName} : null,
                                             data-file-id=${file.id}">

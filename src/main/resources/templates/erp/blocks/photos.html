@@ -70,7 +70,7 @@
                 </a>
                 <a th:href="@{'/api/upload/view/' + ${currentImage.id}}"
                    class="block w-full" title="Galeride aç"
-                   th:attr="data-erp-gallery='',
+                   th:attr="data-erp-gallery='image',
                             data-erp-gallery-src=${presignedImageUrl} ?: ${currentImage.filePath},
                             data-erp-gallery-name=${currentImage.originalName},
                             data-erp-gallery-title=${'Blok fotoğrafları · ' + block.blockCode},
@@ -94,7 +94,7 @@
                 <a th:each="img, iter : ${imageFiles}"
                    th:href="@{'/blocks/' + ${block.id} + '/photos/' + ${img.id}}"
                    class="photo-thumb shrink-0 rounded-xl overflow-hidden border-2 w-20 h-20"
-                   th:attr="data-erp-gallery='',
+                   th:attr="data-erp-gallery='image',
                             data-erp-gallery-src=${img.presignedImageUrl} ?: ${img.filePath},
                             data-erp-gallery-name=${img.originalName},
                             data-file-id=${img.id}"
