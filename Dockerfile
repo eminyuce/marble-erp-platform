@@ -37,9 +37,13 @@ RUN mvn-retry -B -DskipTests package
 FROM eclipse-temurin:25-jre-noble AS runtime
 WORKDIR /app
 
+# Upgrade pulls Ubuntu security fixes such as glibc CVE-2026-136270.
+# Trivy fails the publish on a fixed HIGH or CRITICAL OS package.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends \
+    apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
       postgresql-client \
