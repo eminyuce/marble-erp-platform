@@ -27,7 +27,7 @@ Bu kural seti, Özerler Mermer ERP sistemindeki tüm ekranlar için bağlayıcı
 * **Veri Listeleme (DataGrid):** Tabulator 6 (Remote Pagination & Search)
 * **İkon Seti:** Lucide Icons (`data-lucide="..."`, `lucide.createIcons()`)
 * **Zengin Metin & Yükleme:**
-  - TipTap Editor (Zengin metin editörü)
+  - TinyMCE (Zengin metin editörü)
   - CodeMirror 6 (Şablon/kod düzenleme)
   - FilePond 4 (İstemci tarafı görsel optimizasyonu ile dosya/fotoğraf yükleme)
 

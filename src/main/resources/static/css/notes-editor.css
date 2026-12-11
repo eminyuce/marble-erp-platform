@@ -1,233 +1,10 @@
 .erp-notes-editor {
     width: 100%;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #fff;
-    overflow: hidden;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
-.erp-rte__menu {
-    display: flex;
-    gap: 2px;
-    padding: 6px 8px 0;
-    background: #fff;
-}
-
-.erp-rte__menu details {
-    position: relative;
-}
-
-.erp-rte__menu summary {
-    list-style: none;
-    padding: 4px 8px;
-    border-radius: 6px;
-    color: #334155;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.erp-rte__menu summary::-webkit-details-marker {
-    display: none;
-}
-
-.erp-rte__menu summary:hover,
-.erp-rte__menu details[open] summary {
-    background: #f1f5f9;
-}
-
-.erp-rte__menu details > button {
-    display: block;
-    width: 180px;
-    text-align: left;
-    border: 0;
-    background: #fff;
-    padding: 7px 10px;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.erp-rte__drop {
-    display: none;
-    position: absolute;
-    z-index: 6;
-    top: 28px;
-    left: 0;
-    min-width: 180px;
-    padding: 4px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
-}
-
-.erp-rte__menu details[open] .erp-rte__drop {
-    display: block;
-}
-
-.erp-rte__menu details > button,
-.erp-rte__drop > button {
-    position: static;
+.erp-notes-editor .tox-tinymce {
     width: 100%;
-    border: 0;
-    box-shadow: none;
-}
-
-.erp-rte__drop > button:hover {
-    background: #eff6ff;
-}
-
-.erp-rte__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 8px;
-    background: #fff;
-}
-
-.erp-rte__row + .erp-rte__row {
-    border-top: 1px solid #f1f5f9;
-    padding-top: 6px;
-}
-
-.erp-rte__gap {
-    width: 1px;
-    height: 18px;
-    margin: 0 4px;
-    background: #e2e8f0;
-}
-
-.erp-rte__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: #334155;
-    cursor: pointer;
-}
-
-.erp-rte__icon svg {
-    width: 16px;
-    height: 16px;
-}
-
-.erp-rte__icon:hover,
-.erp-rte__icon:focus-visible {
-    background: #f1f5f9;
-    outline: none;
-}
-
-.erp-rte__icon.is-active {
-    background: #e0ecff;
-    color: #1d4ed8;
-}
-
-.erp-rte select {
-    height: 30px;
-    max-width: 150px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background: #fff;
-    color: #0f172a;
-    font-size: 13px;
-    padding: 0 8px;
-}
-
-.erp-rte__swatches {
-    display: inline-flex;
-    gap: 4px;
-    margin: 0 4px;
-}
-
-.erp-rte__swatches button {
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    border: 1px solid #fff;
-    border-radius: 999px;
-    box-shadow: 0 0 0 1px #cbd5e1;
-    cursor: pointer;
-}
-
-.erp-rte__status {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 6px 12px;
-    border-top: 1px solid #e2e8f0;
-    background: #fff;
-    color: #64748b;
-    font-size: 12px;
-}
-
-.erp-notes-editor:focus-within {
-    border-color: #2b6cb0;
-    box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.16);
-}
-
-.erp-notes-editor__bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px;
-    border-top: 1px solid #e2e8f0;
-    background: #f8fafc;
-}
-
-.erp-notes-editor__bar button.is-active {
-    border-color: #2b6cb0;
-    background: #2b6cb0;
-    color: #fff;
-}
-
-.erp-notes-editor__bar button {
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid #d6deea;
     border-radius: 8px;
-    background: #fff;
-    color: #0f172a;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.erp-notes-editor__bar button:hover,
-.erp-notes-editor__bar button:focus-visible {
-    border-color: #93c5fd;
-    background: #eff6ff;
-    outline: none;
-}
-
-.erp-notes-editor__body,
-.erp-notes-editor .ProseMirror {
-    min-height: 220px;
-    padding: 12px 14px;
-    outline: none;
-    color: #0f172a;
-    font-size: 14px;
-    line-height: 1.55;
-}
-
-.erp-notes-editor.is-compact .erp-notes-editor__body,
-.erp-notes-editor.is-compact .ProseMirror {
-    min-height: 96px;
-}
-
-.erp-notes-editor .ProseMirror p {
-    margin: 0 0 0.5rem;
-}
-
-.erp-notes-editor .ProseMirror ul,
-.erp-notes-editor .ProseMirror ol {
-    margin: 0 0 0.5rem;
-    padding-left: 1.25rem;
 }
 
 .erp-notes-html p {
@@ -238,22 +15,24 @@
     margin-bottom: 0;
 }
 
-.erp-notes-editor .ProseMirror p.is-editor-empty:first-child::before,
-.erp-notes-editor .ProseMirror.is-editor-empty:first-child::before {
-    content: attr(data-placeholder);
-    float: left;
-    height: 0;
-    color: #94a3b8;
-    pointer-events: none;
+.erp-notes-html h1,
+.erp-notes-html h2,
+.erp-notes-html h3,
+.erp-notes-html h4 {
+    margin: 0.6rem 0 0.3rem;
+    font-weight: 700;
 }
 
-.erp-notes-editor__meta {
-    padding: 4px 12px 8px;
-    color: #64748b;
-    font-size: 12px;
-    font-weight: 600;
-    text-align: right;
-    background: #f8fafc;
+.erp-notes-html ul,
+.erp-notes-html ol {
+    margin: 0 0 0.5rem;
+    padding-left: 1.25rem;
+}
+
+.erp-notes-html blockquote {
+    margin: 0 0 0.5rem;
+    padding-left: 0.75rem;
+    border-left: 3px solid #cbd5e1;
 }
 
 .erp-notes-editor table,
@@ -280,49 +59,35 @@
 }
 
 .erp-mention,
-.erp-notes-html span[data-type="mention"] {
+.erp-hashtag,
+.erp-notes-html span[data-type="mention"],
+.erp-notes-html span[data-type="hashtag"] {
     padding: 0 4px;
     border-radius: 6px;
-    background: #dbeafe;
-    color: #1e3a8a;
     font-weight: 700;
 }
 
-.erp-notes-editor ul[data-type="taskList"] {
+.erp-mention,
+.erp-notes-html span[data-type="mention"] {
+    background: #dbeafe;
+    color: #1e3a8a;
+}
+
+.erp-hashtag,
+.erp-notes-html span[data-type="hashtag"] {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.erp-notes-html ul[data-type="taskList"] {
     list-style: none;
     padding-left: 0;
 }
 
-.erp-notes-editor ul[data-type="taskList"] li {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
+.erp-notes-html ul[data-type="taskList"] li::before {
+    content: "☐ ";
 }
 
-.erp-mention-popup {
-    position: fixed;
-    z-index: 10000;
-    min-width: 180px;
-    max-height: 220px;
-    overflow: auto;
-    padding: 4px;
-    border: 1px solid #d6deea;
-    border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
-}
-
-.erp-mention-popup button {
-    display: block;
-    width: 100%;
-    text-align: left;
-    border: 0;
-    background: transparent;
-    padding: 6px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.erp-mention-popup button:hover {
-    background: #eff6ff;
+.erp-notes-html ul[data-type="taskList"] li[data-checked="true"]::before {
+    content: "☑ ";
 }

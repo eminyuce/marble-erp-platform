@@ -47,6 +47,17 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
     }
 
+    @ExceptionHandler(MediaException.class)
+    public ResponseEntity<ProblemDetail> handleMedia(
+            MediaException ex, HttpServletRequest request, Locale locale) {
+        if (ex.getStatus().is5xxServerError()) {
+            log.error("Media failure on {}", request.getRequestURI(), ex);
+        } else {
+            log.warn("Media request rejected on {}: {}", request.getRequestURI(), ex.getMessage());
+        }
+        return respond(ex.getStatus(), ex.getMessage(), request, null);
+    }
+
     @ExceptionHandler(FileValidationException.class)
     public ResponseEntity<ProblemDetail> handleFileValidation(
             FileValidationException ex, HttpServletRequest request, Locale locale) {

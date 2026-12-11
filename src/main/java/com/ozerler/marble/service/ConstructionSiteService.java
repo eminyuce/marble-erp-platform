@@ -68,6 +68,7 @@ public class ConstructionSiteService extends AbstractService {
     private final PalletRepository palletRepository;
     private final ProjectSiteService projectSiteService;
     private final InvoiceRepository invoiceRepository;
+    private final MediaAssociationService mediaAssociationService;
 
     @Transactional
     public void deleteProject(Long id) {
@@ -132,6 +133,9 @@ public class ConstructionSiteService extends AbstractService {
             project.setStatus(status);
         }
         Project saved = projectRepository.save(project);
+        if (mediaAssociationService != null) {
+            mediaAssociationService.sync("PROJECT", saved.getId(), "NOTES", notes);
+        }
         recalculateActualCost(saved.getId());
         return saved;
     }

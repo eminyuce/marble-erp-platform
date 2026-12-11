@@ -9,7 +9,7 @@ class NotesHtmlTest {
     private final NotesHtml notesHtml = new NotesHtml();
 
     @Test
-    @DisplayName("Plain notes stay escaped and TipTap marks are kept")
+    @DisplayName("Plain notes stay escaped and editor marks are kept")
     void plainTextEscapesAndEditorMarksStay() {
         Assertions.assertThat(notesHtml.render(null)).isEmpty();
         Assertions.assertThat(notesHtml.render("  ")).isEmpty();
@@ -33,5 +33,10 @@ class NotesHtmlTest {
         Assertions.assertThat(notesHtml.render(taskList))
                 .contains("data-type=\"taskList\"")
                 .contains("data-checked=\"false\"");
+        Assertions.assertThat(notesHtml.render("<h1>Başlık</h1>")).isEqualTo("<h1>Başlık</h1>");
+        Assertions.assertThat(notesHtml.render("<img src=\"/api/v1/media/4/content\" alt=\"Blok\">"))
+                .contains("src=\"/api/v1/media/4/content\"");
+        Assertions.assertThat(notesHtml.render("<table><tr><td colspan=\"2\">Hücre</td></tr></table>"))
+                .contains("colspan=\"2\"");
     }
 }

@@ -18,8 +18,10 @@ class HtmlNotesEditorTest {
         Assertions.assertThat(script).contains("window.initDualEditor = initDualEditor");
         Assertions.assertThat(script).contains("window.enhanceHtmlNotes = enhanceHtmlNotes");
         Assertions.assertThat(script).contains("contenteditable");
-        Assertions.assertThat(script).contains("ErpTipTap");
-        Assertions.assertThat(script).contains("getHTML");
+        Assertions.assertThat(script).contains("tinymce.init");
+        Assertions.assertThat(script).contains("license_key: \"gpl\"");
+        Assertions.assertThat(script).contains("undo redo | blocks | bold italic forecolor");
+        Assertions.assertThat(script).contains("getContent");
     }
 
     @Test
@@ -38,7 +40,7 @@ class HtmlNotesEditorTest {
         Assertions.assertThat(blockForm).contains("data-html-notes");
         Assertions.assertThat(blockForm).contains("data-hidden-id=\"notes-hidden-input\"");
         Assertions.assertThat(layout).contains("@{/js/editor-setup.js(v=${assetVersion})}");
-        Assertions.assertThat(layout).contains("/vendor/tiptap/editor.js");
+        Assertions.assertThat(layout).contains("/vendor/tinymce/tinymce.min.js");
     }
 
     private static String read(String resource) throws Exception {

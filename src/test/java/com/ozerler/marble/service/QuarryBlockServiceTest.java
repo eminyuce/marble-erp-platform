@@ -105,6 +105,7 @@ class QuarryBlockServiceTest {
                         shipmentItemRepository,
                         fileStorageService,
                         quarryInventoryService,
+                        null,
                         null);
     }
 

@@ -7,32 +7,32 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
+import com.ozerler.marble.media.MediaUrls;
+
 /**
- * Renders note HTML produced by the TipTap editor. Plain text stays escaped.
+ * Renders note HTML produced by the TinyMCE editor. Plain text stays escaped.
  * Only the marks the editor emits are kept.
  */
 @Component("notesHtml")
 public class NotesHtml {
 
     private static final Set<String> ALLOWED = Set.of(
-            "p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li",
-            "h2", "h3", "blockquote", "a", "span", "hr", "img",
+            "p", "br", "strong", "b", "em", "i", "u", "s", "sub", "sup", "ul", "ol", "li",
+            "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "code", "a", "span", "hr", "img",
             "table", "thead", "tbody", "tr", "th", "td");
-    private static final Pattern DANGEROUS_BLOCK = Pattern.compile(
-            "(?is)<(script|style|iframe|object|embed)\\b[^>]*>.*?</\\1>");
     private static final Pattern TAG = Pattern.compile("(?is)<\\s*(/?)\\s*([a-z0-9]+)\\b([^>]*)>");
     private static final Pattern ATTR = Pattern.compile(
-            "(?is)\\b(href|src|style|class|data-type|data-checked|data-id|data-label)\\s*=\\s*(\"[^\"]*\"|'[^']*')");
+            "(?is)\\b(href|src|style|class|colspan|rowspan|data-type|data-checked|data-id|data-label)"
+                    + "\\s*=\\s*(\"[^\"]*\"|'[^']*')");
 
     public String render(String raw) {
         if (raw == null || raw.isBlank()) {
             return "";
         }
-        String withoutDanger = DANGEROUS_BLOCK.matcher(raw).replaceAll("");
-        if (withoutDanger.indexOf('<') < 0) {
-            return escape(withoutDanger).replace("\n", "<br>");
+        if (raw.indexOf('<') < 0) {
+            return escape(raw).replace("\n", "<br>");
         }
-        return keepAllowed(withoutDanger);
+        return keepAllowed(raw);
     }
 
     private static String keepAllowed(String html) {
@@ -104,6 +104,10 @@ public class NotesHtml {
         }
         if ("class".equals(key) && "span".equals(name)
                 && ("erp-mention".equals(value) || "erp-hashtag".equals(value))) {
+            return value;
+        }
+        if (("colspan".equals(key) || "rowspan".equals(key)) && ("td".equals(name) || "th".equals(name))
+                && value.matches("[1-9]\\d{0,2}")) {
             return value;
         }
         if ("data-type".equals(key)) {
@@ -186,6 +190,9 @@ public class NotesHtml {
         }
         if (image && lower.startsWith("data:image/")) {
             return escape(value);
+        }
+        if (image && MediaUrls.isStoredContentPath(value)) {
+            return value;
         }
         return "";
     }

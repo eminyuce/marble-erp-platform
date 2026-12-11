@@ -40,7 +40,7 @@
 | **Persistence & Migration** | PostgreSQL 16, Hibernate 7.x, Flyway 12.11.0, HikariCP |
 | **Object Storage** | RustFS Docker (S3-compatible API), AWS SDK for Java v2 |
 | **Frontend & UI/UX** | Thymeleaf 3, Tailwind CSS 4.3.5, HTMX 2, Alpine.js 3, Tabulator 6, Lucide Icons |
-| **Rich Editing & Uploads**| TipTap Editor, CodeMirror 6, FilePond 4 with client-side image optimization |
+| **Rich Editing & Uploads**| TinyMCE, CodeMirror 6, FilePond 4 with client-side image optimization |
 | **Reporting & Utilities** | Apache POI 5.3.0, Apache Commons (`commons-lang3`, `commons-collections4 4.5.0`) |
 | **Logging & Telemetry** | SLF4J, Logback, `logstash-logback-encoder 8.0`, Spring Boot Actuator |
 | **Quality & Testing** | JUnit 5, Mockito, AssertJ, `maven-pmd-plugin 3.28.0` (PMD 7.17.0), `jacoco-maven-plugin 0.8.16` |
@@ -342,6 +342,8 @@ Flyway `V4` created `admin@eimece.test`. `V34` disables that account when it sti
 ## 📦 File Storage (RustFS)
 
 Uploads are stored in **RustFS** (S3 API, Docker). PostgreSQL keeps only metadata in `file_storage`. The RustFS bucket is private.
+
+Editor images (TinyMCE notes and descriptions) use the media library in the same bucket. The HTML stores `/api/v1/media/{id}/content`, not Base64 and not a presigned RustFS URL. See [docs/MEDIA.md](docs/MEDIA.md).
 
 MinIO has been removed from production. Deploys do not start a MinIO container, and RustFS does not mount a MinIO disk. The only object store is `marble-rustfs`.
 

@@ -66,10 +66,11 @@ User-visible text is Turkish. New and changed screens follow [docs/UI_UX_STANDAR
 
 ## Notes and description
 
-Every `notes` and `description` field uses the shared TipTap HTML editor and accepts HTML.
+Every `notes` and `description` field uses the shared TinyMCE HTML editor and accepts HTML.
 
-- Field names: `notes`, `saleNotes`, any name ending in `Notes`, `description`, and any name ending in `Description`. The shared binder is `src/main/resources/static/js/editor-setup.js` with `vendor/tiptap/editor.js`. A prepared host uses `data-html-notes`.
-- The value stored and posted is the editor HTML. Edit screens load that HTML back into TipTap. Plain text already in the database still loads.
+- Field names: `notes`, `saleNotes`, any name ending in `Notes`, `description`, and any name ending in `Description`. The shared binder is `src/main/resources/static/js/editor-setup.js` with `vendor/tinymce/tinymce.min.js`. A prepared host uses `data-html-notes`.
+- The value stored and posted is the editor HTML. Edit screens load that HTML back into TinyMCE. Plain text already in the database still loads.
+- Images inside that HTML are uploaded to `/api/v1/media/tinymce/upload` and stored as `/api/v1/media/{id}/content`. Do not persist Base64 or presigned RustFS URLs.
 - Detail, print, and other read-only views render it with `notesHtml.render` (`th:utext`). Do not show the raw tags as escaped text.
 - `NotesHtml` keeps the editor marks (`p`, `br`, `strong`, `em`, lists, headings, links) and drops script and other unsafe markup.
 - Line-item cells inside a `<table>` or `<template>` stay plain inputs. A `select` named `description` stays a select.
