@@ -99,12 +99,25 @@ In template fragment scripts, guard new function calls:
 2. **Page Counter:** Ensure `paginationCounter: "rows"` is enabled in `erpGridDefaults()` so Tabulator displays `"Gösterilen 1-25 / X kayıt"`.
 3. **Responsive Collapse:** Ensure `erpResponsiveCollapseColumn()` is the first column with `responsive: 0`.
 
-### Checklist Item 7: Automated Test Validation
-Run the full test suite before opening the PR:
+### Checklist Item 7: The two CI commands
+`.github/workflows/ci.yml` runs these two commands, in this order:
+
 ```bash
-./mvnw clean test
+./mvnw -B -ntp checkstyle:check
+./mvnw -B -ntp verify
 ```
-Ensure all grid and layout regression tests pass:
+
+Run both before a pull request or a direct push to `main`.
+
+`verify` is the command that fails the job. It runs Checkstyle (`validate`), the tests, JaCoCo, and PMD (`pmd:check` and `cpd-check`). `./mvnw test` stops before PMD. A green test run can still fail `main`, which is what happened with `UselessParentheses` and `UnusedLocalVariable` in `FactoryStockService`.
+
+The standalone Checkstyle step is `continue-on-error`. A red Checkstyle line in that step does not fail the job by itself. The same violation still fails `verify`.
+
+Do not suppress a new Checkstyle or PMD finding.
+
+These two commands do not build the image. The image resolves Maven dependencies from `docker/pom-resolve.xml`, which is `pom.xml` with the project version set to `0`. When a dependency changes, regenerate it with `python3 .github/scripts/dep-pom.py`. A version-bump commit must not change that file. `DockerDependencyPomTest` checks this inside `verify`.
+
+Grid and layout regression tests still have to pass inside `verify`:
 - `TabulatorGridUndefinedTest`
 - `ErpToolbarLayoutTest`
 
@@ -124,8 +137,9 @@ git status
 # 3. Do not edit pom.xml <version> or app.version.
 #    The main branch workflow bumps the patch after the change lands.
 
-# 4. Run Maven tests
-./mvnw test
+# 4. Run the two CI commands. verify is the one that fails the job.
+./mvnw -B -ntp checkstyle:check
+./mvnw -B -ntp verify
 
 # 5. Review git diff
 git diff --stat
