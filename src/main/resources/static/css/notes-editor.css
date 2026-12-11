@@ -1,9 +1,169 @@
 .erp-notes-editor {
     width: 100%;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #e2e8f0;
     border-radius: 12px;
     background: #fff;
     overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.erp-rte__menu {
+    display: flex;
+    gap: 2px;
+    padding: 6px 8px 0;
+    background: #fff;
+}
+
+.erp-rte__menu details {
+    position: relative;
+}
+
+.erp-rte__menu summary {
+    list-style: none;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: #334155;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.erp-rte__menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.erp-rte__menu summary:hover,
+.erp-rte__menu details[open] summary {
+    background: #f1f5f9;
+}
+
+.erp-rte__menu details > button {
+    display: block;
+    width: 180px;
+    text-align: left;
+    border: 0;
+    background: #fff;
+    padding: 7px 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.erp-rte__drop {
+    display: none;
+    position: absolute;
+    z-index: 6;
+    top: 28px;
+    left: 0;
+    min-width: 180px;
+    padding: 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.erp-rte__menu details[open] .erp-rte__drop {
+    display: block;
+}
+
+.erp-rte__menu details > button,
+.erp-rte__drop > button {
+    position: static;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+}
+
+.erp-rte__drop > button:hover {
+    background: #eff6ff;
+}
+
+.erp-rte__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    background: #fff;
+}
+
+.erp-rte__row + .erp-rte__row {
+    border-top: 1px solid #f1f5f9;
+    padding-top: 6px;
+}
+
+.erp-rte__gap {
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background: #e2e8f0;
+}
+
+.erp-rte__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #334155;
+    cursor: pointer;
+}
+
+.erp-rte__icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.erp-rte__icon:hover,
+.erp-rte__icon:focus-visible {
+    background: #f1f5f9;
+    outline: none;
+}
+
+.erp-rte__icon.is-active {
+    background: #e0ecff;
+    color: #1d4ed8;
+}
+
+.erp-rte select {
+    height: 30px;
+    max-width: 150px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    padding: 0 8px;
+}
+
+.erp-rte__swatches {
+    display: inline-flex;
+    gap: 4px;
+    margin: 0 4px;
+}
+
+.erp-rte__swatches button {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid #fff;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px #cbd5e1;
+    cursor: pointer;
+}
+
+.erp-rte__status {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 12px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+    color: #64748b;
+    font-size: 12px;
 }
 
 .erp-notes-editor:focus-within {
@@ -47,7 +207,7 @@
 
 .erp-notes-editor__body,
 .erp-notes-editor .ProseMirror {
-    min-height: 160px;
+    min-height: 220px;
     padding: 12px 14px;
     outline: none;
     color: #0f172a;

@@ -102,8 +102,9 @@ public class NotesHtml {
         if ("style".equals(key)) {
             return safeAlign(value);
         }
-        if ("class".equals(key) && "span".equals(name) && "erp-mention".equals(value)) {
-            return "erp-mention";
+        if ("class".equals(key) && "span".equals(name)
+                && ("erp-mention".equals(value) || "erp-hashtag".equals(value))) {
+            return value;
         }
         if ("data-type".equals(key)) {
             return safeDataType(name, value);
@@ -127,18 +128,53 @@ public class NotesHtml {
         if ("li".equals(name) && "taskItem".equals(value)) {
             return value;
         }
-        if ("span".equals(name) && "mention".equals(value)) {
+        if ("span".equals(name) && ("mention".equals(value) || "hashtag".equals(value))) {
             return value;
         }
         return "";
     }
 
     private static String safeAlign(String value) {
-        String normalized = value.toLowerCase(Locale.ROOT).replace(" ", "");
-        if ("text-align:left".equals(normalized)
-                || "text-align:center".equals(normalized)
-                || "text-align:right".equals(normalized)) {
-            return normalized.replace("text-align:", "text-align: ");
+        StringBuilder kept = new StringBuilder();
+        String[] parts = value.split(";");
+        for (String part : parts) {
+            String piece = safeDeclaration(part.trim());
+            if (piece.isEmpty()) {
+                continue;
+            }
+            if (!kept.isEmpty()) {
+                kept.append("; ");
+            }
+            kept.append(piece);
+        }
+        return kept.toString();
+    }
+
+    private static String safeDeclaration(String declaration) {
+        int colon = declaration.indexOf(':');
+        if (colon < 1) {
+            return "";
+        }
+        String key = declaration.substring(0, colon).trim().toLowerCase(Locale.ROOT);
+        String raw = declaration.substring(colon + 1).trim();
+        if ("text-align".equals(key)) {
+            String align = raw.toLowerCase(Locale.ROOT);
+            if ("left".equals(align) || "center".equals(align) || "right".equals(align) || "justify".equals(align)) {
+                return "text-align: " + align;
+            }
+            return "";
+        }
+        if ("color".equals(key) || "background-color".equals(key)) {
+            if (raw.matches("#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}")) {
+                return key + ": " + raw;
+            }
+            return "";
+        }
+        if ("font-size".equals(key) && raw.matches("\\d{1,2}pt")) {
+            return "font-size: " + raw;
+        }
+        if ("font-family".equals(key) && raw.matches("[A-Za-z0-9 ,'\"]+") && raw.indexOf('(') < 0) {
+            return "font-family: " + escape(raw);
         }
         return "";
     }

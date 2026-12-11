@@ -485,7 +485,7 @@ function bindGridColumnFilterPanel(panel, button) {
     if (operator !== "one_of" && operator !== "equals" && search && selected.length) {
         search.value = selected[0];
     }
-    panel.addEventListener("submit", function (event) {
+    panel.addEventListener("submit", function () {
         var checked = panel.querySelectorAll(".erp-data-grid__colfilter-option input:checked");
         var valueName = panel.getAttribute("data-value-name");
         var operatorInput = panel.querySelector("input[name^='co.']");
@@ -500,10 +500,8 @@ function bindGridColumnFilterPanel(panel, button) {
         }
         var typed = search ? search.value.trim() : "";
         if (!typed) {
-            event.preventDefault();
-            var status = panel.querySelector("[data-filter-status]");
-            if (status) {
-                status.textContent = "Bir seçenek işaretleyin veya arama yazın";
+            if (operatorInput) {
+                operatorInput.disabled = true;
             }
             return;
         }

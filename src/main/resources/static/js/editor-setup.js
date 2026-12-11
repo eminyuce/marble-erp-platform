@@ -36,35 +36,108 @@ function mountPlainNotes(holder, hidden) {
     return write;
 }
 
-function editorToolbarHtml() {
-    const tools = [
-        ["bold", "Kalın", "<strong>B</strong>"],
-        ["italic", "İtalik", "<em>I</em>"],
-        ["underline", "Altı çizili", "<u>U</u>"],
-        ["strike", "Üstü çizili", "<s>S</s>"],
-        ["clear", "Biçimi temizle", "Temizle"],
-        ["undo", "Geri al", "Geri"],
-        ["redo", "Yinele", "İleri"],
-        ["h2", "Başlık 2", "H2"],
-        ["h3", "Başlık 3", "H3"],
-        ["paragraph", "Paragraf", "P"],
-        ["bullet", "Madde listesi", "• Liste"],
-        ["ordered", "Numaralı liste", "1. Liste"],
-        ["task", "Görev listesi", "☐ Görev"],
-        ["blockquote", "Alıntı", "Alıntı"],
-        ["link", "Bağlantı", "Bağlantı"],
-        ["align-left", "Sola hizala", "Sol"],
-        ["align-center", "Ortala", "Orta"],
-        ["align-right", "Sağa hizala", "Sağ"],
-        ["rule", "Yatay çizgi", "Çizgi"],
-        ["table", "Tablo", "Tablo"],
-        ["image", "Görsel", "Görsel"],
-        ["mention", "Bahset", "@"]
-    ];
-    return tools.map(function (tool) {
-        return "<button type=\"button\" data-editor-command=\"" + tool[0]
-            + "\" aria-label=\"" + tool[1] + "\" title=\"" + tool[1] + "\">" + tool[2] + "</button>";
-    }).join("");
+function editorIcon(command, label, icon) {
+    return "<button type=\"button\" class=\"erp-rte__icon\" data-editor-command=\"" + command
+        + "\" aria-label=\"" + label + "\" title=\"" + label + "\"><i data-lucide=\"" + icon + "\"></i></button>";
+}
+
+function editorChromeHtml() {
+    return ""
+        + "<div class=\"erp-rte__menu\" role=\"menubar\">"
+        + "<details><summary>Düzen</summary><div class=\"erp-rte__drop\">"
+        + "<button type=\"button\" data-editor-command=\"undo\">Geri al</button>"
+        + "<button type=\"button\" data-editor-command=\"redo\">Yinele</button>"
+        + "<button type=\"button\" data-editor-command=\"clear\">Biçimi temizle</button>"
+        + "</div></details>"
+        + "<details><summary>Ekle</summary><div class=\"erp-rte__drop\">"
+        + "<button type=\"button\" data-editor-command=\"link\">Bağlantı</button>"
+        + "<button type=\"button\" data-editor-command=\"image\">Görsel</button>"
+        + "<button type=\"button\" data-editor-command=\"table\">Tablo</button>"
+        + "<button type=\"button\" data-editor-command=\"rule\">Yatay çizgi</button>"
+        + "<button type=\"button\" data-editor-command=\"mention\">Bahset</button>"
+        + "<button type=\"button\" data-editor-command=\"hashtag\">Etiket</button>"
+        + "</div></details>"
+        + "<details><summary>Biçim</summary><div class=\"erp-rte__drop\">"
+        + "<button type=\"button\" data-editor-command=\"bold\">Kalın</button>"
+        + "<button type=\"button\" data-editor-command=\"italic\">İtalik</button>"
+        + "<button type=\"button\" data-editor-command=\"underline\">Altı çizili</button>"
+        + "<button type=\"button\" data-editor-command=\"strike\">Üstü çizili</button>"
+        + "<button type=\"button\" data-editor-command=\"paragraph\">Paragraf</button>"
+        + "<button type=\"button\" data-editor-command=\"h2\">Başlık 2</button>"
+        + "<button type=\"button\" data-editor-command=\"h3\">Başlık 3</button>"
+        + "<button type=\"button\" data-editor-command=\"blockquote\">Alıntı</button>"
+        + "</div></details>"
+        + "<details><summary>Tablo</summary><div class=\"erp-rte__drop\">"
+        + "<button type=\"button\" data-editor-command=\"table\">Tablo ekle</button>"
+        + "<button type=\"button\" data-editor-command=\"table-header\">Başlık satırı</button>"
+        + "<button type=\"button\" data-editor-command=\"row-after\">Satır ekle</button>"
+        + "<button type=\"button\" data-editor-command=\"row-delete\">Satırı sil</button>"
+        + "<button type=\"button\" data-editor-command=\"col-after\">Sütun ekle</button>"
+        + "<button type=\"button\" data-editor-command=\"col-delete\">Sütunu sil</button>"
+        + "<button type=\"button\" data-editor-command=\"table-delete\">Tabloyu sil</button>"
+        + "</div></details>"
+        + "</div>"
+        + "<div class=\"erp-rte__row\">"
+        + editorIcon("undo", "Geri al", "undo-2")
+        + editorIcon("redo", "Yinele", "redo-2")
+        + "<span class=\"erp-rte__gap\"></span>"
+        + editorIcon("bold", "Kalın", "bold")
+        + editorIcon("italic", "İtalik", "italic")
+        + editorIcon("underline", "Altı çizili", "underline")
+        + editorIcon("strike", "Üstü çizili", "strikethrough")
+        + "<span class=\"erp-rte__gap\"></span>"
+        + "<select data-editor-font aria-label=\"Yazı tipi\">"
+        + "<option value=\"\">Yazı tipi</option>"
+        + "<option value=\"Helvetica, Arial, sans-serif\">Helvetica</option>"
+        + "<option value=\"Inter, Arial, sans-serif\">Inter</option>"
+        + "<option value=\"Georgia, serif\">Georgia</option>"
+        + "<option value=\"Times New Roman, Times, serif\">Times</option>"
+        + "<option value=\"Courier New, Courier, monospace\">Courier</option>"
+        + "</select>"
+        + "<select data-editor-size aria-label=\"Yazı boyutu\">"
+        + "<option value=\"\">Boyut</option>"
+        + "<option value=\"10pt\">10pt</option>"
+        + "<option value=\"12pt\">12pt</option>"
+        + "<option value=\"14pt\">14pt</option>"
+        + "<option value=\"18pt\">18pt</option>"
+        + "<option value=\"24pt\">24pt</option>"
+        + "<option value=\"36pt\">36pt</option>"
+        + "</select>"
+        + "<select data-editor-block aria-label=\"Paragraf biçimi\">"
+        + "<option value=\"paragraph\">Paragraf</option>"
+        + "<option value=\"h2\">Başlık 2</option>"
+        + "<option value=\"h3\">Başlık 3</option>"
+        + "<option value=\"blockquote\">Alıntı</option>"
+        + "</select>"
+        + "<span class=\"erp-rte__gap\"></span>"
+        + editorIcon("align-left", "Sola hizala", "align-left")
+        + editorIcon("align-center", "Ortala", "align-center")
+        + editorIcon("align-right", "Sağa hizala", "align-right")
+        + editorIcon("align-justify", "İki yana yasla", "align-justify")
+        + "</div>"
+        + "<div class=\"erp-rte__row\">"
+        + editorIcon("outdent", "Girintiyi azalt", "outdent")
+        + editorIcon("indent", "Girintiyi artır", "indent")
+        + "<span class=\"erp-rte__gap\"></span>"
+        + editorIcon("bullet", "Madde listesi", "list")
+        + editorIcon("ordered", "Numaralı liste", "list-ordered")
+        + editorIcon("task", "Görev listesi", "list-checks")
+        + editorIcon("blockquote", "Alıntı", "quote")
+        + "<span class=\"erp-rte__gap\"></span>"
+        + "<span class=\"erp-rte__swatches\" aria-label=\"Yazı rengi\">"
+        + "<button type=\"button\" data-editor-color=\"#0f172a\" style=\"background:#0f172a\" title=\"Siyah\"></button>"
+        + "<button type=\"button\" data-editor-color=\"#b91c1c\" style=\"background:#b91c1c\" title=\"Kırmızı\"></button>"
+        + "<button type=\"button\" data-editor-color=\"#1d4ed8\" style=\"background:#1d4ed8\" title=\"Mavi\"></button>"
+        + "<button type=\"button\" data-editor-color=\"#047857\" style=\"background:#047857\" title=\"Yeşil\"></button>"
+        + "</span>"
+        + editorIcon("clear", "Biçimi temizle", "remove-formatting")
+        + editorIcon("link", "Bağlantı", "link")
+        + editorIcon("image", "Görsel", "image")
+        + editorIcon("table", "Tablo", "table")
+        + editorIcon("rule", "Yatay çizgi", "minus")
+        + editorIcon("mention", "Bahset", "at-sign")
+        + editorIcon("hashtag", "Etiket", "hash")
+        + "</div>";
 }
 
 function loadMentionPeople(query) {
@@ -81,16 +154,31 @@ function loadMentionPeople(query) {
         .catch(function () { return []; });
 }
 
-function mentionSuggestion() {
+function loadHashtags(query) {
+    const tags = ["blok", "plaka", "ocak", "fabrika", "atolye", "santiye", "fatura", "sevkiyat", "stok"];
+    const needle = (query || "").toLocaleLowerCase("tr");
+    const matches = tags.filter(function (tag) {
+        return !needle || tag.indexOf(needle) >= 0;
+    });
+    if (needle && matches.indexOf(needle) < 0) {
+        matches.unshift(needle);
+    }
+    return matches.slice(0, 8).map(function (tag) {
+        return {id: tag, label: tag};
+    });
+}
+
+function chipSuggestion(character, nodeType, loader, keyName) {
     return {
-        char: "@",
+        char: character,
+        pluginKey: new window.ErpTipTap.PluginKey(keyName),
         items: function (props) {
-            return loadMentionPeople(props.query);
+            return loader(props.query);
         },
         command: function (commandProps) {
             const props = commandProps.props;
             commandProps.editor.chain().focus().insertContentAt(commandProps.range, [
-                {type: "mention", attrs: {id: props.id, label: props.label}},
+                {type: nodeType, attrs: {id: props.id, label: props.label}},
                 {type: "text", text: " "}
             ]).run();
         },
@@ -152,10 +240,16 @@ function mountTipTapNotes(holder, hidden, placeholder, onCount) {
         element: holder,
         extensions: [
             api.StarterKit.configure({heading: {levels: [2, 3]}}),
+            api.TextStyle,
+            api.FontFamily,
+            api.FontSize,
+            api.Color,
+            api.BackgroundColor,
+            api.Typography,
             api.TextAlign.configure({types: ["heading", "paragraph"]}),
             api.TaskList,
             api.TaskItem.configure({nested: true}),
-            api.Table.configure({resizable: false}),
+            api.Table.configure({resizable: true}),
             api.TableRow,
             api.TableHeader,
             api.TableCell,
@@ -164,7 +258,11 @@ function mountTipTapNotes(holder, hidden, placeholder, onCount) {
             api.CharacterCount,
             api.Mention.configure({
                 HTMLAttributes: {class: "erp-mention"},
-                suggestion: mentionSuggestion()
+                suggestion: chipSuggestion("@", "mention", loadMentionPeople, "mention")
+            }),
+            api.Hashtag.configure({
+                HTMLAttributes: {class: "erp-hashtag"},
+                suggestion: chipSuggestion("#", "hashtag", loadHashtags, "hashtag")
             })
         ],
         content: hidden.value || "",
@@ -228,10 +326,74 @@ function runEditorCommand(editor, command) {
         chain.setTextAlign("center").run();
     } else if (command === "align-right") {
         chain.setTextAlign("right").run();
+    } else if (command === "align-justify") {
+        chain.setTextAlign("justify").run();
+    } else if (command === "indent") {
+        chain.sinkListItem("listItem").run();
+    } else if (command === "outdent") {
+        chain.liftListItem("listItem").run();
+    } else if (command === "row-after") {
+        chain.addRowAfter().run();
+    } else if (command === "row-delete") {
+        chain.deleteRow().run();
+    } else if (command === "col-after") {
+        chain.addColumnAfter().run();
+    } else if (command === "col-delete") {
+        chain.deleteColumn().run();
+    } else if (command === "table-header") {
+        chain.toggleHeaderRow().run();
+    } else if (command === "table-delete") {
+        chain.deleteTable().run();
     } else if (command === "rule") {
         chain.setHorizontalRule().run();
     } else if (command === "table") {
         chain.insertTable({rows: 3, cols: 3, withHeaderRow: true}).run();
+    }
+}
+
+function editorPath(editor) {
+    if (editor.isActive("heading", {level: 2})) {
+        return "h2";
+    }
+    if (editor.isActive("heading", {level: 3})) {
+        return "h3";
+    }
+    if (editor.isActive("blockquote")) {
+        return "blockquote";
+    }
+    if (editor.isActive("table")) {
+        return "table";
+    }
+    if (editor.isActive("bulletList") || editor.isActive("taskList")) {
+        return "ul";
+    }
+    if (editor.isActive("orderedList")) {
+        return "ol";
+    }
+    return "p";
+}
+
+function syncEditorSelects(container, editor) {
+    const style = editor.getAttributes("textStyle") || {};
+    const font = container.querySelector("[data-editor-font]");
+    const size = container.querySelector("[data-editor-size]");
+    const block = container.querySelector("[data-editor-block]");
+    if (font && document.activeElement !== font) {
+        font.value = style.fontFamily || "";
+    }
+    if (size && document.activeElement !== size) {
+        size.value = style.fontSize || "";
+    }
+    if (block && document.activeElement !== block) {
+        if (editor.isActive("heading", {level: 2})) {
+            block.value = "h2";
+        } else if (editor.isActive("heading", {level: 3})) {
+            block.value = "h3";
+        } else if (editor.isActive("blockquote")) {
+            block.value = "blockquote";
+        } else {
+            block.value = "paragraph";
+        }
     }
 }
 
@@ -292,9 +454,54 @@ function bindEditorToolbar(toolbar, editor) {
         };
         reader.readAsDataURL(image);
     });
+    const font = toolbar.querySelector("[data-editor-font]");
+    const size = toolbar.querySelector("[data-editor-size]");
+    const block = toolbar.querySelector("[data-editor-block]");
+    if (font) {
+        font.addEventListener("change", function () {
+            if (!font.value) {
+                editor.chain().focus().unsetFontFamily().run();
+                return;
+            }
+            editor.chain().focus().setFontFamily(font.value).run();
+        });
+    }
+    if (size) {
+        size.addEventListener("change", function () {
+            if (!size.value) {
+                editor.chain().focus().unsetFontSize().run();
+                return;
+            }
+            editor.chain().focus().setFontSize(size.value).run();
+        });
+    }
+    if (block) {
+        block.addEventListener("change", function () {
+            const chain = editor.chain().focus();
+            if (block.value === "h2") {
+                chain.setHeading({level: 2}).run();
+            } else if (block.value === "h3") {
+                chain.setHeading({level: 3}).run();
+            } else if (block.value === "blockquote") {
+                chain.setNode("blockquote").run();
+            } else {
+                chain.setParagraph().run();
+            }
+        });
+    }
+    toolbar.querySelectorAll("[data-editor-color]").forEach(function (swatch) {
+        swatch.addEventListener("click", function (event) {
+            event.preventDefault();
+            editor.chain().focus().setColor(swatch.getAttribute("data-editor-color")).run();
+        });
+    });
     toolbar.querySelectorAll("[data-editor-command]").forEach(function (button) {
         button.addEventListener("click", function (event) {
             event.preventDefault();
+            const menu = button.closest("details");
+            if (menu) {
+                menu.removeAttribute("open");
+            }
             const command = button.getAttribute("data-editor-command");
             if (command === "link") {
                 const previous = editor.getAttributes("link").href || "";
@@ -313,14 +520,15 @@ function bindEditorToolbar(toolbar, editor) {
                 file.click();
                 return;
             }
-            if (command === "mention") {
-                const label = window.prompt("Bahsedilecek kişi");
+            if (command === "mention" || command === "hashtag") {
+                const label = window.prompt(command === "hashtag" ? "Etiket" : "Bahsedilecek kişi");
                 if (!label || !label.trim()) {
                     return;
                 }
-                const name = label.trim();
+                const name = label.trim().replace(/^[#@]/, "");
+                const type = command === "hashtag" ? "hashtag" : "mention";
                 editor.chain().focus().insertContent([
-                    {type: "mention", attrs: {id: name, label: name}},
+                    {type: type, attrs: {id: name, label: name}},
                     {type: "text", text: " "}
                 ]).run();
                 return;
@@ -341,23 +549,33 @@ function initDualEditor(containerId, hiddenInputId, options) {
     container.dataset.editorReady = "1";
     makeHostFullWidth(container);
     container.innerHTML = ""
-        + "<div class=\"erp-notes-editor" + (compact ? " is-compact" : "") + "\">"
+        + "<div class=\"erp-notes-editor erp-rte" + (compact ? " is-compact" : "") + "\">"
+        + editorChromeHtml()
         + "<div data-editor-mount></div>"
-        + "<div class=\"erp-notes-editor__bar\" role=\"toolbar\" aria-label=\"Not biçimi\">"
-        + editorToolbarHtml()
+        + "<div class=\"erp-rte__status\">"
+        + "<span data-editor-path>p</span>"
+        + "<span data-editor-count>0 kelime</span>"
         + "</div>"
-        + "<div class=\"erp-notes-editor__meta\"><span data-editor-count>0 karakter</span></div>"
         + "</div>";
     const holder = container.querySelector("[data-editor-mount]");
     const count = container.querySelector("[data-editor-count]");
+    const path = container.querySelector("[data-editor-path]");
     const editor = mountTipTapNotes(holder, hiddenInput, placeholder, function (current) {
         const storage = current.storage && current.storage.characterCount;
+        const words = storage && storage.words ? storage.words() : 0;
         const characters = storage && storage.characters ? storage.characters() : 0;
         if (count) {
-            count.textContent = characters + " karakter";
+            count.textContent = words + " kelime · " + characters + " karakter";
         }
+        if (path) {
+            path.textContent = editorPath(current);
+        }
+        syncEditorSelects(container, current);
         markActiveTools(container, current);
     });
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
     let writePlain = null;
     if (!editor) {
         writePlain = mountPlainNotes(holder, hiddenInput);
