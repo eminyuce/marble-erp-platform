@@ -198,7 +198,8 @@
                            th:value="${isEdit and block != null ? block.crackLevel : 0}">
                 </section>
 
-                <section class="erp-form-section">
+                <section class="erp-form-section" data-erp-gallery-root
+                         th:attr="data-erp-gallery-title=${isEdit and block != null and block.blockCode != null ? 'Blok fotoğrafları · ' + block.blockCode : 'Blok fotoğrafları'}">
                     <div th:replace="~{fragments/form-page :: section('Görseller, belgeler ve notlar', 'Blok fotoğrafları, SVG/PDF/Excel/CSV/DOCX/MD teknik raporları ve jeolojik tanım')}"></div>
 
                     <!-- Mevcut Ekli Dosyalar (Düzenleme Modunda) -->
@@ -210,9 +211,15 @@
                         <div id="attached-files-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-1">
                             <div th:each="file : ${attachedFiles}" th:id="'attached-file-card-' + ${file.id}"
                                  class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300 transition-all shadow-2xs">
-                                <a th:href="@{'/api/upload/view/' + ${file.id}}" target="_blank" rel="noopener"
+                                <a th:href="@{'/api/upload/view/' + ${file.id}}"
                                    class="flex items-center gap-3 min-w-0 text-left"
-                                   title="Önizlemek için tıklayın">
+                                   th:title="${file.image} ? 'Fotoğraflar arasında gezinmek için tıklayın' : 'Önizlemek için tıklayın'"
+                                   th:target="${file.image} ? null : '_blank'"
+                                   th:rel="${file.image} ? null : 'noopener'"
+                                   th:attr="data-erp-gallery=${file.image} ? '' : null,
+                                            data-erp-gallery-src=${file.image} ? (${file.presignedImageUrl} ?: ${file.filePath}) : null,
+                                            data-erp-gallery-name=${file.image} ? ${file.originalName} : null,
+                                            data-file-id=${file.id}">
                                     <!-- Görsel Önizleme veya Dosya İkonu -->
                                     <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-white border border-slate-200 shadow-2xs">
                                         <img th:if="${file.image}" th:src="${file.presignedImageUrl} ?: ${file.filePath}" alt="Ek" class="w-full h-full object-cover">

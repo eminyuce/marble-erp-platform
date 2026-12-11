@@ -294,10 +294,17 @@
                     <span>Tam sayfada incele</span>
                 </a>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"
+                 data-erp-gallery-root
+                 th:attr="data-erp-gallery-title=${'Blok fotoğrafları · ' + block.blockCode}">
                 <div th:each="img : ${imageFiles}" class="group relative rounded-xl border border-slate-200 overflow-hidden bg-slate-100 shadow-2xs">
-                    <a th:href="@{'/blocks/' + ${block.id} + '/photos/' + ${img.id}}"
-                       class="block w-full aspect-square overflow-hidden relative cursor-pointer focus:outline-hidden">
+                    <a th:href="@{'/api/upload/view/' + ${img.id}}"
+                       class="block w-full aspect-square overflow-hidden relative cursor-pointer focus:outline-hidden"
+                       title="Fotoğraflar arasında gezinmek için tıklayın"
+                       th:attr="data-erp-gallery='',
+                                data-erp-gallery-src=${img.presignedImageUrl} ?: ${img.filePath},
+                                data-erp-gallery-name=${img.originalName},
+                                data-file-id=${img.id}">
                         <img th:src="${img.presignedImageUrl} ?: ${img.filePath}" th:alt="${img.originalName}"
                              class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                         <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">

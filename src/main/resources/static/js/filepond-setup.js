@@ -154,7 +154,7 @@ function initMultiFilePond(inputSelector, containerSelector, entityType, entityI
                                 }
                             }
                             if (fileId) {
-                                rememberUploadedPreview(container, fileId, file.name);
+                                rememberUploadedPreview(container, fileId, file.name, file.type);
                             }
                             load(fileId ? String(fileId) : request.responseText);
                         } catch (err) {
@@ -246,20 +246,60 @@ function deleteAttachedFile(fileId, elementId) {
     });
 }
 
+function isUploadedImage(name, type) {
+    if (window.erpImageGalleryIsImage) {
+        return window.erpImageGalleryIsImage(name, type);
+    }
+    if (type && String(type).indexOf('image/') === 0) {
+        return true;
+    }
+    return /\.(jpe?g|png|gif|webp|svg)$/i.test(name || '');
+}
+
 function openUploadedFile(fileItemOrId) {
     if (fileItemOrId && typeof fileItemOrId === 'object') {
         const serverId = fileItemOrId.serverId;
+        const file = fileItemOrId.file;
+        const image = file && isUploadedImage(file.name, file.type);
+        if (image && window.erpOpenImageGallery) {
+            if (serverId) {
+                const existing = document.querySelector('[data-erp-gallery][data-file-id="' + serverId + '"]');
+                if (existing) {
+                    window.erpOpenImageGallery(existing);
+                    return;
+                }
+            }
+            const stub = document.createElement('a');
+            stub.hidden = true;
+            stub.href = serverId
+                ? '/api/upload/view/' + encodeURIComponent(serverId)
+                : URL.createObjectURL(file);
+            stub.setAttribute('data-erp-gallery', '');
+            stub.setAttribute('data-erp-gallery-src', stub.href);
+            stub.setAttribute('data-erp-gallery-name', file.name || 'Görsel');
+            if (serverId) {
+                stub.setAttribute('data-file-id', String(serverId));
+            }
+            const root = document.querySelector('[data-erp-gallery-root]') || document.body;
+            root.appendChild(stub);
+            window.erpOpenImageGallery(stub);
+            return;
+        }
         if (serverId && /^\d+$/.test(String(serverId))) {
             window.open('/api/upload/view/' + encodeURIComponent(serverId), '_blank', 'noopener');
             return;
         }
-        if (fileItemOrId.file) {
-            const url = URL.createObjectURL(fileItemOrId.file);
-            window.open(url, '_blank', 'noopener');
+        if (file) {
+            window.open(URL.createObjectURL(file), '_blank', 'noopener');
         }
         return;
     }
     if (fileItemOrId) {
+        const existing = document.querySelector('[data-erp-gallery][data-file-id="' + fileItemOrId + '"]');
+        if (existing && window.erpOpenImageGallery) {
+            window.erpOpenImageGallery(existing);
+            return;
+        }
         window.open('/api/upload/view/' + encodeURIComponent(fileItemOrId), '_blank', 'noopener');
     }
 }
@@ -273,7 +313,7 @@ function markFilePreviewable(fileItem) {
     element.style.cursor = 'pointer';
 }
 
-function rememberUploadedPreview(container, fileId, fileName) {
+function rememberUploadedPreview(container, fileId, fileName, fileType) {
     if (!container || !fileId) {
         return;
     }
@@ -284,10 +324,17 @@ function rememberUploadedPreview(container, fileId, fileName) {
     const link = document.createElement('a');
     link.id = linkId;
     link.href = '/api/upload/view/' + encodeURIComponent(fileId);
-    link.target = '_blank';
-    link.rel = 'noopener';
     link.className = 'mt-2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100';
     link.textContent = 'Önizle: ' + (fileName || 'dosya');
+    link.setAttribute('data-file-id', String(fileId));
+    if (isUploadedImage(fileName, fileType)) {
+        link.setAttribute('data-erp-gallery', '');
+        link.setAttribute('data-erp-gallery-src', link.href);
+        link.setAttribute('data-erp-gallery-name', fileName || 'Görsel');
+    } else {
+        link.target = '_blank';
+        link.rel = 'noopener';
+    }
     container.appendChild(link);
 }
 

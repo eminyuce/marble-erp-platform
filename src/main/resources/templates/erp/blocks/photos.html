@@ -44,7 +44,7 @@
             <div class="space-y-2 text-xs sm:text-sm text-slate-700 leading-relaxed">
                 <h4 class="font-bold text-slate-900 text-sm sm:text-base">Fotoğraf nasıl incelenir?</h4>
                 <ul class="space-y-1.5 list-disc list-inside text-slate-600">
-                    <li>Koyu zemin damar ve çatlağı daha net gösterir; büyütmek için görsele tıklayıp yeni sekmede açın.</li>
+                    <li>Görsele tıklayınca fotoğraflar galeride açılır. Sol ve sağ oklarla, veya kenardaki düğmelerle geçilir.</li>
                     <li>Birden fazla fotoğraf varsa alttaki şeritten seçin veya klavyede <strong>sol / sağ ok</strong> kullanın.</li>
                     <li>Bu sayfanın adresi bu fotoğrafa özeldir; saha veya kalite kontrol ile paylaşılabilir.</li>
                 </ul>
@@ -53,7 +53,8 @@
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,280px)] gap-6 items-start">
-        <section class="photo-viewer min-w-0">
+        <section class="photo-viewer min-w-0" data-erp-gallery-root
+                 th:attr="data-erp-gallery-title=${'Blok fotoğrafları · ' + block.blockCode}">
             <div class="photo-viewer-stage relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-lg">
                 <div class="absolute top-3 left-3 z-10 flex items-center gap-2">
                     <span class="px-2.5 py-1 rounded-full bg-black/60 text-emerald-300 text-xs font-mono font-semibold border border-white/10"
@@ -67,8 +68,13 @@
                    aria-label="Önceki fotoğraf">
                     <i data-lucide="chevron-left" class="w-6 h-6"></i>
                 </a>
-                <a th:href="${presignedImageUrl} ?: ${currentImage.filePath}" target="_blank" rel="noopener"
-                   class="block w-full" title="Tam boyutta aç">
+                <a th:href="@{'/api/upload/view/' + ${currentImage.id}}"
+                   class="block w-full" title="Galeride aç"
+                   th:attr="data-erp-gallery='',
+                            data-erp-gallery-src=${presignedImageUrl} ?: ${currentImage.filePath},
+                            data-erp-gallery-name=${currentImage.originalName},
+                            data-erp-gallery-title=${'Blok fotoğrafları · ' + block.blockCode},
+                            data-file-id=${currentImage.id}">
                     <img id="photo-main"
                          th:src="${presignedImageUrl} ?: ${currentImage.filePath}"
                          th:alt="${currentImage.originalName}"
@@ -88,6 +94,10 @@
                 <a th:each="img, iter : ${imageFiles}"
                    th:href="@{'/blocks/' + ${block.id} + '/photos/' + ${img.id}}"
                    class="photo-thumb shrink-0 rounded-xl overflow-hidden border-2 w-20 h-20"
+                   th:attr="data-erp-gallery='',
+                            data-erp-gallery-src=${img.presignedImageUrl} ?: ${img.filePath},
+                            data-erp-gallery-name=${img.originalName},
+                            data-file-id=${img.id}"
                    th:classappend="${img.id == currentImage.id} ? 'is-active border-emerald-400 ring-2 ring-emerald-400/40' : 'border-slate-200 opacity-70 hover:opacity-100'"
                    th:title="${img.originalName}">
                     <img th:src="${img.presignedImageUrl} ?: ${img.filePath}" th:alt="${img.originalName}" class="w-full h-full object-cover">
