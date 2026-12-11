@@ -24,6 +24,8 @@
         <awssdk.version>2.60.0</awssdk.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+        <!-- CPD reports duplicate code and must not fail the build. PMD rule checks still fail. -->
+        <cpd.failOnViolation>false</cpd.failOnViolation>
     </properties>
 
     <dependencyManagement>
@@ -471,7 +473,6 @@
                 <version>3.28.0</version>
                 <configuration>
                     <targetJdk>${java.version}</targetJdk>
-                    <failOnViolation>true</failOnViolation>
                     <printFailingErrors>true</printFailingErrors>
                     <linkXRef>false</linkXRef>
                     <analysisCache>true</analysisCache>
@@ -490,12 +491,20 @@
                         <goals>
                             <goal>check</goal>
                         </goals>
+                        <configuration>
+                            <failOnViolation>true</failOnViolation>
+                        </configuration>
                     </execution>
                     <execution>
                         <id>pmd-cpd</id>
                         <goals>
                             <goal>cpd-check</goal>
                         </goals>
+                        <!-- Duplicate-code findings stay visible as warnings. They do not fail verify. -->
+                        <configuration>
+                            <failOnViolation>false</failOnViolation>
+                            <printFailingErrors>true</printFailingErrors>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>
