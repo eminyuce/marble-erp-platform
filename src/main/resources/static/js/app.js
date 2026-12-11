@@ -754,3 +754,59 @@ window.buildExportFilename = buildExportFilename;
 window.downloadTable = downloadTable;
 window.downloadTableCsv = downloadTableCsv;
 
+function erpConfirm(options) {
+    const dialog = document.getElementById("erp-confirm-dialog");
+    const settings = options || {};
+    if (!dialog || typeof dialog.showModal !== "function") {
+        return Promise.resolve(false);
+    }
+    return new Promise(function (resolve) {
+        const title = document.getElementById("erp-confirm-title");
+        const message = document.getElementById("erp-confirm-message");
+        const ok = document.getElementById("erp-confirm-ok");
+        const cancel = document.getElementById("erp-confirm-cancel");
+        title.textContent = settings.title || "Onay";
+        message.replaceChildren();
+        if (settings.name) {
+            const strong = document.createElement("strong");
+            strong.textContent = settings.name;
+            message.appendChild(strong);
+            message.appendChild(document.createTextNode(" " + (settings.detail || "")));
+        } else {
+            message.textContent = settings.detail || settings.message || "";
+        }
+        ok.textContent = settings.confirmLabel || "Evet";
+        let settled = false;
+        function finish(accepted) {
+            if (settled) {
+                return;
+            }
+            settled = true;
+            if (dialog.open) {
+                dialog.close();
+            }
+            resolve(accepted);
+        }
+        ok.onclick = function () { finish(true); };
+        cancel.onclick = function () { finish(false); };
+        dialog.onclose = function () { finish(false); };
+        dialog.showModal();
+    });
+}
+
+window.erpConfirm = erpConfirm;
+
+function confirmFormAction(button, options) {
+    const form = button && button.form ? button.form : button.closest("form");
+    erpConfirm(options).then(function (accepted) {
+        if (accepted && form) {
+            if (typeof form.reportValidity === "function" && !form.reportValidity()) {
+                return;
+            }
+            form.submit();
+        }
+    });
+}
+
+window.confirmFormAction = confirmFormAction;
+

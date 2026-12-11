@@ -837,7 +837,12 @@
                         }
                     },
                     async triggerBackup() {
-                        if (!confirm('Veritabanının tam yedeği alınıp RustFS nesne depolama alanına aktarılacaktır. Onaylıyor musunuz?')) return;
+                        const accepted = await window.erpConfirm({
+                            title: 'Veritabanı Yedeği',
+                            detail: 'Veritabanının tam yedeği alınıp RustFS nesne depolama alanına aktarılacak. Devam edilsin mi?',
+                            confirmLabel: 'Evet, Yedekle'
+                        });
+                        if (!accepted) return;
                         this.isBackingUp = true;
                         this.statusState = 'RUNNING';
                         this.statusMessage = 'Yedekleme başlatılıyor...';

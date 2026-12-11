@@ -14,7 +14,14 @@
   },
   "dependencies": {
     "@tiptap/core": "3.13.0",
+    "@tiptap/extension-image": "3.13.0",
+    "@tiptap/extension-list": "3.13.0",
+    "@tiptap/extension-mention": "3.13.0",
+    "@tiptap/extension-table": "3.13.0",
+    "@tiptap/extension-text-align": "3.13.0",
+    "@tiptap/extensions": "3.13.0",
     "@tiptap/starter-kit": "3.13.0",
+    "@tiptap/suggestion": "3.13.0",
     "playwright-core": "^1.63.0"
   }
 }

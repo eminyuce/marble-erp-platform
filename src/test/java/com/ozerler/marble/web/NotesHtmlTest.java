@@ -22,10 +22,16 @@ class NotesHtmlTest {
     @DisplayName("Script and javascript links are removed")
     void dangerousMarkupIsRemoved() {
         Assertions.assertThat(notesHtml.render("<script>alert(1)</script><p>Not</p>"))
-                .isEqualTo("<p>Not</p>");
+                .isEqualTo("&lt;script&gt;alert(1)&lt;/script&gt;<p>Not</p>");
         Assertions.assertThat(notesHtml.render("<a href=\"javascript:alert(1)\">bağ</a>"))
                 .doesNotContain("javascript:");
         Assertions.assertThat(notesHtml.render("<a href=\"https://ozerler.example/not\">bağ</a>"))
                 .contains("href=\"https://ozerler.example/not\"");
+        Assertions.assertThat(notesHtml.render("<p style=\"text-align: center\">Orta</p>"))
+                .contains("style=\"text-align: center\"");
+        String taskList = "<ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\">İş</li></ul>";
+        Assertions.assertThat(notesHtml.render(taskList))
+                .contains("data-type=\"taskList\"")
+                .contains("data-checked=\"false\"");
     }
 }

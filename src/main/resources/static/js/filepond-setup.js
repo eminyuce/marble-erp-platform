@@ -211,11 +211,36 @@ function initMultiFilePond(inputSelector, containerSelector, entityType, entityI
 /**
  * Removes an existing attached file via AJAX and removes its card from the UI.
  */
-function deleteAttachedFile(fileId, elementId) {
-    if (!confirm('Bu dosyayı kalıcı olarak silmek istediğinize emin misiniz?')) {
+function deleteAttachedFile(fileId, elementId, fileName) {
+    let id = fileId;
+    let cardId = elementId;
+    let name = fileName;
+    if (fileId && fileId.getAttribute) {
+        id = fileId.getAttribute("data-file-id");
+        cardId = fileId.getAttribute("data-file-card");
+        name = fileId.getAttribute("data-file-name");
+    }
+    const label = name || "Bu dosya";
+    const remove = function () {
+        removeAttachedFile(id, cardId);
+    };
+    if (window.erpConfirm) {
+        window.erpConfirm({
+            title: "Dosyayı Sil",
+            name: label,
+            detail: "dosyasını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+            confirmLabel: "Evet, Sil"
+        }).then(function (accepted) {
+            if (accepted) {
+                remove();
+            }
+        });
         return;
     }
+    remove();
+}
 
+function removeAttachedFile(fileId, elementId) {
     const card = document.getElementById(elementId);
     const headers = getCsrfHeaders();
 

@@ -245,7 +245,9 @@
                                        title="İndir / Görüntüle">
                                         <i data-lucide="download" class="w-4 h-4"></i>
                                     </a>
-                                    <button type="button" th:onclick="'deleteAttachedFile(' + ${file.id} + ', \'attached-file-card-' + ${file.id} + '\')'"
+                                    <button type="button"
+                                            th:attr="data-file-id=${file.id},data-file-card=${'attached-file-card-' + file.id},data-file-name=${file.originalName}"
+                                            onclick="deleteAttachedFile(this)"
                                             class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                                             title="Dosyayı Kaldır">
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>

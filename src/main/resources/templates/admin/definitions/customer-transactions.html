@@ -289,7 +289,7 @@
                         <span th:text="${t.documentNo != null ? t.documentNo : '—'}">FTR-2026-001</span>
                     </td>
                     <td class="py-3 px-4 text-slate-800">
-                        <div class="erp-notes-html font-semibold" th:utext="${@notesHtml.render(t.description)}">Açıklama</div>
+                        <div class="erp-notes-html font-semibold" th:utext="${T(com.ozerler.marble.web.NotesHtml).render(t.description)}">Açıklama</div>
                         <div class="text-[11px] text-slate-400" th:if="${t.notes != null and not t.notes.isEmpty()}" th:text="${t.notes}">Not</div>
                     </td>
                     <td class="py-3 px-4 text-right font-mono font-bold"

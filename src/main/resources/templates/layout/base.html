@@ -671,6 +671,17 @@
     </aside>
 </div>
 
+<dialog id="erp-confirm-dialog" class="erp-dialog-panel">
+    <form method="dialog" class="erp-dialog-body">
+        <h3 id="erp-confirm-title" class="erp-dialog-title">Onay</h3>
+        <p id="erp-confirm-message" class="erp-dialog-lead"></p>
+        <div class="erp-dialog-actions">
+            <button type="button" id="erp-confirm-cancel" class="erp-btn-secondary">Vazgeç</button>
+            <button type="button" id="erp-confirm-ok" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold cursor-pointer">Evet, Sil</button>
+        </div>
+    </form>
+</dialog>
+
 <script th:src="@{/vendor/htmx.min.js}"></script>
 <script th:src="@{/js/help-panel.js(v=${assetVersion})}"></script>
 <script th:src="@{/js/change-password-form.js(v=${assetVersion})}"></script>

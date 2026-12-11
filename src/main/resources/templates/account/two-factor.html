@@ -60,7 +60,7 @@
                 </p>
                 <form th:unless="${status.enforced}" th:action="@{/account/2fa/disable}" method="post" id="disableTwoFactorForm"
                       class="erp-form-grid"
-                      @submit="if (!confirm('İki faktörlü doğrulama kapatılacak ve yedek kodlar silinecek. Emin misiniz?')) $event.preventDefault()">
+                      @submit.prevent="window.erpConfirm({ title: 'İki faktörlü doğrulamayı kapat', detail: 'İki faktörlü doğrulama kapatılacak ve yedek kodlar silinecek. Devam edilsin mi?', confirmLabel: 'Evet, Kapat' }).then(ok => { if (ok && $el.reportValidity()) $el.submit() })">
                     <div class="erp-form-field">
                         <label class="erp-form-label" for="currentPassword">Mevcut şifre <span class="req">*</span></label>
                         <input type="password" id="currentPassword" name="currentPassword" required

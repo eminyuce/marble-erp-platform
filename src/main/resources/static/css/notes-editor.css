@@ -16,8 +16,14 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 8px;
-    border-bottom: 1px solid #e2e8f0;
+    border-top: 1px solid #e2e8f0;
     background: #f8fafc;
+}
+
+.erp-notes-editor__bar button.is-active {
+    border-color: #2b6cb0;
+    background: #2b6cb0;
+    color: #fff;
 }
 
 .erp-notes-editor__bar button {
@@ -70,4 +76,93 @@
 
 .erp-notes-html p:last-child {
     margin-bottom: 0;
+}
+
+.erp-notes-editor .ProseMirror p.is-editor-empty:first-child::before,
+.erp-notes-editor .ProseMirror.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.erp-notes-editor__meta {
+    padding: 4px 12px 8px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+    background: #f8fafc;
+}
+
+.erp-notes-editor table,
+.erp-notes-html table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 0.5rem;
+}
+
+.erp-notes-editor td,
+.erp-notes-editor th,
+.erp-notes-html td,
+.erp-notes-html th {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    vertical-align: top;
+}
+
+.erp-notes-editor img,
+.erp-notes-html img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.erp-mention,
+.erp-notes-html span[data-type="mention"] {
+    padding: 0 4px;
+    border-radius: 6px;
+    background: #dbeafe;
+    color: #1e3a8a;
+    font-weight: 700;
+}
+
+.erp-notes-editor ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0;
+}
+
+.erp-notes-editor ul[data-type="taskList"] li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.erp-mention-popup {
+    position: fixed;
+    z-index: 10000;
+    min-width: 180px;
+    max-height: 220px;
+    overflow: auto;
+    padding: 4px;
+    border: 1px solid #d6deea;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+.erp-mention-popup button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.erp-mention-popup button:hover {
+    background: #eff6ff;
 }

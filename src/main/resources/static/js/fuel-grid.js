@@ -221,8 +221,17 @@ function reloadFuelGrid() {
 function confirmFuelDelete(id, machineName, litres) {
     if (window.fuelAlpineComponent) {
         window.fuelAlpineComponent.openDeleteModal(id, machineName, litres);
-    } else if (confirm(`Bu mazot dolum kaydını (${machineName} - ${litres} L) silmek istediğinize emin misiniz?`)) {
-        submitFuelDelete(id);
+    } else {
+        window.erpConfirm({
+            title: "Mazot Kaydını Sil",
+            name: (machineName || "Makine") + " · " + (litres || "0") + " L",
+            detail: "mazot dolum kaydını silmek istediğinize emin misiniz?",
+            confirmLabel: "Evet, Sil"
+        }).then(function (accepted) {
+            if (accepted) {
+                submitFuelDelete(id);
+            }
+        });
     }
 }
 

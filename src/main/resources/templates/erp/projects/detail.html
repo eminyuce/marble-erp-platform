@@ -289,7 +289,7 @@
                 <tbody class="divide-y divide-slate-100 font-medium">
                     <tr th:each="st : ${siteStockItems}" class="hover:bg-slate-50 transition">
                         <td class="py-2.5 px-3 font-mono font-bold text-slate-900" th:text="${st.itemCode}">EBT-01</td>
-                        <td class="erp-notes-html py-2.5 px-3 font-bold text-slate-900" th:utext="${@notesHtml.render(st.description)}">Traverten Basamak</td>
+                        <td class="erp-notes-html py-2.5 px-3 font-bold text-slate-900" th:utext="${T(com.ozerler.marble.web.NotesHtml).render(st.description)}">Traverten Basamak</td>
                         <td class="py-2.5 px-3 text-slate-600" th:text="${st.stoneType != null ? st.stoneType : '—'}">Traverten</td>
                         <td class="py-2.5 px-3 font-mono text-slate-600" th:text="${(st.thicknessCm != null ? st.thicknessCm + 'x' : '') + (st.widthCm != null ? st.widthCm + 'x' : '') + (st.lengthCm != null ? st.lengthCm + ' cm' : '—')}">2x60x60 cm</td>
                         <td class="py-2.5 px-3 text-right font-black font-mono text-emerald-700 bg-emerald-50/30" th:text="${#numbers.formatDecimal(st.quantity, 1, 'POINT', 2, 'COMMA') + ' ' + (st.unit != null ? st.unit : 'm²')}">12,50 m²</td>
