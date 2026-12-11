@@ -16,8 +16,12 @@ RUN npm run build
 FROM maven:3.9.16-eclipse-temurin-25-noble AS build
 WORKDIR /build
 
+COPY --chmod=755 scripts/mvn-retry.sh /usr/local/bin/mvn-retry
 COPY pom.xml .
-RUN mvn -B -DskipTests dependency:resolve
+# version-bump.yml rewrites pom.xml on every main push, so this layer misses
+# the BuildKit cache and downloads from Maven Central again. Shared GitHub
+# Actions IPs often get HTTP 429; mvn-retry waits that out.
+RUN mvn-retry -B -DskipTests dependency:resolve
 COPY src ./src
 COPY --from=frontend /src/src/main/resources/static/css/app.css src/main/resources/static/css/app.css
 # .git is not in the image context. The publish workflow passes GIT_COMMIT_SHA.
@@ -25,7 +29,7 @@ ARG GIT_COMMIT_SHA=unknown
 RUN printf 'git.commit.id=%s\n' "$GIT_COMMIT_SHA" > src/main/resources/git.properties
 # Checkstyle runs during mvn package (validate) and reads config/checkstyle/.
 COPY config ./config
-RUN mvn -B -DskipTests package
+RUN mvn-retry -B -DskipTests package
 
 FROM eclipse-temurin:25-jre-noble AS runtime
 WORKDIR /app

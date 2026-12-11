@@ -455,7 +455,7 @@ public class FactoryStockService extends AbstractService {
     @Transactional(readOnly = true)
     public List<GroupedSlabStock> getGroupedFactorySlabs(
             SlabStatus status, Long customerId, boolean generalStockOnly, String search) {
-        boolean excludeDepleted = (status == null);
+        boolean excludeDepleted = status == null;
         List<Slab> slabs = slabRepository.findSlabsForLocation(
                 StockLocationType.SLAB_STOCK_YARD, true, status, excludeDepleted, customerId, generalStockOnly, search);
         return groupSlabs(slabs);
@@ -464,7 +464,7 @@ public class FactoryStockService extends AbstractService {
     @Transactional(readOnly = true)
     public List<GroupedSlabStock> getGroupedWorkshopSlabs(
             SlabStatus status, Long customerId, boolean generalStockOnly, String search) {
-        boolean excludeDepleted = (status == null);
+        boolean excludeDepleted = status == null;
         List<Slab> slabs = slabRepository.findSlabsForLocation(
                 StockLocationType.WORKSHOP_STOCK, false, status, excludeDepleted, customerId, generalStockOnly, search);
         return groupSlabs(slabs);
@@ -719,12 +719,6 @@ public class FactoryStockService extends AbstractService {
                 savedSlabs.add(merged);
             } else {
                 String slabCode = UniqueCodes.yearly("SLB", slabRepository::existsBySlabCode);
-                SlabStatus status;
-                if (customer != null) {
-                    status = SlabStatus.RESERVED;
-                } else {
-                    status = SlabStatus.AVAILABLE;
-                }
                 Slab slab = Slab.builder()
                         .slabCode(slabCode)
                         .productionOrder(order)
