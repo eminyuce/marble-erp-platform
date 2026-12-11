@@ -3,12 +3,222 @@
       layout:decorate="~{layout/base}">
 <head>
     <title th:text="${'İş Emri ' + order.orderNumber + ' | Özerler Mermer ERP'}">İş Emri Detayı</title>
+    <style>
+        .wo-print-only {
+            display: none;
+        }
+        .wo-print-only-cell {
+            display: none;
+        }
+        .wo-dim-table th,
+        .wo-dim-table td {
+            vertical-align: middle;
+        }
+        .wo-dim-cell {
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm 11mm;
+            }
+            .wo-detail-wrap {
+                max-width: none !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .wo-sheet-card {
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+            .wo-print-only {
+                display: block !important;
+            }
+            .wo-print-only-flex {
+                display: flex !important;
+            }
+            .wo-print-only-grid {
+                display: grid !important;
+            }
+            .wo-print-only-cell {
+                display: table-cell !important;
+            }
+            .wo-print-header {
+                display: flex !important;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 16px;
+                padding-bottom: 10px;
+                margin-bottom: 12px;
+                border-bottom: 2px solid #0f172a;
+            }
+            .wo-print-brand {
+                font-size: 16px;
+                font-weight: 900;
+                letter-spacing: 0.04em;
+                color: #000000;
+                text-transform: uppercase;
+            }
+            .wo-print-subtitle {
+                font-size: 11px;
+                font-weight: 700;
+                color: #334155;
+                margin-top: 2px;
+            }
+            .wo-print-order-box {
+                border: 2px solid #0f172a;
+                padding: 6px 12px;
+                text-align: right;
+                min-width: 185px;
+            }
+            .wo-print-order-no {
+                font-size: 15px;
+                font-weight: 900;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                color: #000000;
+            }
+            .wo-print-order-meta {
+                font-size: 10px;
+                color: #334155;
+                margin-top: 2px;
+            }
+            .wo-meta-grid {
+                display: grid !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                gap: 8px 14px !important;
+                padding: 8px 10px !important;
+                border: 1px solid #475569 !important;
+                border-radius: 0 !important;
+                margin-bottom: 12px !important;
+                background: #ffffff !important;
+            }
+            .wo-meta-label {
+                font-size: 9px !important;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                color: #475569 !important;
+            }
+            .wo-meta-value {
+                font-size: 11.5px !important;
+                color: #000000 !important;
+                font-weight: 800 !important;
+            }
+            .wo-table-frame {
+                border: 1.5px solid #0f172a !important;
+                border-radius: 0 !important;
+                overflow: visible !important;
+            }
+            .wo-dim-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 11px !important;
+            }
+            .wo-dim-table thead {
+                display: table-header-group;
+            }
+            .wo-dim-table tfoot {
+                display: table-row-group;
+            }
+            .wo-dim-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .wo-dim-table th {
+                background: #e2e8f0 !important;
+                color: #000000 !important;
+                border: 1px solid #334155 !important;
+                padding: 6px 6px !important;
+                font-size: 10px !important;
+                font-weight: 800 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .wo-dim-table td {
+                border: 1px solid #64748b !important;
+                padding: 6px 6px !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+            }
+            .wo-dim-table tfoot td {
+                background: #f1f5f9 !important;
+                border-top: 2px solid #0f172a !important;
+                font-weight: 900 !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .wo-dim-strong {
+                font-size: 12.5px !important;
+                font-weight: 900 !important;
+                color: #000000 !important;
+            }
+            .wo-badge-plain {
+                background: transparent !important;
+                border: none !important;
+                padding: 0 !important;
+                color: #000000 !important;
+                font-weight: 700 !important;
+            }
+            .wo-check-box {
+                display: inline-block;
+                width: 14px;
+                height: 14px;
+                border: 1.5px solid #0f172a;
+                vertical-align: middle;
+            }
+            .wo-notes-box,
+            .wo-stock-box {
+                border: 1px solid #475569 !important;
+                border-radius: 0 !important;
+                background: #ffffff !important;
+                padding: 8px 10px !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .wo-print-signatures {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 18px;
+                margin-top: 22px;
+                padding-top: 10px;
+                border-top: 1px solid #94a3b8;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .wo-sign-box {
+                border: 1px solid #64748b;
+                padding: 8px 10px;
+                min-height: 64px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+            .wo-sign-title {
+                font-size: 10px;
+                font-weight: 800;
+                text-transform: uppercase;
+                color: #0f172a;
+                border-bottom: 1px dotted #94a3b8;
+                padding-bottom: 3px;
+            }
+            .wo-sign-line {
+                font-size: 9px;
+                color: #475569;
+                margin-top: 26px;
+            }
+        }
+    </style>
 </head>
 <body>
-<div layout:fragment="content" class="erp-detail-page max-w-4xl mx-auto space-y-6">
+<div layout:fragment="content" class="erp-detail-page wo-detail-wrap max-w-5xl mx-auto space-y-6">
 
-    <!-- Header & Breadcrumb -->
-    <div class="erp-detail-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <!-- Header & Breadcrumb (Ekranda görünür, çıktıda gizlenir) -->
+    <div class="erp-detail-header no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('İş Emirleri', '/work-orders', ${order.orderNumber})}"></div>
             <h2 class="admin-page-title text-2xl font-black text-slate-900 mt-2 flex items-center gap-2">
@@ -16,7 +226,7 @@
                 <span th:text="${order.orderNumber}">WO-2026-0001</span>
             </h2>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
             <span class="px-3 py-1.5 text-xs font-bold rounded-xl"
                   th:classappend="${order.status != null and order.status.name() == 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : (order.status != null and order.status.name() == 'APPROVED' ? 'bg-teal-100 text-teal-800' : (order.status != null and order.status.name() == 'IN_PRODUCTION' ? 'bg-blue-100 text-blue-800' : (order.status != null and order.status.name() == 'DISPATCHED' ? 'bg-purple-100 text-purple-800' : 'bg-amber-100 text-amber-800')))}"
                   th:text="${order.status != null ? order.status.label : 'Yeni'}">Yeni</span>
@@ -45,142 +255,225 @@
                 </button>
             </form>
 
-            <button type="button" onclick="window.print()" class="erp-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
+            <a th:href="@{'/work-orders/' + ${order.id} + '/print'}" target="_blank"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                <span>İmalat Çıktısı / Özelleştir</span>
+            </a>
+
+            <button type="button" onclick="window.print()"
+                    class="erp-btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 transition cursor-pointer">
                 <i data-lucide="printer" class="w-4 h-4 text-slate-600"></i>
-                <span>Yazdır</span>
+                <span>Hızlı Yazdır</span>
             </button>
         </div>
     </div>
 
-    <!-- İş Emri Kartı -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+    <!-- İş Emri Kartı (Yazdırılabilir Ana İmalat Belgesi) -->
+    <div class="wo-sheet-card bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
 
-        <!-- 1. Üst Bilgiler -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 pb-6 border-b border-slate-100 text-xs">
+        <!-- Yalnızca Yazdırmada Görünen İmalat Fişi Başlığı -->
+        <div class="wo-print-only wo-print-header">
             <div>
-                <span class="text-slate-400 block font-semibold">Departman</span>
-                <span class="font-bold text-sm text-slate-900" th:text="${order.department != null ? order.department.displayName : 'Fabrika'}">Fabrika</span>
-            </div>
-            <div>
-                <span class="text-slate-400 block font-semibold">Müşteri / Cari</span>
-                <span class="font-bold text-sm text-slate-900" th:text="${order.customerNameForView}">ABC Marble</span>
-            </div>
-            <div>
-                <span class="text-slate-400 block font-semibold">Sipariş Tarihi</span>
-                <span class="font-bold text-sm text-slate-900" th:text="${order.orderDate != null ? #temporals.format(order.orderDate, 'dd.MM.yyyy') : '—'}">01.09.2026</span>
-            </div>
-            <div>
-                <span class="text-slate-400 block font-semibold">Termin Tarihi</span>
-                <span class="font-bold text-sm text-indigo-700" th:text="${order.dueDate != null ? #temporals.format(order.dueDate, 'dd.MM.yyyy') : '—'}">15.09.2026</span>
-            </div>
-        </div>
-
-        <!-- 2. Taş Özellikleri & Operasyonlar -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-slate-100">
-            <div>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Taş Özellikleri & Ölçüler</h4>
-                <div class="space-y-2 text-xs">
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-500">Taş Türü:</span>
-                        <span class="font-bold text-slate-900" th:text="${order.stoneType != null ? order.stoneType : '—'}">Traverten</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-500">Renk / Kalite:</span>
-                        <span class="font-bold text-slate-900" th:text="${order.colorQuality != null ? order.colorQuality : '—'}">Açık Krem</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-500">Ölçüler (Kalınlık × En × Boy):</span>
-                        <span class="font-bold text-slate-900"
-                              th:text="${order.thicknessCm != null ? order.thicknessCm + 'cm ' : ''} + (${order.widthCm != null and order.lengthCm != null ? (order.widthCm + '×' + order.lengthCm + 'cm') : ''})">2cm 60×60cm</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-500">Planlanan Miktar:</span>
-                        <span class="font-black text-indigo-600 text-sm"
-                              th:text="${order.plannedQuantity != null ? #numbers.formatDecimal(order.plannedQuantity, 1, 'POINT', 2, 'COMMA') + ' ' + (order.quantityUnit != null ? order.quantityUnit : 'm²') : '—'}">50,00 m²</span>
-                    </div>
+                <div class="wo-print-brand">ÖZERLER MERMER</div>
+                <div class="wo-print-subtitle">
+                    İMALAT ÖLÇÜ &amp; İŞ EMRİ FİŞİ —
+                    <span th:text="${order.department != null ? order.department.displayName : 'Fabrika'}">Fabrika</span>
+                </div>
+                <div class="wo-print-order-meta">
+                    Durum: <strong th:text="${order.status != null ? order.status.label : 'Yeni'}">Yeni</strong>
+                    • Yazdırma: <span th:text="${printedAt != null ? #temporals.format(printedAt, 'dd.MM.yyyy HH:mm') : ''}">10.12.2026 15:20</span>
                 </div>
             </div>
-
-            <div>
-                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Yüzey & Kenar İşlemleri</h4>
-                <div class="space-y-2 text-xs">
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-500">Yüzey İşlemi:</span>
-                        <span class="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200" th:text="${order.surfaceOperation != null ? order.surfaceOperation : 'Standart'}">Cilalı</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-500">Kenar İşlemi:</span>
-                        <span class="px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-50 text-blue-800 border border-blue-200" th:text="${order.edgeOperation != null ? order.edgeOperation : 'Standart'}">Pahlı</span>
-                    </div>
-                    <div class="flex justify-between py-1 border-b border-slate-50">
-                        <span class="text-slate-500">Sorumlu Kişi:</span>
-                        <span class="font-semibold text-slate-900" th:text="${order.responsiblePerson != null ? order.responsiblePerson : '—'}">Usta</span>
-                    </div>
-                    <div class="py-1 border-b border-slate-50">
-                        <span class="text-slate-500 block mb-1">Açıklama &amp; Ölçü Detayı:</span>
-                        <div class="text-slate-800 whitespace-pre-line font-mono text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200"
-                             th:text="${order.notes != null ? order.notes : '—'}">—</div>
-                    </div>
+            <div class="wo-print-order-box">
+                <div class="wo-meta-label">İş Emri No</div>
+                <div class="wo-print-order-no" th:text="${order.orderNumber}">WO-2026-0001</div>
+                <div class="wo-print-order-meta">
+                    Termin: <strong th:text="${order.dueDate != null ? #temporals.format(order.dueDate, 'dd.MM.yyyy') : '—'}">15.09.2026</strong>
                 </div>
             </div>
         </div>
 
-        <!-- Sipariş Kalemleri ve İşlem Detayları -->
-        <div th:if="${order.items != null and not #lists.isEmpty(order.items)}" class="border-t border-slate-100 pt-6">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3 flex items-center gap-1.5">
-                <i data-lucide="ruler" class="w-4 h-4 text-indigo-600"></i>
-                <span>Sipariş Ebat, Adet ve İşlem Satırları</span>
-            </h4>
-            <div class="overflow-x-auto rounded-xl border border-slate-200">
-                <table class="w-full text-left text-xs border-collapse">
-                    <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase text-[11px]">
+        <!-- 1. Özet Üst Bilgiler (Taş, Departman, Müşteri, Tarihler) -->
+        <div class="wo-meta-grid grid grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50/80 border border-slate-200 text-xs">
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Departman</span>
+                <span class="wo-meta-value font-bold text-sm text-slate-900"
+                      th:text="${order.department != null ? order.department.displayName : 'Fabrika'}">Fabrika</span>
+            </div>
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Müşteri / Cari</span>
+                <span class="wo-meta-value font-bold text-sm text-slate-900"
+                      th:text="${order.customerNameForView != null ? order.customerNameForView : '—'}">ABC Marble</span>
+            </div>
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Sipariş Tarihi</span>
+                <span class="wo-meta-value font-bold text-sm text-slate-900"
+                      th:text="${order.orderDate != null ? #temporals.format(order.orderDate, 'dd.MM.yyyy') : '—'}">01.09.2026</span>
+            </div>
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Termin Tarihi</span>
+                <span class="wo-meta-value font-bold text-sm text-indigo-700"
+                      th:text="${order.dueDate != null ? #temporals.format(order.dueDate, 'dd.MM.yyyy') : '—'}">15.09.2026</span>
+            </div>
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Taş Türü</span>
+                <span class="wo-meta-value font-bold text-sm text-slate-900"
+                      th:text="${order.stoneType != null and not #strings.isEmpty(order.stoneType) ? order.stoneType : '—'}">Traverten</span>
+            </div>
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Renk / Kalite</span>
+                <span class="wo-meta-value font-bold text-sm text-slate-900"
+                      th:text="${order.colorQuality != null and not #strings.isEmpty(order.colorQuality) ? order.colorQuality : '—'}">Açık Krem</span>
+            </div>
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Sorumlu Kişi / Usta</span>
+                <span class="wo-meta-value font-bold text-sm text-slate-900"
+                      th:text="${order.responsiblePerson != null and not #strings.isEmpty(order.responsiblePerson) ? order.responsiblePerson : '—'}">Usta</span>
+            </div>
+            <div>
+                <span class="wo-meta-label text-slate-500 block font-semibold">Planlanan Toplam</span>
+                <span class="wo-meta-value font-black text-sm text-indigo-700"
+                      th:text="${order.plannedQuantity != null ? order.formattedPlannedQuantity + ' ' + order.displayQuantityUnit : '—'}">50,00 m²</span>
+            </div>
+        </div>
+
+        <!-- 2. İMALAT ÖLÇÜ VE EBAT LİSTESİ (Çoklu Kalemler veya Tek Ölçü Fallback) -->
+        <div th:if="${order.hasItems or order.hasSingleDimensionFallback}" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="ruler" class="w-4 h-4 text-indigo-600 no-print"></i>
+                    <span>İmalat Ölçü, Adet ve İşlem Listesi</span>
+                </h4>
+                <div class="flex items-center gap-3 text-xs font-bold text-slate-600" th:if="${order.hasItems}">
+                    <span>Kalem: <strong class="text-slate-900 font-mono" th:text="${order.totalItemCount}">1</strong></span>
+                    <span>•</span>
+                    <span>Toplam Adet: <strong class="text-slate-900 font-mono" th:text="${order.formattedTotalPieces}">10</strong></span>
+                    <span>•</span>
+                    <span>Toplam Alan: <strong class="text-indigo-700 font-mono" th:text="${order.formattedTotalM2} + ' m²'">7,20 m²</strong></span>
+                    <span>•</span>
+                    <span>Toplam Metretül: <strong class="text-blue-700 font-mono" th:text="${order.formattedTotalMt} + ' m.t.'">12,00 m.t.</strong></span>
+                </div>
+            </div>
+
+            <div class="wo-table-frame overflow-x-auto rounded-xl border border-slate-200">
+                <table class="wo-dim-table w-full text-left text-xs border-collapse">
+                    <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px]">
                         <tr>
-                            <th class="py-2.5 px-3 w-8 text-center">#</th>
-                            <th class="py-2.5 px-3">Ebat (Kalınlık × En × Boy)</th>
-                            <th class="py-2.5 px-3 text-right">Adet</th>
-                            <th class="py-2.5 px-3 text-right">Hesaplanan Alan</th>
-                            <th class="py-2.5 px-3 text-right">Hesaplanan Metretül</th>
-                            <th class="py-2.5 px-3">Yüzey İşlemi</th>
-                            <th class="py-2.5 px-3">Kenar İşlemi</th>
-                            <th class="py-2.5 px-3">Mahâl / Not</th>
+                            <th class="py-2.5 px-2.5 w-8 text-center">#</th>
+                            <th class="py-2.5 px-2.5 text-right">Kalınlık (cm)</th>
+                            <th class="py-2.5 px-2.5 text-right">En (cm)</th>
+                            <th class="py-2.5 px-2.5 text-right">Boy (cm)</th>
+                            <th class="py-2.5 px-2.5 text-right">Adet</th>
+                            <th class="py-2.5 px-2.5 text-right">Alan (m²)</th>
+                            <th class="py-2.5 px-2.5 text-right">Metretül</th>
+                            <th class="py-2.5 px-2.5">Yüzey İşlemi</th>
+                            <th class="py-2.5 px-2.5">Kenar İşlemi</th>
+                            <th class="py-2.5 px-2.5">Mahâl / Not</th>
+                            <th class="py-2.5 px-2 text-center w-12 wo-print-only-cell">Kontrol</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+
+                    <!-- Çoklu Ebat Satırları -->
+                    <tbody th:if="${order.hasItems}" class="divide-y divide-slate-200">
                         <tr th:each="it, stat : ${order.items}" class="hover:bg-slate-50/70 transition font-medium">
-                            <td class="p-2.5 text-center font-bold text-slate-400 font-mono" th:text="${stat.index + 1}">1</td>
-                            <td class="p-2.5 font-bold text-slate-900"
-                                th:text="${(it.thicknessCm != null ? it.thicknessCm + 'cm ' : '') + it.widthCm + ' × ' + it.lengthCm + ' cm'}">2cm 60×120 cm</td>
-                            <td class="p-2.5 text-right font-black font-mono text-slate-800" th:text="${it.pieceCount}">10</td>
-                            <td class="p-2.5 text-right font-mono font-bold text-indigo-700"
-                                th:text="${it.calculatedM2 != null ? #numbers.formatDecimal(it.calculatedM2, 1, 'POINT', 2, 'COMMA') + ' m²' : '—'}">7,20 m²</td>
-                            <td class="p-2.5 text-right font-mono font-bold text-blue-700"
-                                th:text="${it.calculatedMt != null ? #numbers.formatDecimal(it.calculatedMt, 1, 'POINT', 2, 'COMMA') + ' m.t.' : '—'}">12,00 m.t.</td>
+                            <td class="p-2.5 text-center font-bold text-slate-500 font-mono" th:text="${stat.index + 1}">1</td>
+                            <td class="p-2.5 text-right font-mono font-bold text-slate-900 wo-dim-cell wo-dim-strong"
+                                th:text="${it.formattedThicknessCm}">2</td>
+                            <td class="p-2.5 text-right font-mono font-black text-slate-950 wo-dim-cell wo-dim-strong"
+                                th:text="${it.formattedWidthCm}">60</td>
+                            <td class="p-2.5 text-right font-mono font-black text-slate-950 wo-dim-cell wo-dim-strong"
+                                th:text="${it.formattedLengthCm}">120</td>
+                            <td class="p-2.5 text-right font-mono font-black text-slate-950 wo-dim-cell wo-dim-strong"
+                                th:text="${it.formattedPieceCount}">10</td>
+                            <td class="p-2.5 text-right font-mono font-bold text-indigo-700 wo-dim-cell"
+                                th:text="${it.calculatedM2 != null ? it.formattedM2 + ' m²' : '—'}">7,20 m²</td>
+                            <td class="p-2.5 text-right font-mono font-bold text-blue-700 wo-dim-cell"
+                                th:text="${it.calculatedMt != null ? it.formattedMt + ' m.t.' : '—'}">12,00 m.t.</td>
                             <td class="p-2.5">
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                      th:text="${it.surfaceOperation + (it.surfaceUnit != null ? ' (' + it.surfaceUnit + ')' : '')}">Cilalı (m²)</span>
+                                <span class="wo-badge-plain px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                      th:text="${(it.surfaceOperation != null and not #strings.isEmpty(it.surfaceOperation) ? it.surfaceOperation : 'Standart') + (not #strings.isEmpty(it.displaySurfaceUnit) ? ' (' + it.displaySurfaceUnit + ')' : '')}">Cilalı (m²)</span>
                             </td>
                             <td class="p-2.5">
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200"
-                                      th:text="${it.edgeOperation != null ? it.edgeOperation : 'Pah'}">Pah</span>
+                                <span class="wo-badge-plain px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200"
+                                      th:text="${it.edgeOperation != null and not #strings.isEmpty(it.edgeOperation) ? it.edgeOperation : 'Standart'}">Pah</span>
                             </td>
-                            <td class="p-2.5 text-slate-600" th:text="${it.notes != null and not #strings.isEmpty(it.notes) ? it.notes : '—'}">—</td>
+                            <td class="p-2.5 text-slate-700"
+                                th:text="${it.notes != null and not #strings.isEmpty(it.notes) ? it.notes : '—'}">—</td>
+                            <td class="p-2 text-center wo-print-only-cell">
+                                <span class="wo-check-box" aria-hidden="true"></span>
+                            </td>
                         </tr>
                     </tbody>
+
+                    <!-- Tek Ölçülü İş Emri Fallback Satırı -->
+                    <tbody th:if="${order.hasSingleDimensionFallback}" class="divide-y divide-slate-200">
+                        <tr class="font-medium">
+                            <td class="p-2.5 text-center font-bold text-slate-500 font-mono">1</td>
+                            <td class="p-2.5 text-right font-mono font-bold text-slate-900 wo-dim-cell wo-dim-strong"
+                                th:text="${order.formattedThicknessCm}">2</td>
+                            <td class="p-2.5 text-right font-mono font-black text-slate-950 wo-dim-cell wo-dim-strong"
+                                th:text="${order.formattedWidthCm}">60</td>
+                            <td class="p-2.5 text-right font-mono font-black text-slate-950 wo-dim-cell wo-dim-strong"
+                                th:text="${order.formattedLengthCm}">60</td>
+                            <td class="p-2.5 text-right font-mono font-black text-slate-950 wo-dim-cell wo-dim-strong"
+                                th:text="${order.displayQuantityUnit == 'adet' and order.plannedQuantity != null ? order.formattedPlannedQuantity : '—'}">—</td>
+                            <td class="p-2.5 text-right font-mono font-bold text-indigo-700 wo-dim-cell"
+                                th:text="${order.displayQuantityUnit == 'm²' and order.plannedQuantity != null ? order.formattedPlannedQuantity + ' m²' : '—'}">50,00 m²</td>
+                            <td class="p-2.5 text-right font-mono font-bold text-blue-700 wo-dim-cell"
+                                th:text="${order.displayQuantityUnit == 'm.t.' and order.plannedQuantity != null ? order.formattedPlannedQuantity + ' m.t.' : '—'}">—</td>
+                            <td class="p-2.5">
+                                <span class="wo-badge-plain px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                      th:text="${order.surfaceOperation != null and not #strings.isEmpty(order.surfaceOperation) ? order.surfaceOperation : 'Standart'}">Cilalı</span>
+                            </td>
+                            <td class="p-2.5">
+                                <span class="wo-badge-plain px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200"
+                                      th:text="${order.edgeOperation != null and not #strings.isEmpty(order.edgeOperation) ? order.edgeOperation : 'Standart'}">Pah</span>
+                            </td>
+                            <td class="p-2.5 text-slate-700">—</td>
+                            <td class="p-2 text-center wo-print-only-cell">
+                                <span class="wo-check-box" aria-hidden="true"></span>
+                            </td>
+                        </tr>
+                    </tbody>
+
+                    <!-- Alt Toplam Satırı -->
+                    <tfoot th:if="${order.hasItems}" class="bg-slate-50 border-t-2 border-slate-300 font-black text-slate-900">
+                        <tr>
+                            <td colspan="4" class="py-2.5 px-3 text-right uppercase tracking-wide text-[11px]">
+                                TOPLAM (<span th:text="${order.totalItemCount}">1</span> kalem)
+                            </td>
+                            <td class="py-2.5 px-2.5 text-right font-mono wo-dim-cell wo-dim-strong"
+                                th:text="${order.formattedTotalPieces}">10</td>
+                            <td class="py-2.5 px-2.5 text-right font-mono text-indigo-700 wo-dim-cell"
+                                th:text="${order.formattedTotalM2} + ' m²'">7,20 m²</td>
+                            <td class="py-2.5 px-2.5 text-right font-mono text-blue-700 wo-dim-cell"
+                                th:text="${order.formattedTotalMt} + ' m.t.'">12,00 m.t.</td>
+                            <td colspan="3" class="py-2.5 px-2.5"></td>
+                            <td class="py-2.5 px-2 wo-print-only-cell"></td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </div>
 
         <!-- 3. Bağlantılı Hammadde / Stok Bilgisi -->
         <div th:if="${order.sourceSlab != null or order.sourceStockItem != null or order.sourceBlock != null}"
-             class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 text-xs space-y-2">
+             class="wo-stock-box bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 text-xs space-y-2">
             <h4 class="font-bold text-indigo-950 flex items-center gap-1.5">
-                <i data-lucide="package-check" class="w-4 h-4 text-indigo-600"></i>
-                <span>İş Emrine Bağlanan Stok & Hammadde</span>
+                <i data-lucide="package-check" class="w-4 h-4 text-indigo-600 no-print"></i>
+                <span>İş Emrine Bağlanan Stok &amp; Hammadde</span>
             </h4>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div th:if="${order.sourceBlock != null}">
+                    <span class="text-indigo-700 block">Kullanılan Blok:</span>
+                    <span class="font-bold text-slate-900 font-mono"
+                          th:text="${order.sourceBlock.blockCode + (order.sourceBlock.stoneType != null ? ' — ' + order.sourceBlock.stoneType : '')}">BLK-001</span>
+                </div>
                 <div th:if="${order.sourceSlab != null}">
                     <span class="text-indigo-700 block">Kullanılan Plaka:</span>
-                    <span class="font-bold text-slate-900 font-mono" th:text="${order.sourceSlab.slabCode}">PL-001</span>
+                    <span class="font-bold text-slate-900 font-mono"
+                          th:text="${order.sourceSlab.slabCode + (order.sourceSlab.stoneType != null ? ' — ' + order.sourceSlab.stoneType : '')}">PL-001</span>
                 </div>
                 <div th:if="${order.sourceStockItem != null}">
                     <span class="text-indigo-700 block">Kullanılan Ebatlı Ürün:</span>
@@ -188,13 +481,48 @@
                 </div>
                 <div th:if="${order.usedQuantity != null}">
                     <span class="text-indigo-700 block">Stoktan Düşülen Miktar:</span>
-                    <span class="font-black text-rose-700" th:text="${#numbers.formatDecimal(order.usedQuantity, 1, 'POINT', 2, 'COMMA')} + ' m²'">5,04 m²</span>
+                    <span class="font-black text-rose-700" th:text="${order.formattedUsedQuantity} + ' ' + ${order.sourceBlock != null ? 'ton' : 'm²'}">5,04 m²</span>
                 </div>
             </div>
         </div>
 
-        <!-- 4. Durum Değiştirme Formu -->
-        <div class="border-t border-slate-100 pt-6">
+        <!-- 4. Açıklama & İmalat Notları -->
+        <div class="wo-notes-box rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs"
+             th:classappend="${order.notes == null or #strings.isEmpty(order.notes) ? 'no-print' : ''}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <span class="font-bold uppercase tracking-wider text-slate-600">Açıklama &amp; İmalat Notları</span>
+                <div class="flex items-center gap-3 text-[11px] text-slate-500"
+                     th:if="${(order.surfaceOperation != null and not #strings.isEmpty(order.surfaceOperation)) or (order.edgeOperation != null and not #strings.isEmpty(order.edgeOperation))}">
+                    <span th:if="${order.surfaceOperation != null and not #strings.isEmpty(order.surfaceOperation)}">
+                        Genel Yüzey: <strong class="text-slate-800" th:text="${order.surfaceOperation}">Cilalı</strong>
+                    </span>
+                    <span th:if="${order.edgeOperation != null and not #strings.isEmpty(order.edgeOperation)}">
+                        Genel Kenar: <strong class="text-slate-800" th:text="${order.edgeOperation}">Pah</strong>
+                    </span>
+                </div>
+            </div>
+            <div class="text-slate-900 whitespace-pre-line font-mono text-xs leading-relaxed"
+                 th:text="${order.notes != null and not #strings.isEmpty(order.notes) ? order.notes : '—'}">—</div>
+        </div>
+
+        <!-- Yalnızca Yazdırmada Görünen İmalat Teslim & İmza Alanı -->
+        <div class="wo-print-only wo-print-signatures">
+            <div class="wo-sign-box">
+                <div class="wo-sign-title">Hazırlayan</div>
+                <div class="wo-sign-line">Ad Soyad / İmza / Tarih</div>
+            </div>
+            <div class="wo-sign-box">
+                <div class="wo-sign-title">İmalat Sorumlusu / Usta</div>
+                <div class="wo-sign-line">Ad Soyad / İmza / Tarih</div>
+            </div>
+            <div class="wo-sign-box">
+                <div class="wo-sign-title">Kalite Kontrol / Teslim Alan</div>
+                <div class="wo-sign-line">Ad Soyad / İmza / Tarih</div>
+            </div>
+        </div>
+
+        <!-- 5. Durum Değiştirme Formu (Yazdırmada Gizli) -->
+        <div class="no-print border-t border-slate-100 pt-6">
             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">İş Emri Durumunu Güncelle</h4>
             <form th:action="@{'/work-orders/' + ${order.id} + '/status'}" method="post" class="flex flex-col sm:flex-row items-end gap-3">
                 <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
@@ -213,15 +541,16 @@
                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
                 </div>
 
-                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0">
+                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer">
                     <i data-lucide="check" class="w-3.5 h-3.5"></i>
                     <span>Durumu Güncelle</span>
                 </button>
             </form>
         </div>
 
-        <!-- 5. Durum Değişiklik Tarihçesi -->
-        <div th:if="${(order.statusHistory != null and not #lists.isEmpty(order.statusHistory)) or (order.statusHistories != null and not #lists.isEmpty(order.statusHistories))}" class="border-t border-slate-100 pt-6">
+        <!-- 6. Durum Değişiklik Tarihçesi (Yazdırmada Gizli) -->
+        <div th:if="${(order.statusHistory != null and not #lists.isEmpty(order.statusHistory)) or (order.statusHistories != null and not #lists.isEmpty(order.statusHistories))}"
+             class="no-print border-t border-slate-100 pt-6">
             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
                 <i data-lucide="history" class="w-4 h-4 text-slate-500"></i>
                 <span>Durum Geçmişi ve Tarihçe</span>

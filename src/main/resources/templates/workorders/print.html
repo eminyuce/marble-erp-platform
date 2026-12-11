@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${'İmalat Ölçü Fişi — ' + order.orderNumber + ' | Özerler Mermer'}">İmalat Ölçü Fişi</title>
+    <th:block th:replace="~{fragments/head-icons :: tags}"></th:block>
+    <style id="print-page-orientation">
+        @page {
+            size: A4 portrait;
+            margin: 10mm 11mm;
+        }
+    </style>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #e2e8f0;
+            color: #0f172a;
+            line-height: 1.4;
+            padding-bottom: 32px;
+        }
+
+        /* ── Screen-only Customization Toolbar ── */
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #0f172a;
+            color: #f8fafc;
+            border-bottom: 2px solid #334155;
+            padding: 12px 20px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+        }
+
+        .print-toolbar-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toolbar-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .toolbar-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .toolbar-badge {
+            background: #334155;
+            color: #e2e8f0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tb-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            border: 1px solid transparent;
+            transition: background 0.15s ease;
+        }
+
+        .tb-btn-back {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-color: #475569;
+        }
+
+        .tb-btn-back:hover {
+            background: #334155;
+        }
+
+        .tb-btn-print {
+            background: #10b981;
+            color: #ffffff;
+        }
+
+        .tb-btn-print:hover {
+            background: #059669;
+        }
+
+        .toolbar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 18px;
+            padding-top: 8px;
+            border-top: 1px solid #1e293b;
+            font-size: 12px;
+        }
+
+        .control-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .control-group label {
+            color: #cbd5e1;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .control-select {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .control-note-input {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 12px;
+            min-width: 260px;
+            flex: 1 1 260px;
+        }
+
+        .control-note-input::placeholder {
+            color: #94a3b8;
+        }
+
+        /* ── A4 Paper Sheet Preview ── */
+        .sheet-stage {
+            padding: 22px 16px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .sheet {
+            width: 210mm;
+            min-height: 277mm;
+            background: #ffffff;
+            padding: 12mm 13mm;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+            border: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: width 0.2s ease;
+        }
+
+        .sheet.is-landscape {
+            width: 297mm;
+            min-height: 190mm;
+        }
+
+        /* ── Sheet Header ── */
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2.5px solid #0f172a;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: #000000;
+        }
+
+        .doc-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-top: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .doc-sub {
+            font-size: 10.5px;
+            color: #475569;
+            margin-top: 4px;
+        }
+
+        .order-box {
+            border: 2px solid #0f172a;
+            padding: 7px 14px;
+            text-align: right;
+            min-width: 195px;
+            background: #f8fafc;
+        }
+
+        .order-box-label {
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #475569;
+        }
+
+        .order-box-no {
+            font-size: 17px;
+            font-weight: 900;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            color: #000000;
+            margin-top: 1px;
+        }
+
+        .order-box-due {
+            font-size: 11px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 3px;
+            padding-top: 3px;
+            border-top: 1px dotted #94a3b8;
+        }
+
+        /* ── Spec Meta Grid ── */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            border: 1.5px solid #334155;
+        }
+
+        .meta-cell {
+            padding: 7px 10px;
+            border-right: 1px solid #cbd5e1;
+            border-bottom: 1px solid #cbd5e1;
+        }
+
+        .meta-label {
+            display: block;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            margin-bottom: 2px;
+        }
+
+        .meta-value {
+            font-size: 12px;
+            font-weight: 800;
+            color: #000000;
+        }
+
+        /* ── Urgent Custom Print Note ── */
+        .custom-print-note {
+            display: none;
+            border: 2px solid #0f172a;
+            background: #f8fafc;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #000000;
+        }
+
+        .custom-print-note.has-text {
+            display: block;
+        }
+
+        .custom-print-note-label {
+            font-size: 9.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #334155;
+            margin-bottom: 2px;
+        }
+
+        /* ── Section Title ── */
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .section-heading h2 {
+            font-size: 11.5px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #0f172a;
+        }
+
+        .section-summary {
+            font-size: 11px;
+            font-weight: 700;
+            color: #334155;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── Measurement Table ── */
+        table.measure-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1.5px solid #0f172a;
+            font-size: 11.5px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        table.measure-table thead {
+            display: table-header-group;
+        }
+
+        table.measure-table tfoot {
+            display: table-row-group;
+        }
+
+        table.measure-table tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        table.measure-table th {
+            background: #e2e8f0;
+            color: #000000;
+            border: 1px solid #334155;
+            padding: 7px 6px;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            text-align: left;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        table.measure-table td {
+            border: 1px solid #64748b;
+            padding: 7px 6px;
+            color: #000000;
+            vertical-align: middle;
+        }
+
+        table.measure-table tbody tr:nth-child(even) {
+            background: #f8fafc;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        table.measure-table tfoot td {
+            background: #e2e8f0;
+            border-top: 2px solid #0f172a;
+            font-weight: 900;
+            padding: 8px 6px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .num {
+            text-align: right !important;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .center {
+            text-align: center !important;
+        }
+
+        .dim-strong {
+            font-size: 13px;
+            font-weight: 900;
+            color: #000000;
+        }
+
+        .qty-strong {
+            font-size: 13.5px;
+            font-weight: 900;
+            color: #000000;
+        }
+
+        .check-square {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            border: 1.5px solid #0f172a;
+            vertical-align: middle;
+        }
+
+        /* ── Large Shop-Floor Font Mode ── */
+        .sheet.is-large-text .meta-value {
+            font-size: 13.5px;
+        }
+
+        .sheet.is-large-text table.measure-table {
+            font-size: 13px;
+        }
+
+        .sheet.is-large-text table.measure-table th {
+            font-size: 11px;
+            padding: 8px 7px;
+        }
+
+        .sheet.is-large-text table.measure-table td {
+            padding: 9px 7px;
+        }
+
+        .sheet.is-large-text .dim-strong {
+            font-size: 15px;
+        }
+
+        .sheet.is-large-text .qty-strong {
+            font-size: 16px;
+        }
+
+        /* ── Toggle visibility classes ── */
+        .sheet.hide-customer .col-customer {
+            display: none !important;
+        }
+
+        .sheet.hide-metrics .col-metric {
+            display: none !important;
+        }
+
+        .sheet.hide-stock .section-stock {
+            display: none !important;
+        }
+
+        .sheet.hide-check .col-check {
+            display: none !important;
+        }
+
+        .sheet.hide-signatures .section-signatures {
+            display: none !important;
+        }
+
+        /* ── Stock & Notes Boxes ── */
+        .info-box {
+            border: 1px solid #475569;
+            padding: 8px 10px;
+            font-size: 11.5px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .info-box-title {
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #334155;
+            margin-bottom: 4px;
+            border-bottom: 1px dotted #94a3b8;
+            padding-bottom: 3px;
+        }
+
+        .stock-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 24px;
+        }
+
+        .notes-pre {
+            white-space: pre-line;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11.5px;
+            color: #000000;
+            line-height: 1.5;
+        }
+
+        /* ── Signatures ── */
+        .signatures-grid {
+            margin-top: auto;
+            padding-top: 14px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .sign-card {
+            border: 1px solid #475569;
+            padding: 8px 10px;
+            min-height: 68px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .sign-card-title {
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            border-bottom: 1px dotted #94a3b8;
+            padding-bottom: 3px;
+        }
+
+        .sign-card-foot {
+            font-size: 9px;
+            color: #475569;
+            margin-top: 28px;
+        }
+
+        .sheet-footer {
+            border-top: 1px solid #cbd5e1;
+            padding-top: 6px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            color: #475569;
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .sheet-stage {
+                padding: 0 !important;
+                display: block !important;
+            }
+            .sheet,
+            .sheet.is-landscape {
+                width: 100% !important;
+                min-height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+    <script>
+        window.applyWorkOrderPrintSettings = function() {
+            const sheet = document.getElementById('wo-print-sheet');
+            if (!sheet) {
+                return;
+            }
+            const orientationEl = document.getElementById('opt-orientation');
+            const fontSizeEl = document.getElementById('opt-font-size');
+            const customerEl = document.getElementById('opt-show-customer');
+            const metricsEl = document.getElementById('opt-show-metrics');
+            const stockEl = document.getElementById('opt-show-stock');
+            const checkEl = document.getElementById('opt-show-check');
+            const signEl = document.getElementById('opt-show-signatures');
+            const noteInput = document.getElementById('opt-custom-note');
+            const noteBox = document.getElementById('wo-custom-note-box');
+            const noteText = document.getElementById('wo-custom-note-text');
+            const pageStyle = document.getElementById('print-page-orientation');
+
+            const isLandscape = orientationEl && orientationEl.value === 'landscape';
+            sheet.classList.toggle('is-landscape', Boolean(isLandscape));
+            if (pageStyle) {
+                pageStyle.textContent = '@page { size: A4 ' + (isLandscape ? 'landscape' : 'portrait') + '; margin: 10mm 11mm; }';
+            }
+
+            sheet.classList.toggle('is-large-text', Boolean(fontSizeEl && fontSizeEl.value === 'large'));
+            sheet.classList.toggle('hide-customer', Boolean(customerEl && !customerEl.checked));
+            sheet.classList.toggle('hide-metrics', Boolean(metricsEl && !metricsEl.checked));
+            sheet.classList.toggle('hide-stock', Boolean(stockEl && !stockEl.checked));
+            sheet.classList.toggle('hide-check', Boolean(checkEl && !checkEl.checked));
+            sheet.classList.toggle('hide-signatures', Boolean(signEl && !signEl.checked));
+
+            if (noteInput && noteBox && noteText) {
+                const text = noteInput.value ? noteInput.value.trim() : '';
+                noteText.textContent = text;
+                noteBox.classList.toggle('has-text', text.length > 0);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            window.applyWorkOrderPrintSettings();
+        });
+    </script>
+</head>
+<body>
+
+<!-- Ekranda Özelleştirme & Yazdırma Araç Çubuğu (Çıktıda Gizlenir) -->
+<div class="print-toolbar no-print">
+    <div class="print-toolbar-inner">
+        <div class="toolbar-top">
+            <div class="toolbar-title">
+                <span>İmalat Ölçü Fişi — Yazdırma Önizleme</span>
+                <span class="toolbar-badge" th:text="${order.orderNumber}">WO-2026-0001</span>
+            </div>
+            <div class="toolbar-actions">
+                <a th:href="@{'/work-orders/' + ${order.id}}" class="tb-btn tb-btn-back">&larr; İş Emrine Dön</a>
+                <button type="button" onclick="window.print()" class="tb-btn tb-btn-print">Yazdır (A4)</button>
+            </div>
+        </div>
+        <div class="toolbar-controls">
+            <div class="control-group">
+                <label for="opt-orientation">Kağıt:</label>
+                <select id="opt-orientation" class="control-select" onchange="window.applyWorkOrderPrintSettings()">
+                    <option value="portrait" selected>Dikey (A4)</option>
+                    <option value="landscape">Yatay (A4)</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="opt-font-size">Punto:</label>
+                <select id="opt-font-size" class="control-select" onchange="window.applyWorkOrderPrintSettings()">
+                    <option value="normal" selected>Normal</option>
+                    <option value="large">Büyük (Atölye)</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label><input type="checkbox" id="opt-show-customer" checked onchange="window.applyWorkOrderPrintSettings()"/> Müşteri</label>
+            </div>
+            <div class="control-group">
+                <label><input type="checkbox" id="opt-show-metrics" checked onchange="window.applyWorkOrderPrintSettings()"/> m² / m.t.</label>
+            </div>
+            <div class="control-group">
+                <label><input type="checkbox" id="opt-show-stock" checked onchange="window.applyWorkOrderPrintSettings()"/> Hammadde</label>
+            </div>
+            <div class="control-group">
+                <label><input type="checkbox" id="opt-show-check" checked onchange="window.applyWorkOrderPrintSettings()"/> Kontrol (☐)</label>
+            </div>
+            <div class="control-group">
+                <label><input type="checkbox" id="opt-show-signatures" checked onchange="window.applyWorkOrderPrintSettings()"/> İmza Alanı</label>
+            </div>
+            <input type="text" id="opt-custom-note" class="control-note-input"
+                   oninput="window.applyWorkOrderPrintSettings()"
+                   placeholder="İmalata özel çıktı notu ekle (örn: ACİL — Önce 3 cm kesilecek)..."/>
+        </div>
+    </div>
+</div>
+
+<!-- A4 İmalat Çıktı Sayfası -->
+<div class="sheet-stage">
+    <main id="wo-print-sheet" class="sheet">
+
+        <!-- 1. Kurumsal İmalat Başlığı -->
+        <header class="sheet-header">
+            <div>
+                <div class="brand-title">ÖZERLER MERMER</div>
+                <div class="doc-title">
+                    İMALAT ÖLÇÜ &amp; İŞ EMRİ FİŞİ —
+                    <span th:text="${order.department != null ? order.department.displayName : 'Fabrika'}">Fabrika</span>
+                </div>
+                <div class="doc-sub">
+                    Durum: <strong th:text="${order.status != null ? order.status.label : 'Yeni'}">Yeni</strong>
+                    • Sipariş: <strong th:text="${order.orderDate != null ? #temporals.format(order.orderDate, 'dd.MM.yyyy') : '—'}">01.09.2026</strong>
+                    • Yazdırma: <span th:text="${printedAt != null ? #temporals.format(printedAt, 'dd.MM.yyyy HH:mm') : ''}">10.12.2026 15:20</span>
+                </div>
+            </div>
+            <div class="order-box">
+                <div class="order-box-label">İş Emri No</div>
+                <div class="order-box-no" th:text="${order.orderNumber}">WO-2026-0001</div>
+                <div class="order-box-due">
+                    Termin: <span th:text="${order.dueDate != null ? #temporals.format(order.dueDate, 'dd.MM.yyyy') : '—'}">15.09.2026</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 2. Taş ve İş Emri Künyesi -->
+        <section class="meta-grid">
+            <div class="meta-cell">
+                <span class="meta-label">Taş Türü</span>
+                <span class="meta-value" th:text="${order.stoneType != null and not #strings.isEmpty(order.stoneType) ? order.stoneType : '—'}">Traverten</span>
+            </div>
+            <div class="meta-cell">
+                <span class="meta-label">Renk / Kalite</span>
+                <span class="meta-value" th:text="${order.colorQuality != null and not #strings.isEmpty(order.colorQuality) ? order.colorQuality : '—'}">Açık Krem</span>
+            </div>
+            <div class="meta-cell">
+                <span class="meta-label">Sorumlu Kişi / Usta</span>
+                <span class="meta-value" th:text="${order.responsiblePerson != null and not #strings.isEmpty(order.responsiblePerson) ? order.responsiblePerson : '—'}">Usta</span>
+            </div>
+            <div class="meta-cell">
+                <span class="meta-label">Planlanan Toplam</span>
+                <span class="meta-value" th:text="${order.plannedQuantity != null ? order.formattedPlannedQuantity + ' ' + order.displayQuantityUnit : '—'}">50,00 m²</span>
+            </div>
+            <div class="meta-cell">
+                <span class="meta-label">Departman</span>
+                <span class="meta-value" th:text="${order.department != null ? order.department.displayName : 'Fabrika'}">Fabrika</span>
+            </div>
+            <div class="meta-cell col-customer">
+                <span class="meta-label">Müşteri / Cari</span>
+                <span class="meta-value" th:text="${order.customerNameForView != null ? order.customerNameForView : '—'}">ABC Marble</span>
+            </div>
+            <div class="meta-cell">
+                <span class="meta-label">Genel Yüzey İşlemi</span>
+                <span class="meta-value" th:text="${order.surfaceOperation != null and not #strings.isEmpty(order.surfaceOperation) ? order.surfaceOperation : 'Satır Bazlı'}">Cilalı</span>
+            </div>
+            <div class="meta-cell">
+                <span class="meta-label">Genel Kenar İşlemi</span>
+                <span class="meta-value" th:text="${order.edgeOperation != null and not #strings.isEmpty(order.edgeOperation) ? order.edgeOperation : 'Satır Bazlı'}">Pah</span>
+            </div>
+        </section>
+
+        <!-- İmalata Özel Anlık Çıktı Notu (Girildiyse görünür) -->
+        <section id="wo-custom-note-box" class="custom-print-note">
+            <div class="custom-print-note-label">İmalat Uyarısı / Özel Not</div>
+            <div id="wo-custom-note-text"></div>
+        </section>
+
+        <!-- 3. İmalat Ölçü Tablosu -->
+        <section th:if="${order.hasItems or order.hasSingleDimensionFallback}">
+            <div class="section-heading">
+                <h2>İmalat Ölçü ve Kesim Listesi</h2>
+                <div class="section-summary" th:if="${order.hasItems}">
+                    <span th:text="${order.totalItemCount} + ' kalem'">1 kalem</span>
+                    • <span th:text="${order.formattedTotalPieces} + ' adet'">10 adet</span>
+                    <span class="col-metric"> • <span th:text="${order.formattedTotalM2} + ' m²'">7,20 m²</span></span>
+                    <span class="col-metric"> • <span th:text="${order.formattedTotalMt} + ' m.t.'">12,00 m.t.</span></span>
+                </div>
+            </div>
+
+            <table class="measure-table">
+                <thead>
+                    <tr>
+                        <th class="center" style="width: 28px;">#</th>
+                        <th class="num" style="width: 66px;">Kalınlık (cm)</th>
+                        <th class="num" style="width: 66px;">En (cm)</th>
+                        <th class="num" style="width: 66px;">Boy (cm)</th>
+                        <th class="num" style="width: 56px;">Adet</th>
+                        <th class="num col-metric" style="width: 78px;">Alan (m²)</th>
+                        <th class="num col-metric" style="width: 78px;">Metretül</th>
+                        <th>Yüzey İşlemi</th>
+                        <th>Kenar İşlemi</th>
+                        <th>Mahâl / Not</th>
+                        <th class="center col-check" style="width: 48px;">Kontrol</th>
+                    </tr>
+                </thead>
+
+                <tbody th:if="${order.hasItems}">
+                    <tr th:each="it, stat : ${order.items}">
+                        <td class="center num" th:text="${stat.index + 1}">1</td>
+                        <td class="num dim-strong" th:text="${it.formattedThicknessCm}">2</td>
+                        <td class="num dim-strong" th:text="${it.formattedWidthCm}">60</td>
+                        <td class="num dim-strong" th:text="${it.formattedLengthCm}">120</td>
+                        <td class="num qty-strong" th:text="${it.formattedPieceCount}">10</td>
+                        <td class="num col-metric" th:text="${it.calculatedM2 != null ? it.formattedM2 + ' m²' : '—'}">7,20 m²</td>
+                        <td class="num col-metric" th:text="${it.calculatedMt != null ? it.formattedMt + ' m.t.' : '—'}">12,00 m.t.</td>
+                        <td th:text="${(it.surfaceOperation != null and not #strings.isEmpty(it.surfaceOperation) ? it.surfaceOperation : 'Standart') + (not #strings.isEmpty(it.displaySurfaceUnit) ? ' (' + it.displaySurfaceUnit + ')' : '')}">Cilalı (m²)</td>
+                        <td th:text="${it.edgeOperation != null and not #strings.isEmpty(it.edgeOperation) ? it.edgeOperation : 'Standart'}">Pah</td>
+                        <td th:text="${it.notes != null and not #strings.isEmpty(it.notes) ? it.notes : '—'}">—</td>
+                        <td class="center col-check"><span class="check-square" aria-hidden="true"></span></td>
+                    </tr>
+                </tbody>
+
+                <tbody th:if="${order.hasSingleDimensionFallback}">
+                    <tr>
+                        <td class="center num">1</td>
+                        <td class="num dim-strong" th:text="${order.formattedThicknessCm}">2</td>
+                        <td class="num dim-strong" th:text="${order.formattedWidthCm}">60</td>
+                        <td class="num dim-strong" th:text="${order.formattedLengthCm}">60</td>
+                        <td class="num qty-strong"
+                            th:text="${order.displayQuantityUnit == 'adet' and order.plannedQuantity != null ? order.formattedPlannedQuantity : '—'}">—</td>
+                        <td class="num col-metric"
+                            th:text="${order.displayQuantityUnit == 'm²' and order.plannedQuantity != null ? order.formattedPlannedQuantity + ' m²' : '—'}">50,00 m²</td>
+                        <td class="num col-metric"
+                            th:text="${order.displayQuantityUnit == 'm.t.' and order.plannedQuantity != null ? order.formattedPlannedQuantity + ' m.t.' : '—'}">—</td>
+                        <td th:text="${order.surfaceOperation != null and not #strings.isEmpty(order.surfaceOperation) ? order.surfaceOperation : 'Standart'}">Cilalı</td>
+                        <td th:text="${order.edgeOperation != null and not #strings.isEmpty(order.edgeOperation) ? order.edgeOperation : 'Standart'}">Pah</td>
+                        <td>—</td>
+                        <td class="center col-check"><span class="check-square" aria-hidden="true"></span></td>
+                    </tr>
+                </tbody>
+
+                <tfoot th:if="${order.hasItems}">
+                    <tr>
+                        <td colspan="4" class="num">
+                            TOPLAM (<span th:text="${order.totalItemCount}">1</span> kalem)
+                        </td>
+                        <td class="num qty-strong" th:text="${order.formattedTotalPieces}">10</td>
+                        <td class="num col-metric" th:text="${order.formattedTotalM2} + ' m²'">7,20 m²</td>
+                        <td class="num col-metric" th:text="${order.formattedTotalMt} + ' m.t.'">12,00 m.t.</td>
+                        <td colspan="3"></td>
+                        <td class="col-check"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </section>
+
+        <!-- 4. Bağlantılı Hammadde / Stok Bilgisi -->
+        <section th:if="${order.sourceBlock != null or order.sourceSlab != null or order.sourceStockItem != null}"
+                 class="info-box section-stock">
+            <div class="info-box-title">İş Emrine Bağlanan Stok &amp; Hammadde</div>
+            <div class="stock-grid">
+                <div th:if="${order.sourceBlock != null}">
+                    Blok: <strong th:text="${order.sourceBlock.blockCode + (order.sourceBlock.stoneType != null ? ' — ' + order.sourceBlock.stoneType : '')}">BLK-001</strong>
+                </div>
+                <div th:if="${order.sourceSlab != null}">
+                    Plaka: <strong th:text="${order.sourceSlab.slabCode + (order.sourceSlab.stoneType != null ? ' — ' + order.sourceSlab.stoneType : '')}">PL-001</strong>
+                </div>
+                <div th:if="${order.sourceStockItem != null}">
+                    Ebatlı Stok: <strong th:text="${order.sourceStockItem.itemCode}">EBT-001</strong>
+                </div>
+                <div th:if="${order.usedQuantity != null}">
+                    Stoktan Düşülen: <strong th:text="${order.formattedUsedQuantity} + ' ' + ${order.sourceBlock != null ? 'ton' : 'm²'}">5,04 m²</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Açıklama & İmalat Notları -->
+        <section th:if="${order.notes != null and not #strings.isEmpty(order.notes)}" class="info-box">
+            <div class="info-box-title">Açıklama &amp; Ölçü Notları</div>
+            <div class="notes-pre" th:text="${order.notes}">—</div>
+        </section>
+
+        <!-- 6. İmza ve Teslim Alanı -->
+        <section class="signatures-grid section-signatures">
+            <div class="sign-card">
+                <div class="sign-card-title">Hazırlayan</div>
+                <div class="sign-card-foot">Ad Soyad / İmza / Tarih</div>
+            </div>
+            <div class="sign-card">
+                <div class="sign-card-title">İmalat Sorumlusu / Usta</div>
+                <div class="sign-card-foot">Ad Soyad / İmza / Tarih</div>
+            </div>
+            <div class="sign-card">
+                <div class="sign-card-title">Kalite Kontrol / Teslim Alan</div>
+                <div class="sign-card-foot">Ad Soyad / İmza / Tarih</div>
+            </div>
+        </section>
+
+        <footer class="sheet-footer">
+            <span>Özerler Mermer ERP — İmalat Ölçü Fişi</span>
+            <span th:text="${order.orderNumber}">WO-2026-0001</span>
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>

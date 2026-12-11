@@ -2,6 +2,7 @@ package com.ozerler.marble.controller.erp;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -283,8 +284,16 @@ public class OperationWorkOrderController extends AbstractController {
     public String orderDetail(@PathVariable("id") Long id, Model model) {
         model.addAttribute("order", workOrderService.getOrderView(id));
         model.addAttribute("statuses", OperationWorkOrderStatus.values());
+        model.addAttribute("printedAt", LocalDateTime.now());
         model.addAttribute("activeNav", "work-orders");
         return "workorders/detail";
+    }
+
+    @GetMapping("/{id}/print")
+    public String printOrder(@PathVariable("id") Long id, Model model) {
+        model.addAttribute("order", workOrderService.getOrderView(id));
+        model.addAttribute("printedAt", LocalDateTime.now());
+        return "workorders/print";
     }
 
     @PreAuthorize(Constants.PRE_AUTH_OPERATOR_WRITE)

@@ -552,6 +552,32 @@
             font-variant-numeric: tabular-nums;
         }
 
+        @media print {
+            body.admin-app {
+                background: #ffffff !important;
+                color: #000000 !important;
+                min-height: auto !important;
+            }
+            .admin-topbar,
+            .admin-mega-menu,
+            .admin-sidebar-overlay,
+            .admin-app-footer,
+            .help-panel-layer,
+            #modal-container,
+            .no-print {
+                display: none !important;
+            }
+            .admin-main,
+            .admin-content {
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: none !important;
+                width: 100% !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+            }
+        }
+
     </style>
 </head>
 <body class="admin-app min-h-screen antialiased"
