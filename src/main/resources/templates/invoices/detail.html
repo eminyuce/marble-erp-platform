@@ -121,7 +121,7 @@
 
             <div>
                 <span class="text-slate-400 block font-semibold mb-1">Açıklama / Notlar</span>
-                <div class="erp-notes-html text-slate-700 font-medium" th:utext="${invoice.notes != null and not #strings.isEmpty(invoice.notes) ? T(com.ozerler.marble.web.NotesHtml).render(invoice.notes) : '—'}">Sevkiyat faturası</div>
+                <div class="erp-notes-html text-slate-700 font-medium" th:utext="${invoice.notes != null and not #strings.isEmpty(invoice.notes) ? #notes.render(invoice.notes) : '—'}">Sevkiyat faturası</div>
             </div>
         </div>
 
@@ -156,7 +156,7 @@
                                     Stok
                                 </span>
                             </td>
-                            <td class="erp-notes-html py-3 px-3 text-slate-500" th:utext="${item.description != null and not #strings.isEmpty(item.description) ? T(com.ozerler.marble.web.NotesHtml).render(item.description) : '—'}">—</td>
+                            <td class="erp-notes-html py-3 px-3 text-slate-500" th:utext="${item.description != null and not #strings.isEmpty(item.description) ? #notes.render(item.description) : '—'}">—</td>
                             <td class="py-3 px-3 text-right font-bold font-mono" th:text="${item.quantity != null ? #numbers.formatDecimal(item.quantity, 1, 'POINT', 2, 'COMMA') : '—'}">10,00</td>
                             <td class="py-3 px-3 text-slate-600">
                                 <span th:text="${item.unitLabel == 'm.t.' ? 'm.t. (Metretül)' : item.unitLabel}">m²</span>

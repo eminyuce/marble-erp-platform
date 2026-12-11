@@ -1,6 +1,9 @@
 package com.ozerler.marble.service;
 
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -9,10 +12,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ozerler.marble.dto.MediaMetadataResponse;
+import com.ozerler.marble.dto.MediaPageResponse;
 import com.ozerler.marble.exception.MediaException;
 import com.ozerler.marble.exception.StorageException;
 import com.ozerler.marble.media.MediaAccess;
 import com.ozerler.marble.media.MediaStatus;
+import com.ozerler.marble.media.MediaUrls;
 import com.ozerler.marble.model.MediaAsset;
 import com.ozerler.marble.repository.MediaAssetRepository;
 import com.ozerler.marble.repository.MediaAssociationRepository;
@@ -25,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class MediaDeliveryService {
+public class MediaDeliveryService extends AbstractService {
 
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final int MAX_PAGE_SIZE = 100;
@@ -37,20 +43,49 @@ public class MediaDeliveryService {
     private final MeterRegistry meterRegistry;
 
     @Transactional(readOnly = true)
-    public MediaAsset requireMetadata(Long id) {
+    public MediaMetadataResponse metadata(Long id) {
         MediaAsset asset = requireExisting(id);
         requireReadable(asset);
-        return asset;
+        return toResponse(asset);
     }
 
     @Transactional(readOnly = true)
-    public Page<MediaAsset> list(int page, int size) {
+    public MediaPageResponse list(int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), boundedSize(size));
+        Page<MediaAsset> result;
         if (mediaAccess.isAdmin()) {
-            return mediaAssetRepository.findByStatusNot(MediaStatus.DELETED, pageable);
+            result = mediaAssetRepository.findByStatusNot(MediaStatus.DELETED, pageable);
+        } else {
+            result = mediaAssetRepository.findByOwnerIdAndStatusNot(
+                    mediaAccess.currentUserId(), MediaStatus.DELETED, pageable);
         }
-        return mediaAssetRepository.findByOwnerIdAndStatusNot(
-                mediaAccess.currentUserId(), MediaStatus.DELETED, pageable);
+        List<MediaMetadataResponse> items = new ArrayList<>();
+        for (MediaAsset asset : result.getContent()) {
+            items.add(toResponse(asset));
+        }
+        return new MediaPageResponse(items, result.getNumber(), result.getSize(), result.getTotalElements());
+    }
+
+    /**
+     * Maps an asset to the browser-facing metadata. Object keys and bucket names stay on the server.
+     *
+     * @param asset stored media asset
+     * @return metadata response
+     */
+    public static MediaMetadataResponse toResponse(MediaAsset asset) {
+        String created = null;
+        if (asset.getCreatedAt() != null) {
+            created = asset.getCreatedAt().toString();
+        }
+        return new MediaMetadataResponse(
+                asset.getId(),
+                asset.getOriginalFilename(),
+                asset.getContentType(),
+                asset.getFileSize(),
+                asset.getMediaCategory().name().toLowerCase(Locale.ROOT),
+                asset.getStatus().name(),
+                MediaUrls.content(asset.getId()),
+                created);
     }
 
     @Transactional(readOnly = true)
@@ -59,12 +94,12 @@ public class MediaDeliveryService {
         requireContentAccess(asset);
         String etag = etag(asset);
         if (etag != null && etag.equals(normalizeEtag(ifNoneMatch))) {
-            return new Delivery(asset, null, true);
+            return new Delivery(asset.getContentType(), asset.getFileSize(), etag, null, true);
         }
         try {
             InputStream body = objectStorageService.download(asset.getObjectKey());
             meterRegistry.counter("media.delivery", "result", "success").increment();
-            return new Delivery(asset, body, false);
+            return new Delivery(asset.getContentType(), asset.getFileSize(), etag, body, false);
         } catch (StorageException ex) {
             meterRegistry.counter("media.delivery", "result", "failure").increment();
             log.error("Media delivery failed id={}", id, ex);
@@ -104,12 +139,11 @@ public class MediaDeliveryService {
     }
 
     private void requireContentAccess(MediaAsset asset) {
-        if (asset.getStatus() == MediaStatus.FAILED
+        boolean unfinished = asset.getStatus() == MediaStatus.FAILED
                 || asset.getStatus() == MediaStatus.PENDING_DELETION
-                || asset.getStatus() == MediaStatus.UPLOADING) {
-            if (!mediaAccess.canAssociate(asset)) {
-                throw new MediaException(HttpStatus.NOT_FOUND, "Media was not found");
-            }
+                || asset.getStatus() == MediaStatus.UPLOADING;
+        if (unfinished && !mediaAccess.canAssociate(asset)) {
+            throw new MediaException(HttpStatus.NOT_FOUND, "Media was not found");
         }
         requireReadable(asset);
     }
@@ -142,6 +176,15 @@ public class MediaDeliveryService {
         return trimmed;
     }
 
-    public record Delivery(MediaAsset asset, InputStream body, boolean notModified) {
+    /**
+     * Content ready to stream. The body is null when the client copy is still current.
+     *
+     * @param contentType MIME type of the stored file
+     * @param fileSize    size in bytes, null when unknown
+     * @param etag        entity tag derived from the checksum, null when unknown
+     * @param body        file stream, null when not modified
+     * @param notModified true when the request ETag matched
+     */
+    public record Delivery(String contentType, Long fileSize, String etag, InputStream body, boolean notModified) {
     }
 }

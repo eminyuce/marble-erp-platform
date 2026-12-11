@@ -65,7 +65,7 @@
                  class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="min-w-0">
                     <strong class="text-sm font-bold text-slate-800 break-words"
-                            th:utext="${T(com.ozerler.marble.web.NotesHtml).render(item.description)}">Ürün</strong>
+                            th:utext="${#notes.render(item.description)}">Ürün</strong>
                     <div class="text-[11px] text-slate-500">
                         <span th:if="${item.slab != null}" th:text="'Plaka: ' + ${item.slab.slabCode}">Plaka</span>
                         <span th:if="${item.block != null}" th:text="'Blok: ' + ${item.block.blockCode}">Blok</span>

@@ -57,7 +57,7 @@
             </div>
             <div th:if="${!#strings.isEmpty(order.notes)}">
                 <dt class="text-xs font-semibold text-slate-500">Notlar</dt>
-                <dd class="erp-notes-html prose prose-slate max-w-none text-sm" th:utext="${T(com.ozerler.marble.web.NotesHtml).render(order.notes)}">Not</dd>
+                <dd class="erp-notes-html prose prose-slate max-w-none text-sm" th:utext="${#notes.render(order.notes)}">Not</dd>
             </div>
         </dl>
     </div>

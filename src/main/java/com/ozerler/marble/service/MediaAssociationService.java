@@ -30,7 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class MediaAssociationService {
+public class MediaAssociationService extends AbstractService {
 
     private final MediaAssetRepository mediaAssetRepository;
     private final MediaAssociationRepository mediaAssociationRepository;

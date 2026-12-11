@@ -12,9 +12,6 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockMultipartFile;
 
 import com.ozerler.marble.dto.TinyMceUploadResponse;
-import com.ozerler.marble.media.MediaCategory;
-import com.ozerler.marble.media.MediaStatus;
-import com.ozerler.marble.model.MediaAsset;
 import com.ozerler.marble.service.MediaDeliveryService;
 import com.ozerler.marble.service.MediaUploadService;
 import com.ozerler.marble.service.RateLimitService;
@@ -35,11 +32,9 @@ class MediaControllerTest {
     @DisplayName("TinyMCE upload returns a stable application location")
     void tinymceLocation() {
         MockMultipartFile file = new MockMultipartFile("file", "a.png", "image/png", new byte[] {1});
-        MediaAsset asset = new MediaAsset();
-        asset.setId(7L);
-        asset.setStatus(MediaStatus.ACTIVE);
         Mockito.when(rateLimitService.isAllowed("127.0.0.1", RateLimitService.Tier.FORM)).thenReturn(true);
-        Mockito.when(mediaUploadService.storeImage(file, MediaCategory.TINYMCE)).thenReturn(asset);
+        Mockito.when(mediaUploadService.uploadEditorImage(file))
+                .thenReturn(new TinyMceUploadResponse("/api/v1/media/7/content"));
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("127.0.0.1");
 

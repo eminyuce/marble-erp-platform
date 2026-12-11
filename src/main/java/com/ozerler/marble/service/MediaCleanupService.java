@@ -25,7 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class MediaCleanupService {
+public class MediaCleanupService extends AbstractService {
 
     private final MediaAssetRepository mediaAssetRepository;
     private final MediaAssociationRepository mediaAssociationRepository;

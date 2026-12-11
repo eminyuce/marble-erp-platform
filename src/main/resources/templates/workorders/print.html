@@ -828,7 +828,7 @@
         <!-- 5. Açıklama & İmalat Notları -->
         <section th:if="${order.notes != null and not #strings.isEmpty(order.notes)}" class="info-box">
             <div class="info-box-title">Açıklama &amp; Ölçü Notları</div>
-            <div class="notes-pre erp-notes-html" th:utext="${T(com.ozerler.marble.web.NotesHtml).render(order.notes)}">—</div>
+            <div class="notes-pre erp-notes-html" th:utext="${#notes.render(order.notes)}">—</div>
         </section>
 
         <!-- 6. İmza ve Teslim Alanı -->

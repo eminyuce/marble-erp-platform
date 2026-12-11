@@ -16,7 +16,7 @@ class ImageGalleryContractTest {
         String uploads = read("/static/js/filepond-setup.js");
 
         Assertions.assertThat(layout).contains("@{/js/image-gallery.js(v=${assetVersion},b=2)}");
-        Assertions.assertThat(layout).contains("@{/css/image-gallery.css(v=${assetVersion},b=2)}");
+        Assertions.assertThat(layout).contains("@{/css/image-gallery.css(v=${assetVersion},b=3)}");
         Assertions.assertThat(form).contains("data-erp-gallery-root");
         Assertions.assertThat(form).contains("data-erp-gallery=${file.image}");
         Assertions.assertThat(detail).contains("data-erp-gallery-root");

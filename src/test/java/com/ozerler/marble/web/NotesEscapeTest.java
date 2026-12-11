@@ -14,9 +14,9 @@ class NotesEscapeTest {
     void orderNotesAreNotRawHtml() throws Exception {
         String workshop = Files.readString(Path.of("src/main/resources/templates/erp/workshop/detail.html"));
         String production = Files.readString(Path.of("src/main/resources/templates/erp/production/detail.html"));
-        Assertions.assertThat(workshop).contains("NotesHtml).render(order.notes)");
+        Assertions.assertThat(workshop).contains("#notes.render(order.notes)");
         Assertions.assertThat(workshop).doesNotContain("th:utext=\"${order.notes}\"");
-        Assertions.assertThat(production).contains("NotesHtml).render(order.notes)");
+        Assertions.assertThat(production).contains("#notes.render(order.notes)");
         Assertions.assertThat(production).doesNotContain("th:utext=\"${order.notes}\"");
     }
 }

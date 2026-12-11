@@ -13,12 +13,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.ozerler.marble.config.ObjectStorageProperties;
+import com.ozerler.marble.dto.MediaMetadataResponse;
+import com.ozerler.marble.dto.TinyMceUploadResponse;
 import com.ozerler.marble.exception.MediaException;
 import com.ozerler.marble.exception.StorageException;
 import com.ozerler.marble.media.MediaAccess;
 import com.ozerler.marble.media.MediaCategory;
 import com.ozerler.marble.media.MediaObjectKeys;
 import com.ozerler.marble.media.MediaStatus;
+import com.ozerler.marble.media.MediaUrls;
 import com.ozerler.marble.model.MediaAsset;
 import com.ozerler.marble.repository.MediaAssetRepository;
 import com.ozerler.marble.storage.ObjectStorageService;
@@ -37,7 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class MediaUploadService {
+public class MediaUploadService extends AbstractService {
 
     private static final String HASH = "SHA-256";
 
@@ -49,12 +52,47 @@ public class MediaUploadService {
     private final MediaAccess mediaAccess;
     private final MeterRegistry meterRegistry;
 
+    /**
+     * Stores an editor image and returns its stable application location.
+     *
+     * @param file uploaded image
+     * @return location response for the editor
+     */
+    public TinyMceUploadResponse uploadEditorImage(MultipartFile file) {
+        MediaAsset asset = storeImage(file, MediaCategory.TINYMCE);
+        return new TinyMceUploadResponse(MediaUrls.content(asset.getId()));
+    }
+
+    /**
+     * Stores a library file in the requested category.
+     *
+     * @param file     uploaded file
+     * @param category category name, blank for the general category
+     * @return metadata of the stored file
+     */
+    public MediaMetadataResponse uploadLibraryFile(MultipartFile file, String category) {
+        return MediaDeliveryService.toResponse(storeLibraryFile(file, parseCategory(category)));
+    }
+
     public MediaAsset storeImage(MultipartFile file, MediaCategory category) {
         return store(mediaImageValidator.validateImage(file), file, category);
     }
 
     public MediaAsset storeLibraryFile(MultipartFile file, MediaCategory category) {
         return store(mediaImageValidator.validateLibraryFile(file), file, category);
+    }
+
+    private static MediaCategory parseCategory(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return MediaCategory.GENERAL;
+        }
+        String wanted = raw.trim();
+        for (MediaCategory value : MediaCategory.values()) {
+            if (value.name().equalsIgnoreCase(wanted)) {
+                return value;
+            }
+        }
+        throw new MediaException(HttpStatus.BAD_REQUEST, "Unknown media category");
     }
 
     private MediaAsset store(ValidatedMedia validated, MultipartFile file, MediaCategory category) {
