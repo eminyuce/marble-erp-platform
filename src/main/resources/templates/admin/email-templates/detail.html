@@ -49,7 +49,7 @@
                     </span>
                 </div>
                 <h1 class="text-2xl font-black text-slate-900 mt-2" th:text="${template.templateName}">Şablon Adı</h1>
-                <p class="text-xs text-slate-600" th:text="${template.description}">Açıklama</p>
+                <p class="erp-notes-html text-xs text-slate-600" th:utext="${@notesHtml.render(template.description)}">Açıklama</p>
             </div>
             <!-- Quick Actions -->
             <div class="flex items-center gap-2">

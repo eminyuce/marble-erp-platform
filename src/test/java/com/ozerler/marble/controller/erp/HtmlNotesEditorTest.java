@@ -12,11 +12,14 @@ class HtmlNotesEditorTest {
         String script = read("/static/js/editor-setup.js");
 
         Assertions.assertThat(script).contains("function isNotesFieldName(");
+        Assertions.assertThat(script).contains("name === \"description\"");
         Assertions.assertThat(script).contains("name === \"notes\" || name === \"saleNotes\"");
         Assertions.assertThat(script).contains("function enhanceHtmlNotes(");
         Assertions.assertThat(script).contains("window.initDualEditor = initDualEditor");
         Assertions.assertThat(script).contains("window.enhanceHtmlNotes = enhanceHtmlNotes");
         Assertions.assertThat(script).contains("contenteditable");
+        Assertions.assertThat(script).contains("ErpTipTap");
+        Assertions.assertThat(script).contains("getHTML");
     }
 
     @Test
@@ -35,6 +38,7 @@ class HtmlNotesEditorTest {
         Assertions.assertThat(blockForm).contains("data-html-notes");
         Assertions.assertThat(blockForm).contains("data-hidden-id=\"notes-hidden-input\"");
         Assertions.assertThat(layout).contains("@{/js/editor-setup.js(v=${assetVersion})}");
+        Assertions.assertThat(layout).contains("/vendor/tiptap/editor.js");
     }
 
     private static String read(String resource) throws Exception {

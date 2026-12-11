@@ -18,7 +18,8 @@
     <link rel="stylesheet" th:href="@{/css/app.css(v=${assetVersion})}">
     <link rel="stylesheet" th:href="@{/css/searchable-select.css(v=${assetVersion})}">
     <link rel="stylesheet" th:href="@{/css/data-grid.css(v=${assetVersion})}">
-    <link rel="stylesheet" th:href="@{/css/image-gallery.css(v=${assetVersion},b=2)}">
+    <link rel="stylesheet" th:href="@{/css/image-gallery.css(v=${assetVersion},b=3)}">
+    <link rel="stylesheet" th:href="@{/css/notes-editor.css(v=${assetVersion})}">
     <link rel="stylesheet" th:href="@{/vendor/tabulator/tabulator.min.css}">
 
     <style>
@@ -680,6 +681,7 @@
 <script th:src="@{/vendor/xlsx.full.min.js}"></script>
 <script th:src="@{/vendor/lucide.min.js}"></script>
 <script th:src="@{/js/app.js(v=${assetVersion})}"></script>
+<script th:src="@{/js/turkish-inputs.js(v=${assetVersion})}"></script>
 <script th:src="@{/js/image-gallery.js(v=${assetVersion},b=2)}"></script>
 <script>
 (function (window) {
@@ -792,6 +794,7 @@
 <script th:src="@{/js/searchable-select.js(v=${assetVersion})}"></script>
 <script th:inline="javascript">window.ERP_GRID_PAGE_SIZE = /*[[${gridDefaultPageSize}]]*/ 25;</script>
 <script th:src="@{/js/mega-menu.js(v=${assetVersion})}"></script>
+<script th:src="@{/vendor/tiptap/editor.js(v=${assetVersion})}"></script>
 <script th:src="@{/js/editor-setup.js(v=${assetVersion})}"></script>
 
 <th:block layout:fragment="scripts"></th:block>

@@ -52,6 +52,15 @@ public final class GridColumnFilterMatcher {
 
     public static boolean matchesValue(String actual, GridColumnFilter filter) {
         GridFilterOperator operator = filter.getOperator();
+        if (operator == GridFilterOperator.ONE_OF) {
+            String left = normalize(actual);
+            for (String item : filter.getValues()) {
+                if (left.equals(normalize(item))) {
+                    return true;
+                }
+            }
+            return false;
+        }
         if (operator == GridFilterOperator.BETWEEN
                 || operator == GridFilterOperator.BEFORE
                 || operator == GridFilterOperator.AFTER

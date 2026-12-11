@@ -739,6 +739,7 @@ window.gridNumber = gridNumber;
 window.gridMoney = gridMoney;
 window.gridArea = gridArea;
 window.formatTurkishNumber = formatTurkishNumber;
+window.parseDisplayNumber = parseDisplayNumber;
 window.turkishExportColumns = turkishExportColumns;
 window.erpStatusBadge = erpStatusBadge;
 window.erpResponsiveCollapseColumn = erpResponsiveCollapseColumn;

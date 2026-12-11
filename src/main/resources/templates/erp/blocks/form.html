@@ -430,9 +430,10 @@
             }
 
             function updateCalculations() {
-                const w = parseFloat(widthInput.value) || 0;
-                const l = parseFloat(lengthInput.value) || 0;
-                const h = parseFloat(heightInput.value) || 0;
+                const readNumber = window.parseDisplayNumber || parseFloat;
+                const w = readNumber(widthInput.value) || 0;
+                const l = readNumber(lengthInput.value) || 0;
+                const h = readNumber(heightInput.value) || 0;
                 const density = getSelectedDensity();
 
                 if (calcDensityEl) {
@@ -449,7 +450,8 @@
                     if (calcTonnageEl) calcTonnageEl.textContent = formatTurkishNumber(tonnage, 2) + ' ton';
                     if (calcTheoreticalEl) calcTheoreticalEl.textContent = Math.round(theoreticalKg).toLocaleString('tr-TR') + ' kg';
 
-                    if (actualWeightInput && (!actualWeightInput.value || parseFloat(actualWeightInput.value) <= 0)) {
+                    const readWeight = window.parseDisplayNumber || parseFloat;
+                    if (actualWeightInput && (!actualWeightInput.value || readWeight(actualWeightInput.value) <= 0)) {
                         actualWeightInput.placeholder = 'Örn: ' + formatTurkishNumber(theoreticalKg, 2) + ' kg (Boş bırakılırsa yaklaşık tonaj geçerlidir)';
                     }
                 } else {
@@ -465,7 +467,8 @@
             function updateDeviation() {
                 if (!deviationBadge) return;
                 const actualVal = actualWeightInput ? actualWeightInput.value.trim() : '';
-                const actual = parseFloat(actualVal);
+                const readWeight = window.parseDisplayNumber || parseFloat;
+                const actual = readWeight(actualVal);
 
                 if (!actualVal || isNaN(actual) || actual <= 0 || !currentTheoreticalKg || currentTheoreticalKg <= 0) {
                     deviationBadge.classList.add('hidden');
@@ -504,7 +507,11 @@
             if (btnCopyWeight) {
                 btnCopyWeight.addEventListener('click', function () {
                     if (currentTheoreticalKg && currentTheoreticalKg > 0) {
-                        actualWeightInput.value = currentTheoreticalKg.toFixed(2);
+                        if (window.writeTurkishInput) {
+                            window.writeTurkishInput(actualWeightInput, currentTheoreticalKg.toFixed(2));
+                        } else {
+                            actualWeightInput.value = currentTheoreticalKg.toFixed(2);
+                        }
                         updateDeviation();
                     }
                 });

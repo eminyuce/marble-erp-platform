@@ -1,6 +1,80 @@
-// HTML notes editor: visual contenteditable + HTML source, auto-bound to notes fields.
+// Notes editor. TipTap writes HTML into the hidden field; plain text still loads.
 function isNotesFieldName(name) {
     return name === "notes" || name === "saleNotes" || /Notes$/.test(name || "");
+}
+
+function isRichTextFieldName(name) {
+    if (isNotesFieldName(name)) {
+        return true;
+    }
+    return name === "description" || /Description$/.test(name || "");
+}
+
+function writeEditorHtml(hidden, html) {
+    hidden.dataset.editorSyncing = "1";
+    hidden.value = emptyEditorHtml(html);
+    hidden.dispatchEvent(new Event("input", {bubbles: true}));
+    delete hidden.dataset.editorSyncing;
+}
+
+function emptyEditorHtml(html) {
+    const value = html || "";
+    if (value === "<p></p>" || value === "<p><br></p>") {
+        return "";
+    }
+    return value;
+}
+
+function mountPlainNotes(holder, hidden) {
+    holder.setAttribute("contenteditable", "true");
+    holder.className = "erp-notes-editor__body";
+    holder.innerHTML = hidden.value || "";
+    const write = function () {
+        writeEditorHtml(hidden, holder.innerHTML);
+    };
+    holder.addEventListener("input", write);
+    return write;
+}
+
+function mountTipTapNotes(holder, hidden) {
+    const api = window.ErpTipTap;
+    if (!api || typeof api.Editor !== "function" || !api.StarterKit) {
+        return null;
+    }
+    const editor = new api.Editor({
+        element: holder,
+        extensions: [api.StarterKit],
+        content: hidden.value || "",
+        editorProps: {
+            attributes: {
+                class: "erp-notes-editor__body"
+            }
+        },
+        onUpdate: function (update) {
+            writeEditorHtml(hidden, update.editor.getHTML());
+        }
+    });
+    holder.querySelector(".ProseMirror");
+    return editor;
+}
+
+function bindEditorToolbar(toolbar, editor) {
+    toolbar.querySelectorAll("[data-editor-command]").forEach(function (button) {
+        button.addEventListener("click", function (event) {
+            event.preventDefault();
+            const command = button.getAttribute("data-editor-command");
+            const chain = editor.chain().focus();
+            if (command === "bold") {
+                chain.toggleBold().run();
+            } else if (command === "italic") {
+                chain.toggleItalic().run();
+            } else if (command === "bullet") {
+                chain.toggleBulletList().run();
+            } else if (command === "ordered") {
+                chain.toggleOrderedList().run();
+            }
+        });
+    });
 }
 
 function initDualEditor(containerId, hiddenInputId, options) {
@@ -9,75 +83,46 @@ function initDualEditor(containerId, hiddenInputId, options) {
     if (!container || !hiddenInput || container.dataset.editorReady === "1") {
         return;
     }
-
     const compact = !!(options && options.compact);
-    const initialContent = hiddenInput.value || "";
-    const paneMin = compact ? "min-h-[120px]" : "min-h-[220px]";
-
-    makeHostFullWidth(container);
-
     container.dataset.editorReady = "1";
-    container.innerHTML = `
-        <div class="w-full col-span-full border border-slate-300 rounded-xl overflow-hidden bg-white shadow-2xs focus-within:ring-2 focus-within:ring-amber-500/20 focus-within:border-amber-500 transition">
-            <div data-editor-pane="visual" class="p-4 ${paneMin} focus:outline-none prose prose-slate max-w-none text-slate-800 text-sm leading-relaxed"></div>
-            <div data-editor-pane="code" class="hidden">
-                <textarea data-editor-code class="w-full h-56 p-4 font-mono text-xs bg-slate-900 text-emerald-400 border-0 focus:ring-0 resize-y"></textarea>
-            </div>
-        </div>
-    `;
-
-    const visualPane = container.querySelector("[data-editor-pane='visual']");
-    const codePane = container.querySelector("[data-editor-pane='code']");
-    const codeArea = container.querySelector("[data-editor-code]");
-    const visualBtn = container.querySelector("[data-editor-tab='visual']");
-    const codeBtn = container.querySelector("[data-editor-tab='code']");
-
-    visualPane.innerHTML = initialContent;
-    if (codeArea) {
-        codeArea.value = initialContent;
+    makeHostFullWidth(container);
+    container.innerHTML = ""
+        + "<div class=\"erp-notes-editor" + (compact ? " is-compact" : "") + "\">"
+        + "<div class=\"erp-notes-editor__bar\" role=\"toolbar\" aria-label=\"Not biçimi\">"
+        + "<button type=\"button\" data-editor-command=\"bold\" aria-label=\"Kalın\"><strong>B</strong></button>"
+        + "<button type=\"button\" data-editor-command=\"italic\" aria-label=\"İtalik\"><em>I</em></button>"
+        + "<button type=\"button\" data-editor-command=\"bullet\" aria-label=\"Madde listesi\">• Liste</button>"
+        + "<button type=\"button\" data-editor-command=\"ordered\" aria-label=\"Numaralı liste\">1. Liste</button>"
+        + "</div>"
+        + "<div data-editor-mount></div>"
+        + "</div>";
+    const holder = container.querySelector("[data-editor-mount]");
+    const editor = mountTipTapNotes(holder, hiddenInput);
+    let writePlain = null;
+    if (!editor) {
+        writePlain = mountPlainNotes(holder, hiddenInput);
+    } else {
+        bindEditorToolbar(container, editor);
     }
-    visualPane.setAttribute("contenteditable", "true");
-
-    const activeTabClass = "px-3 py-1 text-xs font-semibold rounded bg-white text-slate-800 shadow-sm border border-slate-200 transition";
-    const idleTabClass = "px-3 py-1 text-xs font-semibold rounded text-slate-600 hover:text-slate-900 transition";
-
-    function updateContent(fromCode) {
-        if (fromCode && codeArea) {
-            visualPane.innerHTML = codeArea.value;
-            hiddenInput.value = codeArea.value;
-        } else {
-            if (codeArea) {
-                codeArea.value = visualPane.innerHTML;
-            }
-            hiddenInput.value = visualPane.innerHTML;
+    hiddenInput.addEventListener("input", function () {
+        if (hiddenInput.dataset.editorSyncing === "1") {
+            return;
         }
-    }
-
-    visualPane.addEventListener("input", () => updateContent(false));
-    if (codeArea) {
-        codeArea.addEventListener("input", () => updateContent(true));
-    }
-    if (visualBtn && codeBtn) {
-        visualBtn.addEventListener("click", () => {
-            visualPane.classList.remove("hidden");
-            codePane.classList.add("hidden");
-            visualBtn.className = activeTabClass;
-            codeBtn.className = idleTabClass;
-            updateContent(false);
-        });
-        codeBtn.addEventListener("click", () => {
-            visualPane.classList.add("hidden");
-            codePane.classList.remove("hidden");
-            codeBtn.className = activeTabClass;
-            visualBtn.className = idleTabClass;
-            updateContent(false);
-        });
-    }
-
+        const next = hiddenInput.value || "";
+        if (editor) {
+            editor.commands.setContent(next, {emitUpdate: false});
+            return;
+        }
+        holder.innerHTML = next;
+    });
     const form = hiddenInput.form;
     if (form) {
         form.addEventListener("submit", function () {
-            updateContent(visualPane.classList.contains("hidden"));
+            if (editor) {
+                writeEditorHtml(hiddenInput, editor.getHTML());
+            } else if (writePlain) {
+                writePlain();
+            }
         });
     }
 }
@@ -92,19 +137,23 @@ function uniqueEditorId(base) {
 }
 
 function makeHostFullWidth(container) {
-    if (!container) return;
+    if (!container) {
+        return;
+    }
     container.classList.add("col-span-full", "w-full");
     container.style.gridColumn = "1 / -1";
     container.style.width = "100%";
-
     let el = container.parentElement;
-    while (el && el !== document.body && !el.classList.contains("erp-form-card") && !el.classList.contains("erp-form-body") && el.tagName.toLowerCase() !== "form") {
+    while (el && el !== document.body && !el.classList.contains("erp-form-card")
+            && !el.classList.contains("erp-form-body") && el.tagName.toLowerCase() !== "form") {
         const parent = el.parentElement;
         if (parent) {
-            const hasGridClass = parent.classList.contains("grid") ||
-                                 parent.classList.contains("erp-form-grid") ||
-                                 [...parent.classList].some(c => c.startsWith("grid-cols-") || c.startsWith("erp-form-grid"));
-            const isDisplayGrid = window.getComputedStyle ? window.getComputedStyle(parent).display === "grid" : false;
+            const hasGridClass = parent.classList.contains("grid")
+                || parent.classList.contains("erp-form-grid")
+                || [...parent.classList].some(function (name) {
+                    return name.indexOf("grid-cols-") === 0 || name.indexOf("erp-form-grid") === 0;
+                });
+            const isDisplayGrid = window.getComputedStyle && window.getComputedStyle(parent).display === "grid";
             if (hasGridClass || isDisplayGrid) {
                 el.classList.add("col-span-full", "w-full");
                 el.style.gridColumn = "1 / -1";
@@ -112,13 +161,13 @@ function makeHostFullWidth(container) {
                 break;
             }
         }
-        el = el.parentElement;
+        el = parent;
     }
 }
 
 function preparedEditorHost(field) {
     const prev = field.previousElementSibling;
-    if (prev && (prev.hasAttribute("data-html-notes") || prev.querySelector("[data-editor-pane]"))) {
+    if (prev && (prev.hasAttribute("data-html-notes") || prev.querySelector("[data-editor-mount]"))) {
         return prev;
     }
     return null;
@@ -133,6 +182,11 @@ function toHiddenNotesInput(field) {
     hidden.name = field.name;
     hidden.value = field.value || "";
     hidden.id = field.id || uniqueEditorId((field.name || "notes") + "-html");
+    Array.from(field.attributes).forEach(function (attribute) {
+        if (attribute.name === "x-model" || attribute.name.indexOf("x-model.") === 0) {
+            hidden.setAttribute(attribute.name, attribute.value);
+        }
+    });
     field.replaceWith(hidden);
     return hidden;
 }
@@ -155,7 +209,13 @@ function wrapVisibleNotesFields(root) {
         if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) {
             return;
         }
-        if (!isNotesFieldName(field.name) || field.dataset.htmlNotesBound === "1") {
+        if (!isRichTextFieldName(field.name) || field.dataset.htmlNotesBound === "1") {
+            return;
+        }
+        if (field.closest("table, template")) {
+            return;
+        }
+        if (field instanceof HTMLInputElement && field.type && field.type !== "text" && field.type !== "search") {
             return;
         }
         const host = preparedEditorHost(field);
@@ -198,12 +258,9 @@ function startHtmlNotes() {
     });
 }
 
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startHtmlNotes);
-} else {
-    startHtmlNotes();
-}
+startHtmlNotes();
 
 window.initDualEditor = initDualEditor;
 window.enhanceHtmlNotes = enhanceHtmlNotes;
 window.isNotesFieldName = isNotesFieldName;
+window.isRichTextFieldName = isRichTextFieldName;

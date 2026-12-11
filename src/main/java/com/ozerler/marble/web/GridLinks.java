@@ -9,6 +9,8 @@ import java.util.Objects;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import com.ozerler.marble.util.TurkishNumbers;
+
 /**
  * Rewrites page, size, sort, and an existing filter while keeping the other query parameters.
  */
@@ -66,8 +68,10 @@ public final class GridLinks {
 
 
     public boolean filtered(String key) {
-        return !first(GridColumnFilters.VALUE_PREFIX + key).isBlank()
-                || !first(GridColumnFilters.TO_PREFIX + key).isBlank();
+        if (!selectedValues(key).isEmpty()) {
+            return true;
+        }
+        return !first(GridColumnFilters.TO_PREFIX + key).isBlank();
     }
 
     public boolean hasColumnFilters() {
@@ -89,7 +93,95 @@ public final class GridLinks {
     }
 
     public String value(String key) {
-        return first(GridColumnFilters.VALUE_PREFIX + key);
+        List<String> values = selectedValues(key);
+        if (values.isEmpty()) {
+            return "";
+        }
+        return values.get(0);
+    }
+
+    public List<String> selectedValues(String key) {
+        String[] values = parameters.get(GridColumnFilters.VALUE_PREFIX + key);
+        if (values == null || values.length == 0) {
+            return List.of();
+        }
+        List<String> selected = new ArrayList<>();
+        for (String item : values) {
+            if (item != null && !item.isBlank() && !selected.contains(item)) {
+                selected.add(item);
+            }
+        }
+        return List.copyOf(selected);
+    }
+
+    public String valuesJson(String key) {
+        StringBuilder builder = new StringBuilder("[");
+        List<String> values = selectedValues(key);
+        for (int index = 0; index < values.size(); index++) {
+            if (index > 0) {
+                builder.append(',');
+            }
+            builder.append('"').append(jsonEscape(values.get(index))).append('"');
+        }
+        builder.append(']');
+        return builder.toString();
+    }
+
+    public String searchMode(String key, String kind) {
+        GridFilterKind parsed = GridFilterKind.parse(kind);
+        String current = first(GridColumnFilters.OPERATOR_PREFIX + key);
+        if (current.isBlank()) {
+            return parsed.defaultOperator().getCode();
+        }
+        GridFilterOperator operator = GridFilterOperator.parse(current, parsed);
+        if (operator == GridFilterOperator.ONE_OF || !parsed.operators().contains(operator)) {
+            return parsed.defaultOperator().getCode();
+        }
+        return operator.getCode();
+    }
+
+    public String matchCountLabel(long total) {
+        return TurkishNumbers.integer(Math.max(0L, total)) + " kayıt";
+    }
+
+    public List<GridFilterChip> activeChips(String tableId, List<GridColumn> columns) {
+        List<GridFilterChip> chips = new ArrayList<>();
+        String search = first("search");
+        if (!search.isBlank()) {
+            chips.add(new GridFilterChip("Arama", search, with("search", "")));
+        }
+        if (columns == null) {
+            return List.copyOf(chips);
+        }
+        for (GridColumn column : columns) {
+            if (column == null) {
+                continue;
+            }
+            if (column.isHeaderFilter() && filtered(column.getKey())) {
+                chips.add(headerChip(tableId, column));
+            }
+            if (column.isFiltered() && !first(column.getFilterParam()).isBlank()) {
+                chips.add(choiceChip(column));
+            }
+        }
+        return List.copyOf(chips);
+    }
+
+    public String clearActiveFilters(List<GridColumn> columns) {
+        Query next = query();
+        for (String name : List.copyOf(parameters.keySet())) {
+            if (GridColumnFilters.isFilterParameter(name) || "search".equals(name)) {
+                next = next.remove(name);
+            }
+        }
+        if (columns != null) {
+            for (GridColumn column : columns) {
+                if (column != null && column.isFiltered()) {
+                    next = next.remove(column.getFilterParam());
+                }
+            }
+        }
+        return url(next.put("page", "1"));
     }
 
     public String toValue(String key) {
@@ -168,6 +260,48 @@ public final class GridLinks {
         public String getValue() {
             return value;
         }
+    }
+
+    private GridFilterChip headerChip(String tableId, GridColumn column) {
+        String text = GridFilterChips.text(
+                tableId,
+                column.getKey(),
+                operator(column.getKey(), column.getFilterKind()),
+                value(column.getKey()),
+                toValue(column.getKey()),
+                selectedValues(column.getKey()));
+        return new GridFilterChip(column.getLabel(), text, clearFilter(column.getKey()));
+    }
+
+    private GridFilterChip choiceChip(GridColumn column) {
+        String current = first(column.getFilterParam());
+        String label = current;
+        for (GridColumn.FilterChoice choice : column.getFilters()) {
+            if (current.equals(choice.getValue()) && !choice.getLabel().isBlank()) {
+                label = choice.getLabel();
+                break;
+            }
+        }
+        return new GridFilterChip(column.getLabel(), label, with(column.getFilterParam(), ""));
+    }
+
+    private static String jsonEscape(String value) {
+        StringBuilder builder = new StringBuilder(value.length() + 8);
+        for (int index = 0; index < value.length(); index++) {
+            char character = value.charAt(index);
+            if (character == '\\' || character == '"') {
+                builder.append('\\').append(character);
+            } else if (character == '\n') {
+                builder.append("\\n");
+            } else if (character == '\r') {
+                builder.append("\\r");
+            } else if (character < ' ') {
+                builder.append(String.format("\\u%04x", (int) character));
+            } else {
+                builder.append(character);
+            }
+        }
+        return builder.toString();
     }
 
     private String first(String name) {

@@ -1,5 +1,6 @@
 package com.ozerler.marble.web;
 
+import java.util.List;
 import java.util.Map;
 
 import org.assertj.core.api.Assertions;
@@ -234,5 +235,42 @@ class GridColumnFilterLogicTest {
                 .doesNotContain("cf.extractionDate")
                 .doesNotContain("ct.extractionDate")
                 .doesNotContain("co.extractionDate");
+    }
+
+    @Test
+    @DisplayName("Several selected values become one exact-match filter and a removable chip")
+    void selectedValuesBecomeOneFilterAndChip() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRequestURI("/blocks");
+        request.setParameter("cf.blockCode", "BLK-KEEP");
+        request.addParameter("cf.blockCode", "BLK-DROP");
+        request.setParameter("co.blockCode", "one_of");
+        request.setParameter("search", "bej");
+        GridColumnFilters filters = GridColumnFilters.from(request, ALIASES);
+        Assertions.assertThat(filters.find("blockCode").getOperator()).isEqualTo(GridFilterOperator.ONE_OF);
+        Assertions.assertThat(filters.find("blockCode").getValues()).containsExactly("BLK-KEEP", "BLK-DROP");
+        String sql = GridColumnFilterJpql.predicate("b", ALIASES, filters);
+        Assertions.assertThat(sql).contains("IN ('blk-keep', 'blk-drop')");
+        Assertions.assertThat(GridColumnFilterMatcher.matchesValue("BLK-KEEP", filters.find("blockCode"))).isTrue();
+        Assertions.assertThat(GridColumnFilterMatcher.matchesValue("BLK-OTHER", filters.find("blockCode"))).isFalse();
+
+        GridLinks links = new GridLinks(request);
+        GridColumn column = GridColumn.text("blockCode", "Blok Kodu", true).withHeaderFilter(true);
+        Assertions.assertThat(links.activeChips("blocks-table", List.of(column)))
+                .anySatisfy(chip -> {
+                    Assertions.assertThat(chip.getLabel()).isEqualTo("Blok Kodu");
+                    Assertions.assertThat(chip.getValue()).isEqualTo("BLK-KEEP, BLK-DROP");
+                    Assertions.assertThat(chip.getRemoveUrl()).doesNotContain("cf.blockCode");
+                })
+                .anySatisfy(chip -> Assertions.assertThat(chip.getLabel()).isEqualTo("Arama"));
+        Assertions.assertThat(links.clearActiveFilters(List.of(column)))
+                .doesNotContain("cf.blockCode")
+                .doesNotContain("search=");
+        Assertions.assertThat(GridFilterChips.text(
+                "blocks-table", "extractionDate", "between", "2026-11-01", "2026-11-02", List.of("2026-11-01")))
+                .isEqualTo("01.11.2026 – 02.11.2026");
+        Assertions.assertThat(GridFilterChips.text(
+                "blocks-table", "status", "equals", "PRODUCED", "", List.of("PRODUCED")))
+                .isEqualTo("Üretildi");
     }
 }

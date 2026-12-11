@@ -11,6 +11,7 @@ public enum GridFilterOperator {
     EQUALS("equals", "Eşittir"),
     STARTS_WITH("starts", "İle Başlar"),
     NOT_CONTAINS("not_contains", "İçermez"),
+    ONE_OF("one_of", "Seçilenler"),
     BETWEEN("between", "Aralık"),
     BEFORE("before", "Önce"),
     AFTER("after", "Sonra");
@@ -52,6 +53,9 @@ public enum GridFilterOperator {
         }
         if ("icerir".equals(value) || "like".equals(value)) {
             return CONTAINS;
+        }
+        if ("one_of".equals(value) || "in".equals(value) || "any".equals(value) || "secilenler".equals(value)) {
+            return ONE_OF;
         }
         if ("between".equals(value) || "range".equals(value)
                 || "aralik".equals(value) || "aralık".equals(value)) {

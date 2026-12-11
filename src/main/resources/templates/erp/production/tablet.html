@@ -494,8 +494,9 @@
 
         if (!inputEl || !outputEl || !wasteEl) return;
 
-        const inp = parseFloat(inputEl.value) || 0;
-        const out = parseFloat(outputEl.value) || 0;
+        const readNumber = window.parseDisplayNumber || parseFloat;
+        const inp = readNumber(inputEl.value) || 0;
+        const out = readNumber(outputEl.value) || 0;
         const unit = wasteUnitEl ? wasteUnitEl.value : 'TON';
 
         // Rozet birimini güncelle

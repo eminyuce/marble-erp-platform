@@ -381,7 +381,7 @@
                     <div class="font-semibold text-slate-800"
                          th:text="${(mv.fromLocation != null ? mv.fromLocation.name : '—') + ' → ' + (mv.toLocation != null ? mv.toLocation.name : '—')}"></div>
                     <div th:if="${mv.description != null and !#strings.isEmpty(mv.description)}"
-                         class="text-xs text-slate-500 mt-0.5" th:text="${mv.description}"></div>
+                         class="erp-notes-html text-xs text-slate-500 mt-0.5" th:utext="${@notesHtml.render(mv.description)}"></div>
                 </div>
                 <div th:if="${#lists.isEmpty(movements)}" class="text-slate-400 text-sm">Henüz saha hareketi yok.</div>
             </div>

@@ -119,7 +119,7 @@
 
             <div>
                 <span class="text-slate-400 block font-semibold mb-1">Açıklama / Notlar</span>
-                <div class="text-slate-700 font-medium" th:text="${invoice.notes != null ? invoice.notes : '—'}">Sevkiyat faturası</div>
+                <div class="erp-notes-html text-slate-700 font-medium" th:utext="${invoice.notes != null and !#strings.isEmpty(invoice.notes) ? @notesHtml.render(invoice.notes) : '—'}">Sevkiyat faturası</div>
             </div>
         </div>
 
@@ -154,7 +154,7 @@
                                     Stok
                                 </span>
                             </td>
-                            <td class="py-3 px-3 text-slate-500" th:text="${item.description != null ? item.description : '—'}">—</td>
+                            <td class="erp-notes-html py-3 px-3 text-slate-500" th:utext="${item.description != null and !#strings.isEmpty(item.description) ? @notesHtml.render(item.description) : '—'}">—</td>
                             <td class="py-3 px-3 text-right font-bold font-mono" th:text="${item.quantity != null ? #numbers.formatDecimal(item.quantity, 1, 'POINT', 2, 'COMMA') : '—'}">10,00</td>
                             <td class="py-3 px-3 text-slate-600">
                                 <span th:text="${item.unitLabel == 'm.t.' ? 'm.t. (Metretül)' : item.unitLabel}">m²</span>

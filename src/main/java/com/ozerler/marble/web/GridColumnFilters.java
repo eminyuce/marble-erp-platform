@@ -24,6 +24,7 @@ public final class GridColumnFilters {
     public static final String TO_PREFIX = "ct.";
     public static final String MESSAGES_ATTRIBUTE = "gridFilterMessages";
     public static final int MAX_VALUE_LENGTH = 100;
+    public static final int MAX_SELECTED_VALUES = 30;
 
     private static final Pattern KEY_PATTERN = Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,40}");
     private static final int MAX_FILTERS = 20;
@@ -94,13 +95,16 @@ public final class GridColumnFilters {
             if (!isSafeKey(key) || !allowed.containsKey(key)) {
                 continue;
             }
-            String value = trimToMax(first(request, name));
+            List<String> values = parameterValues(request, name);
+            if (values.isEmpty()) {
+                continue;
+            }
             String toValue = trimToMax(first(request, TO_PREFIX + key));
             Class<?> javaType = GridFilterTypes.javaType(entityType, allowed.get(key));
             GridFilterKind kind = GridFilterTypes.kindOf(javaType);
             GridFilterOperator operator = GridFilterOperator.parse(
                     first(request, OPERATOR_PREFIX + key), kind);
-            GridColumnFilter item = validate(key, operator, kind, value, toValue, messages);
+            GridColumnFilter item = validate(key, operator, kind, values, toValue, messages);
             if (item != null && item.isActive()) {
                 parsed.add(item);
             }
@@ -184,15 +188,24 @@ public final class GridColumnFilters {
     }
 
     private static GridColumnFilter validate(String key, GridFilterOperator operator, GridFilterKind kind,
-                                             String value, String toValue, List<String> messages) {
+                                             List<String> values, String toValue, List<String> messages) {
+        if (values == null || values.isEmpty()) {
+            return null;
+        }
+        String value = values.get(0);
         if (kind == GridFilterKind.DATE) {
             return validateDate(key, operator, value, toValue, messages);
         }
         if (kind == GridFilterKind.NUMBER) {
             return validateNumber(key, operator, value, toValue, messages);
         }
-        if (value == null || value.isBlank()) {
-            return null;
+        if (operator == GridFilterOperator.ONE_OF || values.size() > 1) {
+            List<String> selected = values;
+            if (selected.size() > MAX_SELECTED_VALUES) {
+                messages.add("Bir sütunda en fazla 30 değer seçilebilir.");
+                selected = List.copyOf(selected.subList(0, MAX_SELECTED_VALUES));
+            }
+            return new GridColumnFilter(key, GridFilterOperator.ONE_OF, selected);
         }
         return new GridColumnFilter(key, operator, value);
     }
@@ -280,5 +293,20 @@ public final class GridColumnFilters {
             return null;
         }
         return values[0];
+    }
+
+    private static List<String> parameterValues(HttpServletRequest request, String name) {
+        String[] raw = request.getParameterValues(name);
+        if (raw == null || raw.length == 0) {
+            return List.of();
+        }
+        List<String> values = new ArrayList<>();
+        for (String item : raw) {
+            String trimmed = trimToMax(item);
+            if (!trimmed.isBlank() && !values.contains(trimmed)) {
+                values.add(trimmed);
+            }
+        }
+        return List.copyOf(values);
     }
 }
