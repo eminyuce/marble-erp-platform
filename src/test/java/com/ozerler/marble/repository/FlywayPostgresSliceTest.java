@@ -43,7 +43,28 @@ class FlywayPostgresSliceTest {
         Integer latest = jdbc.queryForObject(
                 "select max(version::int) from flyway_schema_history where version is not null",
                 Integer.class);
-        Assertions.assertThat(latest).isGreaterThanOrEqualTo(38);
+        Assertions.assertThat(latest).isGreaterThanOrEqualTo(44);
+
+        String auditUserType = jdbc.queryForObject(
+                "select data_type from information_schema.columns "
+                        + "where table_name = 'customer_type_definitions' and column_name = 'add_user_id'",
+                String.class);
+        Assertions.assertThat(auditUserType).isEqualTo("character varying");
+
+        Integer auditUserLength = jdbc.queryForObject(
+                "select character_maximum_length from information_schema.columns "
+                        + "where table_name = 'customer_type_definitions' and column_name = 'update_user_id'",
+                Integer.class);
+        Assertions.assertThat(auditUserLength).isEqualTo(128);
+
+        Integer supplierAuditColumns = jdbc.queryForObject(
+                "select count(*) from information_schema.columns "
+                        + "where table_name in ("
+                        + "'supplier_payments', 'outgoing_checks', 'supplier_cari_transactions') "
+                        + "and column_name in ("
+                        + "'created_date', 'updated_date', 'add_user_id', 'update_user_id')",
+                Integer.class);
+        Assertions.assertThat(supplierAuditColumns).isEqualTo(12);
 
         Integer quantityScale = jdbc.queryForObject(
                 "select numeric_scale from information_schema.columns "

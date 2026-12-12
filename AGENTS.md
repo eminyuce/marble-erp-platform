@@ -23,6 +23,7 @@ Skills and the shared Java rule:
 - [`.agents/skills/e2e-page-audit-repair/SKILL.md`](.agents/skills/e2e-page-audit-repair/SKILL.md) — page audit, console errors, and repair
 - [`.agents/skills/pr-release-protocol/SKILL.md`](.agents/skills/pr-release-protocol/SKILL.md) — checklist before a pull request
 - [`.agents/skills/local-approval-gate/SKILL.md`](.agents/skills/local-approval-gate/SKILL.md) — local test and user approval before pushing to `main`
+- [`.agents/skills/verify-before-github/SKILL.md`](.agents/skills/verify-before-github/SKILL.md) — `./mvnw -B -ntp clean verify` must pass before commit and before push
 - [`.agents/skills/tdk-number-format/SKILL.md`](.agents/skills/tdk-number-format/SKILL.md) — TDK number format for screens, Excel, PDF, and other output
 - `C:\Users\eminy\LogiLink\wmsai\.agents\skills\turkish-number-spelling\skill.md` — mandatory Turkish number spelling for every page
 
@@ -36,6 +37,12 @@ Cursor rules that always apply:
 ## Development standards
 
 Every change must follow [docs/DEVELOPMENT_STANDARDS.md](docs/DEVELOPMENT_STANDARDS.md). The 12 mandatory rules and the per-feature checklist in that document are required for UI, API, and data changes.
+
+## Quality gate
+
+AI coding agents must successfully complete verification before committing and pushing source code to GitHub. The skill is [`.agents/skills/verify-before-github/SKILL.md`](.agents/skills/verify-before-github/SKILL.md).
+
+`./mvnw -B -ntp clean verify` is that verification. Run it from the repository root. The change is not done, and it is not committed or pushed, until the command exits 0. A narrower test filter does not replace it. Checkstyle warnings and errors stay in the log. The Maven exit code decides the gate.
 
 ## Version bump
 
