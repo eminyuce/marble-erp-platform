@@ -20,6 +20,8 @@ import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.form.WorkOrderRequest;
 import com.ozerler.marble.dto.view.OrderRef;
 import com.ozerler.marble.dto.view.WorkOrderView;
+import com.ozerler.marble.exception.RejectedInputException;
+import com.ozerler.marble.exception.WorkOrderNotFoundException;
 import com.ozerler.marble.mapper.WorkOrderMapper;
 import com.ozerler.marble.model.Block;
 import com.ozerler.marble.model.Customer;
@@ -41,6 +43,7 @@ import com.ozerler.marble.repository.SlabRepository;
 import com.ozerler.marble.repository.StockItemRepository;
 import com.ozerler.marble.repository.WorkOrderStatusHistoryRepository;
 import com.ozerler.marble.security.SecurityUtils;
+import com.ozerler.marble.util.TurkishNumbers;
 import com.ozerler.marble.util.UniqueCodes;
 import com.ozerler.marble.web.GridColumnFilterContext;
 import com.ozerler.marble.web.GridFilterCatalog;
@@ -712,6 +715,182 @@ public class OperationWorkOrderService extends AbstractService {
         WorkOrderView view = workOrderMapper.toDto(order);
         view.setCustomerNameForView(order.getCustomerNameForView());
         return view;
+    }
+
+    /**
+     * Replaces the measurement lines and editable manufacturing header fields of an existing work order.
+     *
+     * @param orderId           work order id
+     * @param stoneType         updated stone type
+     * @param colorQuality      updated color/quality label
+     * @param dueDate           updated due date
+     * @param responsiblePerson updated responsible person
+     * @param notes             updated manufacturing notes
+     * @param dims              posted dimension rows
+     * @return updated order reference
+     */
+    @Transactional
+    public OrderRef updateMeasurements(
+            Long orderId,
+            String stoneType,
+            String colorQuality,
+            LocalDate dueDate,
+            String responsiblePerson,
+            String notes,
+            WorkOrderRequest.Dimensions dims) {
+        OperationWorkOrder order = workOrderRepository.findByIdWithDetails(orderId)
+                .or(() -> workOrderRepository.findById(orderId))
+                .orElseThrow(() -> new WorkOrderNotFoundException(orderId));
+
+        if (dims == null || dims.widths() == null || dims.widths().isEmpty()) {
+            throw new RejectedInputException("Lütfen en az bir geçerli ölçü satırı giriniz.", "dimWidthCm");
+        }
+
+        List<BigDecimal> dimWidths = dims.widths();
+        List<BigDecimal> dimLengths = dims.lengths();
+        List<BigDecimal> dimThicknesses = dims.thicknesses();
+        List<Integer> dimPieceCounts = dims.pieceCounts();
+        List<String> dimSurfaceOps = dims.surfaceOps();
+        List<String> dimSurfaceUnits = dims.surfaceUnits();
+        List<String> dimEdgeOps = dims.edgeOps();
+        List<String> dimEdgeUnits = dims.edgeUnits();
+        List<String> dimNotes = dims.notes();
+
+        List<OperationWorkOrderItem> updatedItems = new ArrayList<>();
+        BigDecimal sumM2 = BigDecimal.ZERO;
+        BigDecimal sumMt = BigDecimal.ZERO;
+        int totalPieces = 0;
+
+        for (int i = 0; i < dimWidths.size(); i++) {
+            BigDecimal w = dimWidths.get(i);
+            BigDecimal l = null;
+            if (dimLengths != null && i < dimLengths.size()) {
+                l = dimLengths.get(i);
+            }
+            if ((w == null || w.compareTo(BigDecimal.ZERO) <= 0)
+                    && (l == null || l.compareTo(BigDecimal.ZERO) <= 0)) {
+                continue;
+            }
+            if (w == null || w.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new RejectedInputException("Her ölçü satırında geçerli bir En (cm) değeri olmalıdır.",
+                        "dimWidthCm");
+            }
+            if (l == null || l.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new RejectedInputException("Her ölçü satırında geçerli bir Boy (cm) değeri olmalıdır.",
+                        "dimLengthCm");
+            }
+            BigDecimal t = new BigDecimal("2.0");
+            if (dimThicknesses != null && i < dimThicknesses.size()
+                    && dimThicknesses.get(i) != null
+                    && dimThicknesses.get(i).compareTo(BigDecimal.ZERO) > 0) {
+                t = dimThicknesses.get(i);
+            }
+            int pcs = 1;
+            if (dimPieceCounts != null && i < dimPieceCounts.size() && dimPieceCounts.get(i) != null) {
+                if (dimPieceCounts.get(i) <= 0) {
+                    throw new RejectedInputException("Adet değeri en az 1 olmalıdır.", "dimPieceCount");
+                }
+                pcs = dimPieceCounts.get(i);
+            }
+
+            String sOp = resolveRowText(dimSurfaceOps, i, order.getSurfaceOperation(), "Cilalı");
+            String sUnit = resolveRowText(dimSurfaceUnits, i, null, "m2");
+            String eOp = resolveRowText(dimEdgeOps, i, order.getEdgeOperation(), "Pah");
+            String eUnit = resolveRowText(dimEdgeUnits, i, null, "m.t.");
+            String dNote = resolveRowText(dimNotes, i, null, "");
+
+            BigDecimal rowM2 = w.multiply(l)
+                    .multiply(BigDecimal.valueOf(pcs))
+                    .divide(BigDecimal.valueOf(CM2_PER_M2), 4, RoundingMode.HALF_UP);
+            BigDecimal rowMt = l.multiply(BigDecimal.valueOf(pcs))
+                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+
+            sumM2 = sumM2.add(rowM2);
+            sumMt = sumMt.add(rowMt);
+            totalPieces += pcs;
+
+            updatedItems.add(OperationWorkOrderItem.builder()
+                    .thicknessCm(t)
+                    .widthCm(w)
+                    .lengthCm(l)
+                    .pieceCount(pcs)
+                    .calculatedM2(rowM2)
+                    .calculatedMt(rowMt)
+                    .surfaceOperation(sOp)
+                    .surfaceUnit(sUnit)
+                    .edgeOperation(eOp)
+                    .edgeUnit(eUnit)
+                    .notes(dNote)
+                    .itemOrder(updatedItems.size())
+                    .build());
+        }
+
+        if (updatedItems.isEmpty()) {
+            throw new RejectedInputException("Lütfen en az bir geçerli ölçü satırı (En ve Boy > 0) giriniz.",
+                    "dimWidthCm");
+        }
+
+        if (order.getItems() == null) {
+            order.setItems(new ArrayList<>());
+        } else {
+            order.getItems().clear();
+        }
+        for (OperationWorkOrderItem item : updatedItems) {
+            order.addItem(item);
+        }
+
+        OperationWorkOrderItem first = updatedItems.get(0);
+        order.setThicknessCm(first.getThicknessCm());
+        order.setWidthCm(first.getWidthCm());
+        order.setLengthCm(first.getLengthCm());
+        order.setSurfaceOperation(first.getSurfaceOperation());
+        order.setEdgeOperation(first.getEdgeOperation());
+
+        String unit = order.getQuantityUnit();
+        if ("adet".equalsIgnoreCase(unit)) {
+            order.setQuantity(BigDecimal.valueOf(totalPieces));
+        } else if ("m.t.".equalsIgnoreCase(unit) || "mt".equalsIgnoreCase(unit)) {
+            order.setQuantity(sumMt.setScale(2, RoundingMode.HALF_UP));
+        } else {
+            order.setQuantity(sumM2.setScale(2, RoundingMode.HALF_UP));
+        }
+
+        if (stoneType != null && !stoneType.isBlank()) {
+            order.setStoneType(stoneType.trim());
+        }
+        if (colorQuality != null) {
+            order.setColorQuality(colorQuality.trim());
+        }
+        if (dueDate != null) {
+            order.setDueDate(dueDate);
+        }
+        if (responsiblePerson != null) {
+            order.setResponsiblePerson(responsiblePerson.trim());
+        }
+        if (notes != null) {
+            order.setNotes(notes.trim());
+        }
+
+        OperationWorkOrder saved = workOrderRepository.save(order);
+        String historyNote = "Ölçüler güncellendi: "
+                + updatedItems.size()
+                + " kalem, "
+                + TurkishNumbers.integer(totalPieces)
+                + " adet, "
+                + TurkishNumbers.fixed(sumM2, 2)
+                + " m²";
+        recordHistory(saved, saved.getStatus(), saved.getStatus(), historyNote);
+        return workOrderMapper.toRef(saved);
+    }
+
+    private static String resolveRowText(List<String> list, int index, String orderFallback, String defaultValue) {
+        if (list != null && index < list.size() && list.get(index) != null && !list.get(index).isBlank()) {
+            return list.get(index).trim();
+        }
+        if (orderFallback != null && !orderFallback.isBlank()) {
+            return orderFallback.trim();
+        }
+        return defaultValue;
     }
 
     /**

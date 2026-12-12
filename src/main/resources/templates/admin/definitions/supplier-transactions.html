@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${supplier.companyName + ' — Tedarikçi Cari Ekstresi | Özerler Mermer ERP'}">Tedarikçi Cari Ekstresi</title>
+</head>
+<body>
+<div layout:fragment="content" class="erp-list-page space-y-6"
+     x-data="{ addOpen: false, searchQuery: '' }">
+
+    <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+    <!-- Header -->
+    <div class="erp-list-header flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="erp-list-header-main">
+            <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('Tedarikçiler', '/admin/definitions/suppliers', ${supplier.companyName})}"></div>
+            <h2 class="admin-page-title flex items-center gap-2">
+                <i data-lucide="truck" class="w-7 h-7 text-cyan-600 inline-block"></i>
+                <span th:text="${supplier.companyName}">Tedarikçi Cari Ekstresi</span>
+                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 ml-2"
+                      th:text="${supplier.supplierCode}">TED-001</span>
+            </h2>
+            <p class="erp-list-lead">
+                Tedarikçiye ait alış faturaları, yapılan ödemeler (nakit, havale, kredi kartı, kendi çekimiz) ve güncel bakiye ekstresi.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+            <a th:href="@{/admin/definitions/suppliers}" class="erp-btn-secondary text-xs">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Tedarikçilere Dön</span>
+            </a>
+            <button type="button" onclick="window.print()" class="erp-btn-secondary text-xs cursor-pointer">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Yazdır / Ekstre</span>
+            </button>
+            <button type="button" @click="addOpen = !addOpen" class="erp-btn-secondary text-xs cursor-pointer">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Manuel Hareket Ekle</span>
+            </button>
+            <a th:href="@{/payments/create(supplierId=${supplier.id})}" class="erp-btn-primary text-xs">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>+ Ödeme Yap</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Tedarikçi Bilgi Kartı -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 text-xs">
+            <div>
+                <span class="text-slate-400 block font-semibold">Tedarikçi Kodu</span>
+                <span class="font-bold text-slate-900 font-mono text-sm" th:text="${supplier.supplierCode}">TED-001</span>
+            </div>
+            <div>
+                <span class="text-slate-400 block font-semibold">Firma / Ünvan</span>
+                <span class="font-bold text-slate-900" th:text="${supplier.companyName}">Firma Adı</span>
+            </div>
+            <div>
+                <span class="text-slate-400 block font-semibold">Tedarik Tipi</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-50 text-cyan-800"
+                      th:text="${supplierTypeLabel}">Tedarikçi</span>
+            </div>
+            <div>
+                <span class="text-slate-400 block font-semibold">İşletme Birimi</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-800"
+                      th:text="${businessUnitLabel}">Genel</span>
+            </div>
+            <div>
+                <span class="text-slate-400 block font-semibold">Telefon / E-posta</span>
+                <span class="font-semibold text-slate-800"
+                      th:text="${(supplier.phone != null ? supplier.phone : '') + (supplier.email != null ? ' | ' + supplier.email : '')}">—</span>
+            </div>
+            <div>
+                <span class="text-slate-400 block font-semibold">Vergi Dairesi / No</span>
+                <span class="font-semibold text-slate-800"
+                      th:text="${(supplier.taxOffice != null ? supplier.taxOffice + ' - ' : '') + (supplier.taxNumber != null ? supplier.taxNumber : '—')}">—</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bakiye Özet Kartları -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Toplam Alış / Alacak (Fatura &amp; Dekont)</div>
+            <div class="text-2xl font-black text-rose-700 mt-1 font-mono"
+                 th:text="${#numbers.formatDecimal(summary.totalCredit, 1, 'POINT', 2, 'COMMA')} + ' ₺'">0,00 ₺</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Toplam Yapılan Ödeme (Borç)</div>
+            <div class="text-2xl font-black text-emerald-700 mt-1 font-mono"
+                 th:text="${#numbers.formatDecimal(summary.totalDebit, 1, 'POINT', 2, 'COMMA')} + ' ₺'">0,00 ₺</div>
+        </div>
+        <div class="rounded-2xl border p-5 shadow-2xs"
+             th:classappend="${summary.netBalance.signum() > 0 ? 'bg-rose-50 border-rose-200' : (summary.netBalance.signum() < 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200')}">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-600" th:text="${summary.balanceStatus}">GÜNCEL BAKİYE</div>
+            <div class="text-2xl font-black mt-1 font-mono"
+                 th:classappend="${summary.netBalance.signum() > 0 ? 'text-rose-800' : (summary.netBalance.signum() < 0 ? 'text-emerald-800' : 'text-slate-800')}"
+                 th:text="${#numbers.formatDecimal(summary.netBalance.abs(), 1, 'POINT', 2, 'COMMA')} + ' ₺'">0,00 ₺</div>
+            <div class="text-[11px] text-slate-600 mt-0.5" th:text="${summary.transactionCount + ' hareket'}">0 hareket</div>
+        </div>
+    </div>
+
+    <!-- Inline Manuel Hareket Ekleme Çubuğu (Modal Yok) -->
+    <div x-show="addOpen" x-cloak class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-5 print:hidden">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-indigo-950">Manuel Tedarikçi Cari Hareketi Ekle (Devir / Dekont / Virman)</h3>
+            <button type="button" @click="addOpen = false" class="text-xs text-slate-500 hover:text-slate-800 cursor-pointer">Kapat</button>
+        </div>
+        <form th:action="@{'/admin/definitions/suppliers/' + ${supplier.id} + '/transactions'}" method="post"
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tarih</label>
+                <input type="date" name="transactionDate" th:value="${T(java.time.LocalDate).now()}" class="erp-input w-full text-xs"/>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">İşlem Türü</label>
+                <select name="transactionType" class="erp-input w-full text-xs">
+                    <option th:each="t : ${transactionTypes}" th:value="${t.name()}" th:text="${t.label}">Tür</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Yön</label>
+                <select name="direction" class="erp-input w-full text-xs">
+                    <option value="CREDIT">Tedarikçi Alacaklandır (Borcumuzu Artırır)</option>
+                    <option value="DEBIT">Tedarikçi Borçlandır (Borcumuzu Azaltır)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tutar (TL) *</label>
+                <input type="number" name="amount" step="0.01" min="0.01" required placeholder="0,00" class="erp-input w-full text-xs font-mono"/>
+            </div>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Belge No / Açıklama</label>
+                <input type="text" name="description" placeholder="Örn. Devir bakiye" class="erp-input w-full text-xs"/>
+            </div>
+            <div>
+                <button type="submit" class="erp-btn-primary w-full text-xs justify-center">Kaydet</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Hareket Tablosu -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900">Cari Hesap Hareketleri</h3>
+            <input type="text" x-model="searchQuery" placeholder="Belge no veya açıklama ara..."
+                   class="erp-input text-xs sm:w-64 print:hidden"/>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-xs divide-y divide-slate-200">
+                <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px]">
+                <tr>
+                    <th class="px-4 py-3 text-left font-bold">Tarih</th>
+                    <th class="px-4 py-3 text-left font-bold">Tür</th>
+                    <th class="px-4 py-3 text-left font-bold">Belge No</th>
+                    <th class="px-4 py-3 text-left font-bold">Açıklama</th>
+                    <th class="px-4 py-3 text-right font-bold">Alış / Alacak</th>
+                    <th class="px-4 py-3 text-right font-bold">Ödeme / Borç</th>
+                    <th class="px-4 py-3 text-right font-bold">Kalan Bakiye</th>
+                    <th class="px-4 py-3 text-right font-bold print:hidden">İşlem</th>
+                </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                <tr th:each="tx : ${transactions}"
+                    th:data-search="${(tx.documentNo != null ? tx.documentNo : '') + ' ' + (tx.description != null ? tx.description : '') + ' ' + (tx.transactionTypeLabel != null ? tx.transactionTypeLabel : '')}"
+                    x-show="!searchQuery || ($el.dataset.search || '').toLowerCase().includes(searchQuery.toLowerCase())"
+                    class="hover:bg-slate-50/70">
+                    <td class="px-4 py-3 font-mono text-slate-700 whitespace-nowrap" th:text="${tx.formattedDate}">01.01.2026</td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800"
+                              th:text="${tx.transactionTypeLabel}">Alış Faturası</span>
+                    </td>
+                    <td class="px-4 py-3 font-mono whitespace-nowrap">
+                        <a th:if="${tx.invoiceId != null}" th:href="@{'/invoices/' + ${tx.invoiceId}}"
+                           class="text-blue-600 hover:underline font-bold" th:text="${tx.documentNo}">FAT-001</a>
+                        <a th:if="${tx.paymentId != null}" th:href="@{'/payments/' + ${tx.paymentId} + '/edit'}"
+                           class="text-emerald-700 hover:underline font-bold" th:text="${tx.documentNo}">ODM-001</a>
+                        <span th:if="${tx.invoiceId == null and tx.paymentId == null}" th:text="${tx.documentNo != null ? tx.documentNo : '—'}">—</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-800" th:text="${tx.description}">Açıklama</td>
+                    <td class="px-4 py-3 text-right font-mono font-bold text-rose-700 whitespace-nowrap"
+                        th:text="${tx.creditAmount != null and tx.creditAmount.signum() > 0 ? #numbers.formatDecimal(tx.creditAmount, 1, 'POINT', 2, 'COMMA') + ' ₺' : '—'}">—</td>
+                    <td class="px-4 py-3 text-right font-mono font-bold text-emerald-700 whitespace-nowrap"
+                        th:text="${tx.debitAmount != null and tx.debitAmount.signum() > 0 ? #numbers.formatDecimal(tx.debitAmount, 1, 'POINT', 2, 'COMMA') + ' ₺' : '—'}">—</td>
+                    <td class="px-4 py-3 text-right font-mono font-black whitespace-nowrap"
+                        th:classappend="${tx.runningBalance.signum() > 0 ? 'text-rose-800' : (tx.runningBalance.signum() < 0 ? 'text-emerald-800' : 'text-slate-700')}"
+                        th:text="${#numbers.formatDecimal(tx.runningBalance.abs(), 1, 'POINT', 2, 'COMMA') + ' ₺' + (tx.runningBalance.signum() > 0 ? ' (Borç)' : (tx.runningBalance.signum() < 0 ? ' (Alacak)' : ''))}">0,00 ₺</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap print:hidden">
+                        <form th:if="${tx.invoiceId == null and tx.paymentId == null}"
+                              th:action="@{'/admin/definitions/suppliers/' + ${supplier.id} + '/transactions/' + ${tx.id} + '/delete'}"
+                              method="post"
+                              onsubmit="return confirm('Bu manuel hareket silinsin mi?');"
+                              class="inline">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                            <button type="submit" class="text-rose-600 hover:text-rose-800 font-bold cursor-pointer">Sil</button>
+                        </form>
+                        <a th:if="${tx.paymentId != null}" th:href="@{'/payments/' + ${tx.paymentId} + '/edit'}"
+                           class="text-indigo-600 hover:underline font-bold">Ödemeyi Aç</a>
+                        <a th:if="${tx.invoiceId != null}" th:href="@{'/invoices/' + ${tx.invoiceId}}"
+                           class="text-blue-600 hover:underline font-bold">Faturayı Aç</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(transactions)}">
+                    <td colspan="8" class="px-4 py-10 text-center text-slate-500">
+                        Bu tedarikçiye ait henüz cari hareket bulunmuyor.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>

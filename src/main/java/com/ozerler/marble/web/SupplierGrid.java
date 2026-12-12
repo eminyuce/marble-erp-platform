@@ -1,5 +1,6 @@
 package com.ozerler.marble.web;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,6 +13,8 @@ import com.ozerler.marble.model.enums.SupplierType;
  * Tedarikçi listesi. Sort keys match {@code GridPages.SUPPLIER_SORTS}. Type and unit filters already exist.
  */
 public final class SupplierGrid {
+
+    private static final BigDecimal BALANCE_STEP = new BigDecimal("0.009");
 
     private SupplierGrid() {
     }
@@ -37,21 +40,41 @@ public final class SupplierGrid {
         } else {
             id = supplier.getId().toString();
         }
+        String transactionsUrl;
         String editUrl;
+        String payUrl;
         if (id.isEmpty()) {
+            transactionsUrl = "";
             editUrl = "";
+            payUrl = "";
         } else {
+            transactionsUrl = "/admin/definitions/suppliers/" + id + "/transactions";
             editUrl = "/admin/definitions/suppliers/" + id + "/edit";
+            payUrl = "/payments/create?supplierId=" + id;
         }
-        return GridRow.of(editUrl, editUrl, supplier.getId(), supplier.getCompanyName(), List.of(
-                GridCell.chip(supplier.getId()),
-                GridCell.text(supplier.getSupplierCode()),
-                company(supplier.getCompanyName(), supplier.getAddress()),
-                GridCell.badge(unitText(supplier.getBusinessUnitLabel())),
-                GridCell.badge(supplier.getSupplierTypeLabel()),
-                contactCell(supplier.getContactPerson(), supplier.getPhone(), supplier.getEmail()),
-                GridCell.text(tax(supplier.getTaxOffice(), supplier.getTaxNumber()))
-        ));
+        List<GridAction> actions = new ArrayList<>();
+        if (!transactionsUrl.isEmpty()) {
+            actions.add(GridAction.link("Cari Ekstre", "book-open", transactionsUrl));
+            actions.add(GridAction.link("Ödeme Yap", "credit-card", payUrl));
+            actions.add(GridAction.link("Düzenle", "edit-3", editUrl));
+            actions.add(GridAction.delete("Sil", supplier.getId(), supplier.getCompanyName()));
+        }
+        return new GridRow(
+                transactionsUrl,
+                editUrl,
+                id,
+                supplier.getCompanyName(),
+                actions,
+                List.of(
+                        GridCell.chip(supplier.getId()),
+                        GridCell.link(supplier.getSupplierCode(), transactionsUrl),
+                        company(supplier.getCompanyName(), supplier.getAddress(), transactionsUrl),
+                        GridCell.badge(unitText(supplier.getBusinessUnitLabel())),
+                        GridCell.badge(supplier.getSupplierTypeLabel()),
+                        contactCell(supplier.getContactPerson(), supplier.getPhone(), supplier.getEmail()),
+                        GridCell.text(money(supplier.getTotalPurchases())),
+                        GridCell.text(money(supplier.getTotalPayments())),
+                        GridCell.text(balance(supplier.getBalance()))));
     }
 
     private static List<GridColumn> columns() {
@@ -74,16 +97,18 @@ public final class SupplierGrid {
                         "type",
                         typeChoices()),
                 GridColumn.text("contactPerson", "Yetkili / İletişim", true, GridWidth.PX_200),
-                GridColumn.text("taxNumber", "Vergi Dairesi / No", false, GridWidth.PX_170));
+                GridColumn.text("totalPurchases", "Toplam Alış", false, GridWidth.PX_150),
+                GridColumn.text("totalPayments", "Toplam Ödeme", false, GridWidth.PX_150),
+                GridColumn.text("balance", "Güncel Bakiye", false, GridWidth.PX_170));
     }
 
-    private static GridCell company(String name, String address) {
+    private static GridCell company(String name, String address, String href) {
         String title = GridTexts.text(name);
         String detail = GridTexts.text(address);
         if (title.isBlank()) {
             return GridCell.text(detail);
         }
-        return GridCell.link(title, null, detail, null);
+        return GridCell.link(title, href, detail, null);
     }
 
     private static String unitText(String label) {
@@ -92,6 +117,29 @@ public final class SupplierGrid {
             return "Genel";
         }
         return text;
+    }
+
+    private static String money(BigDecimal value) {
+        if (value == null) {
+            return "0,00 ₺";
+        }
+        return GridTexts.money(value);
+    }
+
+    private static String balance(BigDecimal value) {
+        BigDecimal amount;
+        if (value == null) {
+            amount = BigDecimal.ZERO;
+        } else {
+            amount = value;
+        }
+        if (amount.compareTo(BALANCE_STEP) > 0) {
+            return GridTexts.money(amount) + " (Borç)";
+        }
+        if (amount.compareTo(BALANCE_STEP.negate()) < 0) {
+            return GridTexts.money(amount.abs()) + " (Alacak)";
+        }
+        return "0,00 ₺";
     }
 
     private static GridCell contactCell(String person, String phone, String email) {
@@ -116,43 +164,21 @@ public final class SupplierGrid {
         return String.join(" ", parts);
     }
 
-    private static String tax(String office, String number) {
-        String officeText = GridTexts.text(office);
-        String numberText = GridTexts.text(number);
-        if (officeText.isBlank() && numberText.isBlank()) {
-            return "";
-        }
-        if (officeText.isBlank()) {
-            return numberText;
-        }
-        if (numberText.isBlank()) {
-            return officeText;
-        }
-        return officeText + " / " + numberText;
-    }
-
     private static List<GridColumn.FilterChoice> unitChoices() {
-        return List.of(
-                new GridColumn.FilterChoice("", "Tümü"),
-                choice(BusinessUnit.QUARRY),
-                choice(BusinessUnit.FACTORY),
-                choice(BusinessUnit.WORKSHOP),
-                choice(BusinessUnit.SITE),
-                choice(BusinessUnit.GENERAL)
-        );
-    }
-
-    private static GridColumn.FilterChoice choice(BusinessUnit unit) {
-        return new GridColumn.FilterChoice(unit.name(), unit.getDisplayName());
+        List<GridColumn.FilterChoice> choices = new ArrayList<>();
+        choices.add(new GridColumn.FilterChoice("", "Tümü"));
+        for (BusinessUnit unit : BusinessUnit.values()) {
+            choices.add(new GridColumn.FilterChoice(unit.name(), unit.getDisplayName()));
+        }
+        return choices;
     }
 
     private static List<GridColumn.FilterChoice> typeChoices() {
-        return List.of(
-                new GridColumn.FilterChoice("", "Tümü"),
-                new GridColumn.FilterChoice(SupplierType.CONSUMABLE.name(), SupplierType.CONSUMABLE.getLabel()),
-                new GridColumn.FilterChoice(SupplierType.CHEMICAL.name(), SupplierType.CHEMICAL.getLabel()),
-                new GridColumn.FilterChoice(SupplierType.STONE.name(), SupplierType.STONE.getLabel()),
-                new GridColumn.FilterChoice(SupplierType.EQUIPMENT.name(), SupplierType.EQUIPMENT.getLabel())
-        );
+        List<GridColumn.FilterChoice> choices = new ArrayList<>();
+        choices.add(new GridColumn.FilterChoice("", "Tümü"));
+        for (SupplierType type : SupplierType.values()) {
+            choices.add(new GridColumn.FilterChoice(type.name(), type.getLabel()));
+        }
+        return choices;
     }
 }

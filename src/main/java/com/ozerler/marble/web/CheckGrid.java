@@ -1,6 +1,7 @@
 package com.ozerler.marble.web;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,11 +20,31 @@ public final class CheckGrid {
     }
 
     public static DataGridView view(Page<CheckRef> page, int number, int size, String sort, String direction) {
+        return view(page, number, size, sort, direction, "/collections/checks");
+    }
+
+    public static DataGridView view(
+            Page<CheckRef> page,
+            int number,
+            int size,
+            String sort,
+            String direction,
+            String returnTo) {
+        String safeReturn;
+        if (returnTo == null || returnTo.isBlank()) {
+            safeReturn = "/collections/checks";
+        } else {
+            safeReturn = returnTo;
+        }
         return OperationGridSupport.pageOf(page, number, size, sort, direction,
-                "checks-table", columns(), CheckGrid::row);
+                "checks-table", columns(), check -> row(check, safeReturn));
     }
 
     static GridRow row(CheckRef check) {
+        return row(check, "/collections/checks");
+    }
+
+    static GridRow row(CheckRef check, String returnTo) {
         BusinessUnit unit = check.getEffectiveBusinessUnit();
         String badge;
         if (check.getStatus() == null) {
@@ -43,10 +64,25 @@ public final class CheckGrid {
         } else {
             valueValue = unit.getDisplayName();
         }
-        return GridRow.of(null, null, null, null, List.of(
+        String editHref = "/collections/checks/" + check.getId() + "/edit?returnTo=" + returnTo;
+        List<GridAction> actions = new ArrayList<>();
+        actions.add(GridAction.link("Çeki Düzenle", "edit-3", editHref));
+        if (check.getStatus() != CheckStatus.COLLECTED) {
+            actions.add(GridAction.command(
+                    "Tahsil Edildi İşaretle",
+                    "check-circle",
+                    GridAction.jsCall("markCheckCollected", check.getId(), check.getCheckNo(), returnTo)));
+        } else {
+            actions.add(GridAction.command(
+                    "Portföye Geri Al",
+                    "rotate-ccw",
+                    GridAction.jsCall("revertCheckToPortfolio", check.getId(), check.getCheckNo(), returnTo)));
+        }
+
+        return GridRow.of(actions, List.of(
                 GridCell.badge(badge),
                 GridCell.chip(check.getId()),
-                GridCell.text(check.getCheckNo()),
+                GridCell.link(check.getCheckNo(), editHref),
                 GridCell.text(value),
                 GridCell.text(valueValue),
                 GridCell.text(check.getBankName()),

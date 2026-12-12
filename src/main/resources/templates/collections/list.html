@@ -41,7 +41,7 @@
     </div>
 
     <!-- KPI Summary Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <button type="button" class="erp-summary-card bg-white rounded-xl border border-slate-200 p-4 text-left cursor-pointer transition-all hover:border-slate-300"
                 :class="methodFilter === '' ? 'erp-summary-card--active ring-2 ring-slate-900' : ''"
                 @click="setMethodFilter('')">
@@ -70,11 +70,22 @@
 
         <a th:href="@{/collections/checks}" class="erp-summary-card bg-white rounded-xl border border-slate-200 p-4 text-left cursor-pointer transition-all hover:border-slate-300 block">
             <div class="text-[11px] uppercase tracking-wide text-purple-600 font-semibold flex items-center gap-1">
-                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Çek Portföyü
+                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i> Aktif Çek Portföyü
             </div>
             <div class="text-lg font-black text-amber-600 mt-1">
                 <span th:text="${approachingChecksCount != null ? approachingChecksCount : 0}">0</span> yaklaşan çek
             </div>
+        </a>
+
+        <a th:href="@{/collections/checks/collected}" class="erp-summary-card bg-emerald-50/70 rounded-xl border border-emerald-200 p-4 text-left cursor-pointer transition-all hover:border-emerald-400 block">
+            <div class="text-[11px] uppercase tracking-wide text-emerald-700 font-semibold flex items-center gap-1">
+                <i data-lucide="archive" class="w-3.5 h-3.5"></i> Tahsil Olunan Çekler Deposu
+            </div>
+            <div class="text-lg font-black text-emerald-800 mt-1">
+                <span th:text="${collectedChecksCount != null ? collectedChecksCount : 0}">0</span> çek
+            </div>
+            <div class="text-xs font-mono font-bold text-emerald-700 mt-0.5"
+                 th:text="${collectedChecksTotal != null ? #numbers.formatDecimal(collectedChecksTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
         </a>
     </div>
 
@@ -120,6 +131,10 @@
                 <i data-lucide="calendar-check"></i>
                 <span>Çek Portföyü</span>
             </a>
+            <a th:href="@{/collections/checks/collected}" class="erp-btn-secondary">
+                <i data-lucide="archive"></i>
+                <span>Tahsil Olunan Çekler Deposu</span>
+            </a>
         </div>
         <div th:replace="~{fragments/list-chrome :: searchSubmit('Makbuz no, müşteri veya banka...', 'collection-search-input')}"></div>
         <div class="erp-toolbar-actions">
@@ -129,7 +144,44 @@
 
     <!-- DataGrid Shell -->
     <div th:replace="~{fragments/data-grid :: shell(${grid})}"></div>
+
+    <!-- Gizli Çek Tahsil / Portföy Formları (CSRF korumalı) -->
+    <form id="check-action-form" method="post" class="hidden">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <input type="hidden" id="check-action-return-to" name="returnTo" value="/collections" />
+    </form>
 </div>
+
+<th:block layout:fragment="scripts">
+    <script>
+        window.markCheckCollected = function(checkId, checkNo, returnTo) {
+            if (!checkId) return;
+            const label = checkNo ? (checkNo + ' nolu çek ') : 'Seçilen çek ';
+            if (!window.confirm(label + 'tahsil edildi olarak işaretlenecek ve Tahsil Olunan Çekler Deposuna aktarılacak. Onaylıyor musunuz?')) {
+                return;
+            }
+            const form = document.getElementById('check-action-form');
+            const ret = document.getElementById('check-action-return-to');
+            if (!form) return;
+            if (ret) ret.value = returnTo || '/collections';
+            form.action = '/collections/checks/' + checkId + '/collect';
+            form.submit();
+        };
+        window.revertCheckToPortfolio = function(checkId, checkNo, returnTo) {
+            if (!checkId) return;
+            const label = checkNo ? (checkNo + ' nolu çek ') : 'Seçilen çek ';
+            if (!window.confirm(label + 'tekrar aktif Çek Portföyüne alınacak. Devam edilsin mi?')) {
+                return;
+            }
+            const form = document.getElementById('check-action-form');
+            const ret = document.getElementById('check-action-return-to');
+            if (!form) return;
+            if (ret) ret.value = returnTo || '/collections';
+            form.action = '/collections/checks/' + checkId + '/portfolio';
+            form.submit();
+        };
+    </script>
+</th:block>
 
 </body>
 </html>

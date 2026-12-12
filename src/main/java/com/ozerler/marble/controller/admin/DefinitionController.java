@@ -1,7 +1,11 @@
 package com.ozerler.marble.controller.admin;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,12 +32,15 @@ import com.ozerler.marble.dto.form.MachineForm;
 import com.ozerler.marble.dto.form.QuarryForm;
 import com.ozerler.marble.dto.form.StockLocationForm;
 import com.ozerler.marble.dto.form.SupplierForm;
+import com.ozerler.marble.dto.view.CustomerTypeOption;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.CustomerType;
 import com.ozerler.marble.model.enums.MachineType;
 import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.enums.SupplierType;
+import com.ozerler.marble.service.CustomerTypeService;
 import com.ozerler.marble.service.MasterDataService;
+import com.ozerler.marble.service.SupplierCariService;
 import com.ozerler.marble.web.CostCenterGrid;
 import com.ozerler.marble.web.CustomerGrid;
 import com.ozerler.marble.web.GridRequests;
@@ -55,6 +62,8 @@ import lombok.extern.slf4j.Slf4j;
 public class DefinitionController extends AbstractController {
 
     private final MasterDataService masterDataService;
+    private final CustomerTypeService customerTypeService;
+    private final SupplierCariService supplierCariService;
 
     @Getter
     @Setter
@@ -341,11 +350,20 @@ public class DefinitionController extends AbstractController {
 
     @GetMapping("/customers")
     public String listCustomers(@ModelAttribute DefinitionPageQuery query,
-                                @RequestParam(value = "type", required = false) CustomerType type,
+                                @RequestParam(value = "type", required = false) String type,
                                 @RequestParam(value = "unit", required = false) BusinessUnit unit,
                                 Model model) {
+        List<CustomerTypeOption> typeOptions = customerTypeService.listActiveTypes();
         model.addAttribute("customerTypes", CustomerType.values());
+        model.addAttribute("customerTypeOptions", typeOptions);
         model.addAttribute("businessUnits", BusinessUnit.values());
+        String selectedTypeValue;
+        if (type != null) {
+            selectedTypeValue = type.trim();
+        } else {
+            selectedTypeValue = "";
+        }
+        model.addAttribute("selectedType", selectedTypeValue);
         Object valueValue;
         if (unit != null) {
             valueValue = unit.name();
@@ -355,9 +373,10 @@ public class DefinitionController extends AbstractController {
         model.addAttribute("selectedUnit", valueValue);
         model.addAttribute("currentSection", "definitions-customers");
         model.addAttribute("grid", CustomerGrid.view(
-                masterDataService.getCustomersPaged(query.pageNo(), query.pageSize(), query.getSearch(), type, unit,
-                        query.sortKey(), query.sortDirection()),
-                query.pageNo(), query.pageSize(), query.sortKey(), query.sortDirection()));
+                masterDataService.getCustomersPagedByTypeCode(
+                        query.pageNo(), query.pageSize(), query.getSearch(), type, unit,
+                        query.sortKey(), query.sortDirection(), customerTypeService.labelsByCode()),
+                query.pageNo(), query.pageSize(), query.sortKey(), query.sortDirection(), typeOptions));
         return "admin/definitions/customers";
     }
 
@@ -368,6 +387,7 @@ public class DefinitionController extends AbstractController {
             customer.setBusinessUnit(unit);
             if (unit == BusinessUnit.SITE) {
                 customer.setCustomerType(CustomerType.CONSTRUCTION);
+                customer.setCustomerTypeCode(CustomerType.CONSTRUCTION.name());
             }
         }
         populateCustomerForm(model, customer, false);
@@ -391,11 +411,12 @@ public class DefinitionController extends AbstractController {
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "10") int size,
             @RequestParam(value = "search", required = false) String search,
-            @RequestParam(value = "type", required = false) CustomerType type,
+            @RequestParam(value = "type", required = false) String type,
             @RequestParam(value = "unit", required = false) BusinessUnit unit,
             @RequestParam(value = "sortField", required = false) String sortField,
             @RequestParam(value = "sortDir", required = false) String sortDir) {
-        return masterDataService.getCustomersPaged(page, size, search, type, unit, sortField, sortDir);
+        return masterDataService.getCustomersPagedByTypeCode(
+                page, size, search, type, unit, sortField, sortDir, customerTypeService.labelsByCode());
     }
 
     @PostMapping("/customers/save")
@@ -404,6 +425,15 @@ public class DefinitionController extends AbstractController {
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
+            if (customer.getCustomerTypeCode() == null || customer.getCustomerTypeCode().isBlank()) {
+                if (customer.getCustomerType() != null) {
+                    customer.setCustomerTypeCode(customer.getCustomerType().name());
+                } else {
+                    customer.setCustomerTypeCode(CustomerType.CONSTRUCTION.name());
+                }
+            }
+            customer.setCustomerType(
+                    customerTypeService.resolveBaseEnum(customer.getCustomerTypeCode(), customer.getCustomerType()));
             masterDataService.saveCustomerForm(customer);
             addSuccessFlash(redirectAttributes, "Müşteri (" + customer.getCompanyName() + ") başarıyla kaydedildi.");
             String redirectUrl = "redirect:/admin/definitions/customers";
@@ -416,6 +446,81 @@ public class DefinitionController extends AbstractController {
             populateCustomerForm(model, customer, customer.getId() != null);
             model.addAttribute("errorMessage", e.getMessage());
             return "admin/definitions/customer-form";
+        }
+    }
+
+    @GetMapping("/customers/types")
+    public String listCustomerTypes(@RequestParam(value = "unit", required = false) BusinessUnit unit, Model model) {
+        model.addAttribute("customerTypeOptions", customerTypeService.listAllTypes());
+        String unitVal;
+        if (unit != null) {
+            unitVal = unit.name();
+        } else {
+            unitVal = "";
+        }
+        model.addAttribute("selectedUnit", unitVal);
+        model.addAttribute("currentSection", "definitions-customers");
+        return "admin/definitions/customer-types";
+    }
+
+    @PostMapping("/customers/types/save")
+    public String createCustomerType(
+            @RequestParam("name") String name,
+            @RequestParam(value = "siteCustomer", defaultValue = "false") boolean siteCustomer,
+            @RequestParam(value = "returnTo", required = false) String returnTo,
+            @RequestParam(value = "unit", required = false) String unit,
+            RedirectAttributes redirectAttributes) {
+        try {
+            CustomerTypeOption created = customerTypeService.createType(name, siteCustomer);
+            addSuccessFlash(redirectAttributes, "Müşteri tipi (" + created.getName() + ") oluşturuldu.");
+        } catch (Exception e) {
+            addErrorFlash(redirectAttributes, e.getMessage());
+        }
+        if ("list".equalsIgnoreCase(returnTo)) {
+            if (unit != null && !unit.isBlank()) {
+                return "redirect:/admin/definitions/customers?unit=" + unit.trim();
+            }
+            return "redirect:/admin/definitions/customers";
+        }
+        if (unit != null && !unit.isBlank()) {
+            return "redirect:/admin/definitions/customers/types?unit=" + unit.trim();
+        }
+        return "redirect:/admin/definitions/customers/types";
+    }
+
+    @PostMapping("/customers/types/{id}/delete")
+    public String deleteCustomerType(
+            @PathVariable Long id,
+            @RequestParam(value = "unit", required = false) String unit,
+            RedirectAttributes redirectAttributes) {
+        try {
+            customerTypeService.deleteType(id);
+            addSuccessFlash(redirectAttributes, "Müşteri tipi silindi.");
+        } catch (Exception e) {
+            addErrorFlash(redirectAttributes, e.getMessage());
+        }
+        if (unit != null && !unit.isBlank()) {
+            return "redirect:/admin/definitions/customers/types?unit=" + unit.trim();
+        }
+        return "redirect:/admin/definitions/customers/types";
+    }
+
+    @PostMapping("/customers/types/api/create")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> createCustomerTypeApi(
+            @RequestParam("name") String name,
+            @RequestParam(value = "siteCustomer", defaultValue = "false") boolean siteCustomer) {
+        try {
+            CustomerTypeOption created = customerTypeService.createType(name, siteCustomer);
+            Map<String, Object> body = new HashMap<>();
+            body.put("success", true);
+            body.put("id", created.getId());
+            body.put("code", created.getCode());
+            body.put("name", created.getName());
+            body.put("siteCustomer", created.isSiteCustomer());
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", e.getMessage()));
         }
     }
 
@@ -442,10 +547,12 @@ public class DefinitionController extends AbstractController {
         model.addAttribute("supplierTypes", SupplierType.values());
         model.addAttribute("businessUnits", BusinessUnit.values());
         model.addAttribute("currentSection", "definitions-suppliers");
+        TabulatorResponse<SupplierDto> response = masterDataService.getSuppliersPaged(
+                query.pageNo(), query.pageSize(), query.getSearch(), type, unit,
+                query.sortKey(), query.sortDirection());
+        supplierCariService.enrichSupplierBalances(response);
         model.addAttribute("grid", SupplierGrid.view(
-                masterDataService.getSuppliersPaged(query.pageNo(), query.pageSize(), query.getSearch(), type, unit,
-                        query.sortKey(), query.sortDirection()),
-                query.pageNo(), query.pageSize(), query.sortKey(), query.sortDirection()));
+                response, query.pageNo(), query.pageSize(), query.sortKey(), query.sortDirection()));
         return "admin/definitions/suppliers";
     }
 
@@ -476,7 +583,10 @@ public class DefinitionController extends AbstractController {
             @RequestParam(value = "unit", required = false) BusinessUnit unit,
             @RequestParam(value = "sortField", required = false) String sortField,
             @RequestParam(value = "sortDir", required = false) String sortDir) {
-        return masterDataService.getSuppliersPaged(page, size, search, type, unit, sortField, sortDir);
+        TabulatorResponse<SupplierDto> response =
+                masterDataService.getSuppliersPaged(page, size, search, type, unit, sortField, sortDir);
+        supplierCariService.enrichSupplierBalances(response);
+        return response;
     }
 
     @PostMapping("/suppliers/save")
@@ -602,9 +712,17 @@ public class DefinitionController extends AbstractController {
     }
 
     private void populateCustomerForm(Model model, CustomerForm customer, boolean isEdit) {
+        if (customer != null && (customer.getCustomerTypeCode() == null || customer.getCustomerTypeCode().isBlank())) {
+            if (customer.getCustomerType() != null) {
+                customer.setCustomerTypeCode(customer.getCustomerType().name());
+            } else {
+                customer.setCustomerTypeCode(CustomerType.CONSTRUCTION.name());
+            }
+        }
         model.addAttribute("customer", customer);
         model.addAttribute("isEdit", isEdit);
         model.addAttribute("customerTypes", CustomerType.values());
+        model.addAttribute("customerTypeOptions", customerTypeService.listActiveTypes());
         model.addAttribute("businessUnits", BusinessUnit.values());
         model.addAttribute("currentSection", "definitions-customers");
     }

@@ -230,6 +230,7 @@ public class WorkshopOperationController extends AbstractController {
             @RequestParam(value = "sourceType", defaultValue = "SLAB") String sourceType,
             @RequestParam(value = "slabId", required = false) Long slabId,
             @RequestParam(value = "sourceStockItemId", required = false) Long sourceStockItemId,
+            @RequestParam(value = "consumedPieces", required = false) Integer consumedPieces,
             @RequestParam(value = "consumedQuantity", required = false) BigDecimal consumedQuantity,
             @RequestParam(value = "wasteQuantity", required = false) BigDecimal wasteQuantity,
             @RequestParam(value = "description", required = false) String description,
@@ -251,7 +252,7 @@ public class WorkshopOperationController extends AbstractController {
             RedirectAttributes redirectAttributes) {
         try {
             List<StockItemView> created = workshopOperationService.produceWorkshopSizedItemsBatchViews(
-                    sourceType, slabId, sourceStockItemId, consumedQuantity, wasteQuantity,
+                    sourceType, slabId, sourceStockItemId, consumedPieces, consumedQuantity, wasteQuantity,
                     customerId, projectId, description, qualityGrade, surfaceFinish, edgeFinish, notes,
                     rowDescriptions, rowThicknesses, rowWidths, rowLengths, rowPieceCounts, rowQuantities,
                     rowSurfaceFinishes, rowEdgeFinishes
@@ -267,9 +268,20 @@ public class WorkshopOperationController extends AbstractController {
             }
             String stockNote = "";
             if (!"NONE".equalsIgnoreCase(sourceType)) {
+                String piecesPrefix = "";
+                if (consumedPieces != null && consumedPieces > 0) {
+                    piecesPrefix = consumedPieces + " adet (";
+                }
+                String piecesSuffix = "";
+                if (consumedPieces != null && consumedPieces > 0) {
+                    piecesSuffix = ")";
+                }
                 stockNote = " Kaynak stoktan "
+                        + piecesPrefix
                         + deductedM2.setScale(2, RoundingMode.HALF_UP)
-                        + " m² otomatik düşüldü.";
+                        + " m²"
+                        + piecesSuffix
+                        + " otomatik düşüldü.";
             }
             redirectAttributes.addFlashAttribute(
                     "successMessage",

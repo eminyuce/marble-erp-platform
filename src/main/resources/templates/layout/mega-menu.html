@@ -183,14 +183,29 @@
                     <section class="admin-mega-card admin-mega-card--sales" data-mega-group="collections">
                         <header class="admin-mega-card-head">
                             <span class="admin-mega-card-icon"><i data-lucide="wallet" aria-hidden="true"></i></span>
-                            <h3 class="admin-mega-card-title">Tahsilat &amp; Çekler</h3>
-                            <span class="admin-mega-count">6</span>
+                            <h3 class="admin-mega-card-title">Tahsilat, Ödeme &amp; Çekler</h3>
+                            <span class="admin-mega-count">9</span>
                         </header>
                         <div class="admin-mega-card-body">
-                            <a class="admin-mega-item" th:href="@{/collections}" data-search="tahsilat nakit eft havale çek makbuz ödeme"
+                            <a class="admin-mega-item" th:href="@{/collections}" data-search="tahsilat nakit eft havale çek makbuz"
                                title="Tahsilat Listesi">
                                 <i data-lucide="circle-dollar-sign" aria-hidden="true"></i>
                                 <span>Tüm Tahsilatlar</span>
+                            </a>
+                            <a class="admin-mega-item" th:href="@{/payments}" data-search="ödeme tedarikçi havale eft kredi kartı nakit kendi çeki"
+                               title="Ödemeler (Giden)">
+                                <i data-lucide="send" class="text-rose-600" aria-hidden="true"></i>
+                                <span>Ödemeler (Havale, K.Kartı, Çek)</span>
+                            </a>
+                            <a class="admin-mega-item" th:href="@{/payments/checks}" data-search="verilen çekler kendi ödeme çeklerimiz vade"
+                               title="Kendi Ödeme Çeklerimiz">
+                                <i data-lucide="calendar-clock" class="text-purple-600" aria-hidden="true"></i>
+                                <span>Kendi Ödeme Çeklerimiz</span>
+                            </a>
+                            <a class="admin-mega-item" th:href="@{/payments/checks/paid}" data-search="ödenen çekler deposu verilen çek arşiv"
+                               title="Ödenen Çekler Deposu">
+                                <i data-lucide="archive" class="text-emerald-600" aria-hidden="true"></i>
+                                <span>Ödenen Çekler Deposu</span>
                             </a>
                             <a class="admin-mega-item" th:href="@{/collections/checks}" data-search="çek portföyü vadesi yaklaşan vadesi geçmiş çekler"
                                title="Çek Takip Portföyü">

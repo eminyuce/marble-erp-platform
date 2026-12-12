@@ -24,7 +24,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.ozerler.marble.common.Constants;
 import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.TabulatorResponse;
+import com.ozerler.marble.dto.view.CustomerTypeOption;
 import com.ozerler.marble.dto.view.InvoiceRef;
+import com.ozerler.marble.dto.view.PartyView;
 import com.ozerler.marble.dto.view.PurchaseOrderView;
 import com.ozerler.marble.dto.view.StockItemView;
 import com.ozerler.marble.model.enums.BusinessUnit;
@@ -33,6 +35,7 @@ import com.ozerler.marble.model.enums.InvoiceType;
 import com.ozerler.marble.model.enums.PurchaseOrderStatus;
 import com.ozerler.marble.model.enums.QuarryCategory;
 import com.ozerler.marble.model.enums.SlabStatus;
+import com.ozerler.marble.service.CustomerTypeService;
 import com.ozerler.marble.service.FormLookupService;
 import com.ozerler.marble.service.InvoiceScreenService;
 import com.ozerler.marble.service.InvoiceService;
@@ -53,6 +56,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class InvoiceController extends AbstractController {
 
     private final FormLookupService formLookup;
+    private final CustomerTypeService customerTypeService;
 
     private final InvoiceService invoiceService;
     private final InvoiceScreenService invoiceScreenService;
@@ -118,6 +122,56 @@ public class InvoiceController extends AbstractController {
         return "invoices/list";
     }
 
+    @PreAuthorize(Constants.PRE_AUTH_FINANCE_WRITE)
+    @PostMapping("/api/customer-types")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> createCustomerTypeFromInvoice(
+            @RequestParam("name") String name,
+            @RequestParam(value = "siteCustomer", defaultValue = "false") boolean siteCustomer) {
+        try {
+            CustomerTypeOption created = customerTypeService.createType(name, siteCustomer);
+            Map<String, Object> body = new HashMap<>();
+            body.put("success", true);
+            body.put("id", created.getId());
+            body.put("code", created.getCode());
+            body.put("name", created.getName());
+            body.put("siteCustomer", created.isSiteCustomer());
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", e.getMessage()));
+        }
+    }
+
+    @PreAuthorize(Constants.PRE_AUTH_FINANCE_WRITE)
+    @PostMapping("/api/quick-customer")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> quickCreateCustomerFromInvoice(
+            @RequestParam("companyName") String companyName,
+            @RequestParam(value = "customerTypeCode", required = false) String customerTypeCode,
+            @RequestParam(value = "businessUnit", required = false) BusinessUnit businessUnit) {
+        try {
+            PartyView created = customerTypeService.quickCreateCustomer(companyName, customerTypeCode, businessUnit);
+            Map<String, Object> body = new HashMap<>();
+            body.put("success", true);
+            body.put("id", created.getId());
+            body.put("companyName", created.getCompanyName());
+            body.put("customerCode", created.getCustomerCode());
+            body.put("customerTypeCode", created.getEffectiveCustomerTypeCode());
+            body.put("customerTypeLabel", created.getEffectiveCustomerTypeLabel());
+            body.put("siteCustomerType", created.isSiteCustomerType());
+            String unitVal;
+            if (created.getBusinessUnit() != null) {
+                unitVal = created.getBusinessUnit().name();
+            } else {
+                unitVal = "";
+            }
+            body.put("businessUnit", unitVal);
+            return ResponseEntity.ok(body);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", e.getMessage()));
+        }
+    }
+
     @GetMapping("/api/data")
     @ResponseBody
     public TabulatorResponse<Map<String, Object>> getInvoicesData(
@@ -177,8 +231,9 @@ public class InvoiceController extends AbstractController {
             model.addAttribute("prefillBlock", formLookup.findBlock(blockId));
         }
         model.addAttribute("customers", formLookup.customers());
+        model.addAttribute("customerTypeOptions", customerTypeService.listActiveTypes());
         model.addAttribute("suppliers", formLookup.suppliers());
-        model.addAttribute("projects", formLookup.projects());
+        model.addAttribute("projects", formLookup.projectViews());
         model.addAttribute("departments", BusinessUnit.values());
         model.addAttribute("invoiceTypes", InvoiceType.values());
         model.addAttribute("blocks", formLookup.blocksWithQuarry());

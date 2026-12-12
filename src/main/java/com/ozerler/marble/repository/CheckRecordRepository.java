@@ -3,6 +3,7 @@ package com.ozerler.marble.repository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +18,48 @@ import com.ozerler.marble.web.GridColumnFilterRewriter;
 
 @Repository
 public interface CheckRecordRepository extends BaseRepository<CheckRecord, Long> {
+
+    @Query("SELECT ch FROM CheckRecord ch "
+            + "LEFT JOIN FETCH ch.customer "
+            + "LEFT JOIN FETCH ch.collection "
+            + "WHERE ch.id = :id")
+    Optional<CheckRecord> findByIdWithDetails(@Param("id") Long id);
+
+    @Query(value = "SELECT ch FROM CheckRecord ch "
+                    + "LEFT JOIN FETCH ch.customer "
+                    + "LEFT JOIN FETCH ch.collection "
+                    + "WHERE (:unit IS NULL OR ch.businessUnit = :unit OR (ch.businessUnit IS NULL AND "
+                    + "ch.customer.businessUnit = :unit)) "
+                    + "AND ch.status <> com.ozerler.marble.model.enums.CheckStatus.COLLECTED "
+                    + "AND (:customerId IS NULL OR ch.customer.id = :customerId) "
+                    + "AND (:startDate IS NULL OR ch.dueDate >= :startDate) "
+                    + "AND (:endDate IS NULL OR ch.dueDate <= :endDate) "
+                    + "AND (:search IS NULL OR :search = '' "
+                    + "OR LOWER(ch.checkNo) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+                    + "OR LOWER(COALESCE(ch.bankName, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+                    + "OR LOWER(COALESCE(ch.customer.companyName, '')) LIKE LOWER(CONCAT('%', CAST(:search AS "
+                    + "string), '%'))) "
+                    + "ORDER BY ch.dueDate ASC, ch.id DESC",
+            queryRewriter = GridColumnFilterRewriter.class)
+    Page<CheckRecord> searchActiveChecks(
+            @Param("unit") BusinessUnit unit,
+            @Param("customerId") Long customerId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("search") String search,
+            Pageable pageable);
+
+    @Query("SELECT COUNT(ch) FROM CheckRecord ch "
+            + "WHERE ch.status = com.ozerler.marble.model.enums.CheckStatus.COLLECTED "
+            + "AND (:unit IS NULL OR ch.businessUnit = :unit OR (ch.businessUnit IS NULL AND "
+            + "ch.customer.businessUnit = :unit))")
+    long countCollectedChecks(@Param("unit") BusinessUnit unit);
+
+    @Query("SELECT COALESCE(SUM(ch.amount), 0) FROM CheckRecord ch "
+            + "WHERE ch.status = com.ozerler.marble.model.enums.CheckStatus.COLLECTED "
+            + "AND (:unit IS NULL OR ch.businessUnit = :unit OR (ch.businessUnit IS NULL AND "
+            + "ch.customer.businessUnit = :unit))")
+    BigDecimal sumCollectedChecksAmount(@Param("unit") BusinessUnit unit);
 
     @Query(value = "SELECT ch FROM CheckRecord ch "
                     + "LEFT JOIN FETCH ch.customer "

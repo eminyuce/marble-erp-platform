@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import org.springframework.data.domain.Page;
@@ -36,6 +37,7 @@ import com.ozerler.marble.model.Supplier;
 import com.ozerler.marble.model.enums.BlockMarkStatus;
 import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
+import com.ozerler.marble.model.enums.CustomerType;
 import com.ozerler.marble.model.enums.ExpenseCategory;
 import com.ozerler.marble.model.enums.ExpenseType;
 import com.ozerler.marble.model.enums.InvoiceStatus;
@@ -89,6 +91,7 @@ public class InvoiceService extends AbstractService {
     private final FactoryInventoryService factoryInventoryService;
     private final BlockCustomerMarkRepository blockCustomerMarkRepository;
     private final CariTransactionService cariTransactionService;
+    private final SupplierCariService supplierCariService;
     private final InvoiceMapper invoiceMapper;
 
     public record InvoiceItemForm(String productName, String description, BigDecimal quantity, String unit,
@@ -185,6 +188,7 @@ public class InvoiceService extends AbstractService {
         } else {
             project = null;
         }
+        validateCustomerProjectSelection(invoiceType, targetDepartment, customer, project);
 
         String resolvedParty = partyName;
         if (resolvedParty == null || resolvedParty.isBlank()) {
@@ -394,6 +398,9 @@ public class InvoiceService extends AbstractService {
         if (saved.getCustomer() != null && saved.getStatus() != InvoiceStatus.CANCELLED) {
             cariTransactionService.syncInvoice(saved);
         }
+        if (saved.getSupplier() != null && saved.getStatus() != InvoiceStatus.CANCELLED) {
+            supplierCariService.syncPurchaseInvoice(saved);
+        }
 
         return saved;
     }
@@ -473,6 +480,9 @@ public class InvoiceService extends AbstractService {
         Invoice saved = invoiceRepository.save(invoice);
         if (saved.getCustomer() != null) {
             cariTransactionService.syncInvoice(saved);
+        }
+        if (saved.getSupplier() != null) {
+            supplierCariService.syncPurchaseInvoice(saved);
         }
         return saved;
     }
@@ -1695,6 +1705,7 @@ public class InvoiceService extends AbstractService {
         log.info("Fatura {} başarıyla iptal edildi ve stok/maliyet hareketleri geri alındı.", invoice.getInvoiceNo());
         Invoice cancelled = invoiceRepository.save(invoice);
         cariTransactionService.removeInvoiceSync(cancelled.getId());
+        supplierCariService.removeInvoiceSync(cancelled.getId());
         return cancelled;
     }
 
@@ -1727,7 +1738,7 @@ public class InvoiceService extends AbstractService {
         if (unit == null) {
             return false;
         }
-        String u = unit.trim().toLowerCase(java.util.Locale.ROOT);
+        String u = unit.trim().toLowerCase(Locale.ROOT);
         return u.equals("adet") || u.equals("piece") || u.equals("pieces") || u.equals("pcs") || u.equals("ad");
     }
 
@@ -1912,7 +1923,7 @@ public class InvoiceService extends AbstractService {
                     normThickness = template.getThicknessCm().stripTrailingZeros();
                 }
                 FactoryStockService.SlabGroupKey key = new FactoryStockService.SlabGroupKey(
-                        template.getEffectiveStoneType().toLowerCase(java.util.Locale.ROOT),
+                        template.getEffectiveStoneType().toLowerCase(Locale.ROOT),
                         normWidth,
                         normLength,
                         normThickness,
@@ -2103,5 +2114,42 @@ public class InvoiceService extends AbstractService {
         return searchInvoices(
                         type, dept, status, customerId, startDate, endDate, search, page, size)
                 .map(invoiceMapper::toRow);
+    }
+
+    private void validateCustomerProjectSelection(
+            InvoiceType invoiceType,
+            BusinessUnit targetDepartment,
+            Customer customer,
+            Project project) {
+        if (invoiceType != InvoiceType.SALES
+                || targetDepartment != null
+                || customer == null
+                || project == null) {
+            return;
+        }
+        boolean isSiteOrProjectCustomer =
+                customer.getBusinessUnit() == BusinessUnit.SITE
+                        || customer.getCustomerType() == CustomerType.CONSTRUCTION
+                        || projectRepository.countByCustomerId(customer.getId()) > 0;
+        if (!isSiteOrProjectCustomer) {
+            return;
+        }
+        if (!projectBelongsToCustomer(project, customer)) {
+            throw new IllegalArgumentException(
+                    "Seçilen şantiye / proje bu müşteriye ait değil. "
+                            + "Lütfen seçili müşteriye bağlı bir şantiye / proje seçin.");
+        }
+    }
+
+    private static boolean projectBelongsToCustomer(Project project, Customer customer) {
+        if (project.getCustomer() != null && project.getCustomer().getId() != null) {
+            return Objects.equals(project.getCustomer().getId(), customer.getId());
+        }
+        if (project.getCustomerName() == null || customer.getCompanyName() == null) {
+            return false;
+        }
+        Locale tr = Locale.forLanguageTag("tr-TR");
+        return project.getCustomerName().trim().toLowerCase(tr)
+                .equals(customer.getCompanyName().trim().toLowerCase(tr));
     }
 }

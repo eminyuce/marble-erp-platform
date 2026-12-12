@@ -2,7 +2,7 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/base}">
 <head>
-    <title>Çek Portföyü &amp; Vade Takibi | Özerler Mermer ERP</title>
+    <title th:text="${(collectedVault ?: false) ? 'Tahsil Olunan Çekler Deposu | Özerler Mermer ERP' : 'Çek Portföyü &amp; Vade Takibi | Özerler Mermer ERP'}">Çek Portföyü &amp; Vade Takibi | Özerler Mermer ERP</title>
 </head>
 <body>
 <div layout:fragment="content" class="erp-list-page space-y-5"
@@ -11,10 +11,6 @@
      x-data="{
         statusFilter: $el.dataset.initialStatus || '',
         unitFilter: $el.dataset.initialUnit || '',
-        statusModal: false,
-        selectedCheckId: null,
-        selectedCheckNo: '',
-        currentStatus: '',
         go(values) {
             const url = new URL(window.location.href);
             Object.keys(values).forEach((key) => {
@@ -32,27 +28,70 @@
         setUnitFilter(u) {
             this.unitFilter = u;
             this.go({ unit: u });
-        },
-        openStatusModal(id, no, st) {
-            this.selectedCheckId = id;
-            this.selectedCheckNo = no;
-            this.currentStatus = st;
-            this.statusModal = true;
         }
      }">
 
     <!-- Header Section -->
     <div class="erp-list-header">
         <div class="erp-list-header-main">
-            <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('Tahsilat', '/collections', 'Çek Portföyü')}"></div>
+            <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('Tahsilat', '/collections', ${(collectedVault ?: false) ? 'Tahsil Olunan Çekler Deposu' : 'Çek Portföyü'})}"></div>
             <h2 class="admin-page-title flex items-center gap-2">
-                <i data-lucide="calendar-check" class="w-7 h-7 text-purple-600 inline-block"></i>
-                <span>Çek Portföyü &amp; Vade Takip Sistemi</span>
+                <i th:if="${!(collectedVault ?: false)}" data-lucide="calendar-check" class="w-7 h-7 text-purple-600 inline-block"></i>
+                <i th:if="${collectedVault ?: false}" data-lucide="archive" class="w-7 h-7 text-emerald-600 inline-block"></i>
+                <span th:text="${(collectedVault ?: false) ? 'Tahsil Olunan Çekler Deposu' : 'Çek Portföyü &amp; Vade Takip Sistemi'}">Çek Portföyü &amp; Vade Takip Sistemi</span>
             </h2>
-            <p class="erp-list-lead">
-                Fabrika, Ocak, Atölye ve Şantiye müşteri çeklerinin vadesi, portföy durumu ve banka takibi.
-                <span th:replace="~{fragments/erp-ops :: tip('', 'Vadesi gelen çekin durumunu doğrudan tablodaki buton üzerinden güncelleyebilirsiniz.')}"></span>
+            <p class="erp-list-lead" th:if="${!(collectedVault ?: false)}">
+                Aktif (henüz tahsil edilmemiş) müşteri çeklerinin vade takibi ve düzenlemesi. Tahsil edilen çekleri satırdaki <strong>Tahsil Edildi İşaretle</strong> işlemiyle depoya aktarabilirsiniz.
+                <span th:replace="~{fragments/erp-ops :: tip('', 'Tahsil edildi olarak işaretlenen çekler otomatik olarak Tahsil Olunan Çekler Deposuna taşınır.')}"></span>
             </p>
+            <p class="erp-list-lead" th:if="${collectedVault ?: false}">
+                Tahsilatı tamamlanarak depoya aktarılmış müşteri çeklerinin arşivi. Gerekirse çek bilgilerini düzenleyebilir veya portföye geri alabilirsiniz.
+                <span th:replace="~{fragments/erp-ops :: tip('', 'Hatalı işaretlenen bir çeki İŞLEMLER menüsünden Portföye Geri Al diyerek aktif listeye döndürebilirsiniz.')}"></span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Portföy / Tahsil Olunan Çekler Deposu Geçiş Sekmeleri -->
+    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        <a th:href="@{/collections/checks(unit=${selectedUnit != '' ? selectedUnit : null})}"
+           th:classappend="${!(collectedVault ?: false) ? 'bg-purple-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}"
+           class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+            <span>Aktif Çek Portföyü</span>
+        </a>
+        <a th:href="@{/collections/checks/collected(unit=${selectedUnit != '' ? selectedUnit : null})}"
+           th:classappend="${(collectedVault ?: false) ? 'bg-emerald-600 text-white shadow-xs' : 'bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100'}"
+           class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition">
+            <i data-lucide="archive" class="w-4 h-4"></i>
+            <span>Tahsil Olunan Çekler Deposu</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-black"
+                  th:classappend="${(collectedVault ?: false) ? 'bg-white/20 text-white' : 'bg-emerald-200 text-emerald-900'}"
+                  th:text="${collectedChecksCount != null ? collectedChecksCount : 0}">0</span>
+        </a>
+    </div>
+
+    <!-- Tahsil Olunan Çekler Deposu Özet Kartı -->
+    <div th:if="${collectedVault ?: false}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3 shadow-xs">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wide text-emerald-700">Depodaki Tahsil Edilmiş Çek</div>
+                <div class="text-xl font-black text-emerald-950 font-mono">
+                    <span th:text="${collectedChecksCount != null ? collectedChecksCount : 0}">0</span> adet
+                </div>
+            </div>
+        </div>
+        <div class="bg-white border border-emerald-200 rounded-xl p-4 flex items-center gap-3 shadow-xs">
+            <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Toplam Tahsil Edilen Tutar</div>
+                <div class="text-xl font-black text-emerald-800 font-mono"
+                     th:text="${collectedChecksTotal != null ? #numbers.formatDecimal(collectedChecksTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
+            </div>
         </div>
     </div>
 
@@ -62,7 +101,7 @@
                 :class="unitFilter === '' ? 'bg-slate-900 text-white font-bold shadow-sm' : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200'"
                 class="px-4 py-2 rounded-xl text-xs transition cursor-pointer flex items-center gap-1.5 shrink-0">
             <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-            <span>Tüm Çekler</span>
+            <span>Tüm Birimler</span>
         </button>
         <button type="button" @click="setUnitFilter('FACTORY')"
                 :class="unitFilter === 'FACTORY' ? 'bg-blue-600 text-white font-bold shadow-sm' : 'bg-white text-blue-900 hover:bg-blue-50 border border-blue-200'"
@@ -90,8 +129,8 @@
         </button>
     </div>
 
-    <!-- Alert / Warning Cards for Overdue & Approaching Checks -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Alert / Warning Cards for Overdue & Approaching Checks (Yalnızca Aktif Portföyde) -->
+    <div th:if="${!(collectedVault ?: false)}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- Vadesi Geçmiş Çekler -->
         <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-start gap-3 shadow-xs">
             <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
@@ -105,12 +144,23 @@
                 </div>
                 <p class="text-xs text-rose-700 mt-1">Vadesi dolduğu halde tahsil edilmemiş veya işlenmemiş çekler.</p>
                 <div th:if="${overdueChecks != null and not #lists.isEmpty(overdueChecks)}" class="mt-2 space-y-1">
-                    <div th:each="oc : ${overdueChecks}" class="text-xs font-semibold text-rose-900 flex items-center justify-between bg-white/70 px-2.5 py-1 rounded-lg">
-                        <span th:text="${oc.checkNo} + ' | ' + ${oc.bankName != null ? oc.bankName : ''} + ' (' + ${#temporals.format(oc.dueDate, 'dd.MM.yyyy')} + ')'">CK-123</span>
-                        <span class="text-right">
-                            <span class="font-black" th:text="${#numbers.formatDecimal(oc.amount, 1, 'POINT', 2, 'COMMA')} + ' ₺'">10.000 ₺</span>
-                            <span class="block text-[10px] font-medium" th:text="${T(com.ozerler.marble.util.TurkishNumbers).moneyWords(oc.amount)}">onbinTL</span>
-                        </span>
+                    <div th:each="oc : ${overdueChecks}" class="text-xs font-semibold text-rose-900 flex items-center justify-between gap-2 bg-white/70 px-2.5 py-1.5 rounded-lg">
+                        <a th:href="@{'/collections/checks/' + ${oc.id} + '/edit?returnTo=/collections/checks'}"
+                           class="hover:underline"
+                           th:text="${oc.checkNo} + ' | ' + ${oc.bankName != null ? oc.bankName : ''} + ' (' + ${#temporals.format(oc.dueDate, 'dd.MM.yyyy')} + ')'">CK-123</a>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-right">
+                                <span class="font-black" th:text="${#numbers.formatDecimal(oc.amount, 1, 'POINT', 2, 'COMMA')} + ' ₺'">10.000 ₺</span>
+                                <span class="block text-[10px] font-medium" th:text="${T(com.ozerler.marble.util.TurkishNumbers).moneyWords(oc.amount)}">onbinTL</span>
+                            </span>
+                            <button type="button"
+                                    th:data-check-id="${oc.id}"
+                                    th:data-check-no="${oc.checkNo}"
+                                    onclick="window.markCheckCollected(this.dataset.checkId, this.dataset.checkNo, '/collections/checks')"
+                                    class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold transition cursor-pointer">
+                                Tahsil Et
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -129,34 +179,39 @@
                 </div>
                 <p class="text-xs text-amber-700 mt-1">Önümüzdeki 15 gün içinde vadesi gelecek müşteri çekleri.</p>
                 <div th:if="${approachingChecks != null and not #lists.isEmpty(approachingChecks)}" class="mt-2 space-y-1">
-                    <div th:each="ac : ${approachingChecks}" class="text-xs font-semibold text-amber-900 flex items-center justify-between bg-white/70 px-2.5 py-1 rounded-lg">
-                        <span th:text="${ac.checkNo} + ' | ' + ${ac.bankName != null ? ac.bankName : ''} + ' (' + ${#temporals.format(ac.dueDate, 'dd.MM.yyyy')} + ')'">CK-456</span>
-                        <span class="text-right">
-                            <span class="font-black" th:text="${#numbers.formatDecimal(ac.amount, 1, 'POINT', 2, 'COMMA')} + ' ₺'">25.000 ₺</span>
-                            <span class="block text-[10px] font-medium" th:text="${T(com.ozerler.marble.util.TurkishNumbers).moneyWords(ac.amount)}">yirmibeşbinTL</span>
-                        </span>
+                    <div th:each="ac : ${approachingChecks}" class="text-xs font-semibold text-amber-900 flex items-center justify-between gap-2 bg-white/70 px-2.5 py-1.5 rounded-lg">
+                        <a th:href="@{'/collections/checks/' + ${ac.id} + '/edit?returnTo=/collections/checks'}"
+                           class="hover:underline"
+                           th:text="${ac.checkNo} + ' | ' + ${ac.bankName != null ? ac.bankName : ''} + ' (' + ${#temporals.format(ac.dueDate, 'dd.MM.yyyy')} + ')'">CK-456</a>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-right">
+                                <span class="font-black" th:text="${#numbers.formatDecimal(ac.amount, 1, 'POINT', 2, 'COMMA')} + ' ₺'">25.000 ₺</span>
+                                <span class="block text-[10px] font-medium" th:text="${T(com.ozerler.marble.util.TurkishNumbers).moneyWords(ac.amount)}">yirmibeşbinTL</span>
+                            </span>
+                            <button type="button"
+                                    th:data-check-id="${ac.id}"
+                                    th:data-check-no="${ac.checkNo}"
+                                    onclick="window.markCheckCollected(this.dataset.checkId, this.dataset.checkNo, '/collections/checks')"
+                                    class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold transition cursor-pointer">
+                                Tahsil Et
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Operational Filter Chips -->
-    <div class="erp-yard-filters">
+    <!-- Operational Filter Chips (Aktif Portföyde) -->
+    <div th:if="${!(collectedVault ?: false)}" class="erp-yard-filters">
         <button type="button" class="erp-yard-chip"
                 :class="statusFilter === '' ? 'erp-yard-chip--active' : ''"
-                @click="setStatusFilter('')">Tüm Çekler</button>
+                @click="setStatusFilter('')">Aktif Çekler</button>
         <button type="button" class="erp-yard-chip"
                 :class="statusFilter === 'PORTFOLIO' ? 'erp-yard-chip--active' : ''"
                 @click="setStatusFilter('PORTFOLIO')">
             <i data-lucide="clock" class="w-3.5 h-3.5 inline mr-1 text-purple-600"></i>
             Portföyde
-        </button>
-        <button type="button" class="erp-yard-chip"
-                :class="statusFilter === 'COLLECTED' ? 'erp-yard-chip--active' : ''"
-                @click="setStatusFilter('COLLECTED')">
-            <i data-lucide="check-circle" class="w-3.5 h-3.5 inline mr-1 text-emerald-600"></i>
-            Tahsil Edildi
         </button>
         <button type="button" class="erp-yard-chip"
                 :class="statusFilter === 'BOUNCED' ? 'erp-yard-chip--active' : ''"
@@ -169,6 +224,10 @@
                 @click="setStatusFilter('RETURNED')">
             İade Edildi
         </button>
+        <a th:href="@{/collections/checks/collected}" class="erp-yard-chip">
+            <i data-lucide="archive" class="w-3.5 h-3.5 inline mr-1 text-emerald-600"></i>
+            Tahsil Olunan Çekler Deposu (<span th:text="${collectedChecksCount != null ? collectedChecksCount : 0}">0</span>)
+        </a>
     </div>
 
     <!-- Standard ERP Toolbar -->
@@ -185,68 +244,51 @@
         </div>
         <div th:replace="~{fragments/list-chrome :: searchSubmit('Çek no, müşteri veya banka...', 'check-search-input')}"></div>
         <div class="erp-toolbar-actions">
-            <div th:replace="~{fragments/list-chrome :: exportDropdown('checks-table', 'cekler')}"></div>
+            <div th:replace="~{fragments/list-chrome :: exportDropdown('checks-table', ${(collectedVault ?: false) ? 'tahsil-olunan-cekler' : 'cekler'})}"></div>
         </div>
     </div>
 
     <!-- DataGrid Shell -->
     <div th:replace="~{fragments/data-grid :: shell(${grid})}"></div>
 
-    <!-- Quick Status Change Modal -->
-    <div x-show="statusModal" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-6"
-             @click.outside="statusModal = false">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                        <i data-lucide="calendar-check" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-900">Çek Durumu Güncelle</h3>
-                        <p class="text-xs text-slate-500 font-mono" x-text="selectedCheckNo"></p>
-                    </div>
-                </div>
-                <button type="button" @click="statusModal = false" class="text-slate-400 hover:text-slate-600">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <form :action="'/collections/checks/' + selectedCheckId + '/status'" method="post" class="mt-4 space-y-4">
-                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <input type="hidden" name="unit" :value="unitFilter" />
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Yeni Çek Durumu *</label>
-                    <select name="status" x-model="currentStatus" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none">
-                        <option value="PORTFOLIO">Portföyde</option>
-                        <option value="COLLECTED">Tahsil Edildi</option>
-                        <option value="BOUNCED">Karşılıksız</option>
-                        <option value="RETURNED">İade Edildi</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Açıklama / Durum Notu</label>
-                    <input type="text" name="notes" placeholder="Banka dekontu, tahsilat detayı veya gerekçe"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" @click="statusModal = false"
-                            class="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition">
-                        Vazgeç
-                    </button>
-                    <button type="submit"
-                            class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                        <span>Kaydet</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+    <!-- Gizli Çek Tahsil / Portföy Formu (CSRF korumalı) -->
+    <form id="check-action-form" method="post" class="hidden">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <input type="hidden" id="check-action-return-to" name="returnTo"
+               th:value="${(collectedVault ?: false) ? '/collections/checks/collected' : '/collections/checks'}" />
+    </form>
 </div>
+
+<th:block layout:fragment="scripts">
+    <script>
+        window.markCheckCollected = function(checkId, checkNo, returnTo) {
+            if (!checkId) return;
+            const label = checkNo ? (checkNo + ' nolu çek ') : 'Seçilen çek ';
+            if (!window.confirm(label + 'tahsil edildi olarak işaretlenecek ve Tahsil Olunan Çekler Deposuna aktarılacak. Onaylıyor musunuz?')) {
+                return;
+            }
+            const form = document.getElementById('check-action-form');
+            const ret = document.getElementById('check-action-return-to');
+            if (!form) return;
+            if (ret) ret.value = returnTo || '/collections/checks';
+            form.action = '/collections/checks/' + checkId + '/collect';
+            form.submit();
+        };
+        window.revertCheckToPortfolio = function(checkId, checkNo, returnTo) {
+            if (!checkId) return;
+            const label = checkNo ? (checkNo + ' nolu çek ') : 'Seçilen çek ';
+            if (!window.confirm(label + 'tekrar aktif Çek Portföyüne alınacak. Devam edilsin mi?')) {
+                return;
+            }
+            const form = document.getElementById('check-action-form');
+            const ret = document.getElementById('check-action-return-to');
+            if (!form) return;
+            if (ret) ret.value = returnTo || '/collections/checks/collected';
+            form.action = '/collections/checks/' + checkId + '/portfolio';
+            form.submit();
+        };
+    </script>
+</th:block>
 
 </body>
 </html>

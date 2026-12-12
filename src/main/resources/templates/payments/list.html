@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Ödemeler — Kendi Çeklerimiz, Havale &amp; Kredi Kartı | Özerler Mermer ERP</title>
+</head>
+<body>
+<div layout:fragment="content" class="erp-list-page space-y-5"
+     th:data-initial-method="${selectedMethod}"
+     th:data-initial-unit="${selectedUnit}"
+     x-data="{
+        methodFilter: $el.dataset.initialMethod || '',
+        unitFilter: $el.dataset.initialUnit || '',
+        go(values) {
+            const url = new URL(window.location.href);
+            Object.keys(values).forEach((key) => {
+                const value = values[key];
+                if (value) url.searchParams.set(key, value);
+                else url.searchParams.delete(key);
+            });
+            url.searchParams.set('page', '1');
+            window.location.assign(url.toString());
+        },
+        setMethodFilter(m) {
+            this.methodFilter = m;
+            this.go({ method: m });
+        },
+        setUnitFilter(u) {
+            this.unitFilter = u;
+            this.go({ unit: u });
+        }
+     }">
+
+    <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+    <!-- Header Section -->
+    <div class="erp-list-header">
+        <div class="erp-list-header-main">
+            <div th:replace="~{fragments/list-chrome :: breadcrumb('Ödemeler')}"></div>
+            <h2 class="admin-page-title flex items-center gap-2">
+                <i data-lucide="send" class="w-7 h-7 text-rose-600 inline-block"></i>
+                <span>Ödemeler — Verilen Çekler, Havale / EFT &amp; Kredi Kartı</span>
+            </h2>
+            <p class="erp-list-lead">
+                Tedarikçilere ve genel giderlere yapılan tüm nakit, havale/EFT, kredi kartı ve kendi çek ödemeleriniz.
+                <span th:replace="~{fragments/erp-ops :: tip('', 'Tedarikçi seçilerek girilen ödemeler ilgili tedarikçinin cari bakiyesinden otomatik düşer.')}"></span>
+            </p>
+        </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+        <button type="button" class="erp-summary-card bg-white rounded-xl border border-slate-200 p-4 text-left cursor-pointer transition-all hover:border-slate-300"
+                :class="methodFilter === '' ? 'erp-summary-card--active ring-2 ring-slate-900' : ''"
+                @click="setMethodFilter('')">
+            <div class="text-[11px] uppercase tracking-wide text-slate-500 font-semibold">Bu Ay Toplam</div>
+            <div class="text-base font-black text-rose-700 mt-1 font-mono"
+                 th:text="${monthlyTotal != null ? #numbers.formatDecimal(monthlyTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
+        </button>
+
+        <button type="button" class="erp-summary-card bg-white rounded-xl border border-slate-200 p-4 text-left cursor-pointer transition-all hover:border-slate-300"
+                :class="methodFilter === 'CASH' ? 'erp-summary-card--active ring-2 ring-emerald-500' : ''"
+                @click="setMethodFilter('CASH')">
+            <div class="text-[11px] uppercase tracking-wide text-emerald-600 font-semibold flex items-center gap-1">
+                <i data-lucide="banknote" class="w-3.5 h-3.5"></i> Nakit
+            </div>
+            <div class="text-base font-black text-slate-900 mt-1 font-mono"
+                 th:text="${cashTotal != null ? #numbers.formatDecimal(cashTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
+        </button>
+
+        <button type="button" class="erp-summary-card bg-white rounded-xl border border-slate-200 p-4 text-left cursor-pointer transition-all hover:border-slate-300"
+                :class="methodFilter === 'BANK_TRANSFER' ? 'erp-summary-card--active ring-2 ring-blue-500' : ''"
+                @click="setMethodFilter('BANK_TRANSFER')">
+            <div class="text-[11px] uppercase tracking-wide text-blue-600 font-semibold flex items-center gap-1">
+                <i data-lucide="building" class="w-3.5 h-3.5"></i> Havale / EFT
+            </div>
+            <div class="text-base font-black text-slate-900 mt-1 font-mono"
+                 th:text="${bankTransferTotal != null ? #numbers.formatDecimal(bankTransferTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
+        </button>
+
+        <button type="button" class="erp-summary-card bg-white rounded-xl border border-slate-200 p-4 text-left cursor-pointer transition-all hover:border-slate-300"
+                :class="methodFilter === 'CREDIT_CARD' ? 'erp-summary-card--active ring-2 ring-amber-500' : ''"
+                @click="setMethodFilter('CREDIT_CARD')">
+            <div class="text-[11px] uppercase tracking-wide text-amber-600 font-semibold flex items-center gap-1">
+                <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Kredi Kartı
+            </div>
+            <div class="text-base font-black text-slate-900 mt-1 font-mono"
+                 th:text="${creditCardTotal != null ? #numbers.formatDecimal(creditCardTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
+        </button>
+
+        <a th:href="@{/payments/checks}" class="erp-summary-card bg-purple-50/60 rounded-xl border border-purple-200 p-4 text-left cursor-pointer transition-all hover:border-purple-400 block">
+            <div class="text-[11px] uppercase tracking-wide text-purple-700 font-semibold flex items-center gap-1">
+                <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Ödenecek Çeklerimiz
+            </div>
+            <div class="text-base font-black text-purple-900 mt-1">
+                <span th:text="${pendingChecksCount != null ? pendingChecksCount : 0}">0</span> çek
+            </div>
+            <div class="text-xs font-mono font-bold text-purple-700 mt-0.5"
+                 th:text="${pendingChecksTotal != null ? #numbers.formatDecimal(pendingChecksTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
+        </a>
+
+        <a th:href="@{/payments/checks/paid}" class="erp-summary-card bg-emerald-50/70 rounded-xl border border-emerald-200 p-4 text-left cursor-pointer transition-all hover:border-emerald-400 block">
+            <div class="text-[11px] uppercase tracking-wide text-emerald-700 font-semibold flex items-center gap-1">
+                <i data-lucide="archive" class="w-3.5 h-3.5"></i> Ödenen Çekler Deposu
+            </div>
+            <div class="text-base font-black text-emerald-900 mt-1">
+                <span th:text="${paidChecksCount != null ? paidChecksCount : 0}">0</span> çek
+            </div>
+            <div class="text-xs font-mono font-bold text-emerald-700 mt-0.5"
+                 th:text="${paidChecksTotal != null ? #numbers.formatDecimal(paidChecksTotal, 1, 'POINT', 2, 'COMMA') + ' ₺' : '0,00 ₺'}">0,00 ₺</div>
+        </a>
+    </div>
+
+    <!-- Filter Form (Tedarikçi & Tarih) -->
+    <form th:action="@{/payments}" method="get" class="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="method" th:value="${selectedMethod}"/>
+        <div class="min-w-[200px] flex-1">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Tedarikçi</label>
+            <select name="supplierId" class="erp-input w-full text-xs">
+                <option value="">Tüm Tedarikçiler &amp; Genel</option>
+                <option th:each="sup : ${suppliers}"
+                        th:value="${sup.id}"
+                        th:selected="${selectedSupplierId != null and selectedSupplierId == sup.id}"
+                        th:text="${sup.companyName}">Tedarikçi</option>
+            </select>
+        </div>
+        <div class="w-40">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">İşletme Birimi</label>
+            <select name="unit" class="erp-input w-full text-xs">
+                <option value="">Tüm Birimler</option>
+                <option th:each="u : ${units}"
+                        th:value="${u.name()}"
+                        th:selected="${selectedUnit == u.name()}"
+                        th:text="${u.displayName}">Birim</option>
+            </select>
+        </div>
+        <div class="w-36">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Başlangıç</label>
+            <input type="date" name="fromDate" th:value="${fromDate}" class="erp-input w-full text-xs"/>
+        </div>
+        <div class="w-36">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Bitiş</label>
+            <input type="date" name="toDate" th:value="${toDate}" class="erp-input w-full text-xs"/>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="submit" class="erp-btn-primary text-xs">
+                <i data-lucide="filter" class="w-3.5 h-3.5"></i>
+                <span>Filtrele</span>
+            </button>
+            <a th:href="@{/payments}" class="erp-btn-secondary text-xs">Temizle</a>
+        </div>
+    </form>
+
+    <!-- Method Quick Chips -->
+    <div class="erp-yard-filters">
+        <button type="button" class="erp-yard-chip"
+                :class="methodFilter === '' ? 'erp-yard-chip--active' : ''"
+                @click="setMethodFilter('')">Tüm Yöntemler</button>
+        <button type="button" class="erp-yard-chip"
+                :class="methodFilter === 'CASH' ? 'erp-yard-chip--active' : ''"
+                @click="setMethodFilter('CASH')">
+            <i data-lucide="banknote" class="w-3.5 h-3.5 inline mr-1 text-emerald-600"></i>
+            Nakit
+        </button>
+        <button type="button" class="erp-yard-chip"
+                :class="methodFilter === 'BANK_TRANSFER' ? 'erp-yard-chip--active' : ''"
+                @click="setMethodFilter('BANK_TRANSFER')">
+            <i data-lucide="building" class="w-3.5 h-3.5 inline mr-1 text-blue-600"></i>
+            Havale / EFT
+        </button>
+        <button type="button" class="erp-yard-chip"
+                :class="methodFilter === 'CREDIT_CARD' ? 'erp-yard-chip--active' : ''"
+                @click="setMethodFilter('CREDIT_CARD')">
+            <i data-lucide="credit-card" class="w-3.5 h-3.5 inline mr-1 text-amber-600"></i>
+            Kredi Kartı
+        </button>
+        <button type="button" class="erp-yard-chip"
+                :class="methodFilter === 'CHECK' ? 'erp-yard-chip--active' : ''"
+                @click="setMethodFilter('CHECK')">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5 inline mr-1 text-purple-600"></i>
+            Kendi Çeklerimiz
+        </button>
+    </div>
+
+    <!-- Standard ERP Toolbar -->
+    <div class="erp-toolbar">
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/payments/create}" class="erp-btn-primary">
+                <i data-lucide="plus"></i>
+                <span>Yeni Ödeme Girişi</span>
+            </a>
+            <a th:href="@{/payments/checks}" class="erp-btn-secondary">
+                <i data-lucide="calendar-clock"></i>
+                <span>Kendi Ödeme Çeklerimiz</span>
+            </a>
+            <a th:href="@{/payments/checks/paid}" class="erp-btn-secondary">
+                <i data-lucide="archive"></i>
+                <span>Ödenen Çekler Deposu</span>
+            </a>
+            <a th:href="@{/admin/definitions/suppliers}" class="erp-btn-secondary">
+                <i data-lucide="truck"></i>
+                <span>Tedarikçi Bakiyeleri</span>
+            </a>
+        </div>
+        <div th:replace="~{fragments/list-chrome :: searchSubmit('Ödeme no, tedarikçi, banka, kart veya çek no...', 'payment-search-input')}"></div>
+        <div class="erp-toolbar-actions">
+            <div th:replace="~{fragments/list-chrome :: exportDropdown('payments-table', 'odemeler')}"></div>
+        </div>
+    </div>
+
+    <!-- Data Grid -->
+    <div th:replace="~{fragments/data-grid :: shell(${grid})}"></div>
+
+    <script>
+        (function () {
+            function readCsrf() {
+                var tokenMeta = document.querySelector('meta[name="_csrf"]');
+                var paramMeta = document.querySelector('meta[name="_csrf_parameter"]');
+                return {
+                    token: tokenMeta ? tokenMeta.getAttribute('content') : '',
+                    param: paramMeta ? paramMeta.getAttribute('content') : '_csrf'
+                };
+            }
+
+            function submitPost(action, fields) {
+                var csrf = readCsrf();
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = action;
+                if (csrf.token) {
+                    var csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = csrf.param;
+                    csrfInput.value = csrf.token;
+                    form.appendChild(csrfInput);
+                }
+                Object.keys(fields || {}).forEach(function (k) {
+                    var inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = k;
+                    inp.value = fields[k];
+                    form.appendChild(inp);
+                });
+                document.body.appendChild(form);
+                form.submit();
+            }
+
+            window.markOutgoingCheckPaid = function (id, checkNo, returnTo) {
+                if (!confirm((checkNo || 'Bu çek') + ' ödendi olarak işaretlenip Ödenen Çekler Deposuna taşınsın mı?')) {
+                    return;
+                }
+                submitPost('/payments/checks/' + id + '/pay', { returnTo: returnTo || '/payments' });
+            };
+
+            window.deleteSupplierPayment = function (id, paymentNo) {
+                if (!confirm((paymentNo || 'Bu ödeme') + ' kaydı silinsin mi? Bağlı tedarikçi bakiyesi de güncellenir.')) {
+                    return;
+                }
+                submitPost('/payments/' + id + '/delete', {});
+            };
+        })();
+    </script>
+</div>
+</body>
+</html>

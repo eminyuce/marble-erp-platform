@@ -3,6 +3,62 @@
       layout:decorate="~{layout/base}">
 <head>
     <title th:text="${((isEdit ?: false) ? 'Müşteri Düzenle' : 'Yeni Müşteri') + ' | Özerler Mermer ERP'}">Müşteri</title>
+    <script>
+        function customerFormTypeCreator() {
+            return {
+                open: false,
+                newTypeName: '',
+                newTypeSite: false,
+                saving: false,
+                errorMsg: '',
+                async saveType() {
+                    this.errorMsg = '';
+                    const name = (this.newTypeName || '').trim();
+                    if (!name) {
+                        this.errorMsg = 'Lütfen müşteri tipi adı girin.';
+                        return;
+                    }
+                    this.saving = true;
+                    try {
+                        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+                        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+                        const params = new URLSearchParams();
+                        params.append('name', name);
+                        params.append('siteCustomer', this.newTypeSite ? 'true' : 'false');
+                        const headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+                        if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+                        const res = await fetch('/admin/definitions/customers/types/api/create', {
+                            method: 'POST',
+                            headers,
+                            body: params.toString()
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            this.errorMsg = data.error || 'Müşteri tipi oluşturulamadı.';
+                            return;
+                        }
+                        const select = document.getElementById('customerTypeCode');
+                        if (select) {
+                            const opt = document.createElement('option');
+                            opt.value = data.code;
+                            opt.textContent = data.name;
+                            select.appendChild(opt);
+                            select.value = data.code;
+                            select.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                        this.newTypeName = '';
+                        this.newTypeSite = false;
+                        this.open = false;
+                    } catch (e) {
+                        this.errorMsg = 'Bağlantı hatası oluştu.';
+                    } finally {
+                        this.saving = false;
+                    }
+                }
+            };
+        }
+        window.customerFormTypeCreator = customerFormTypeCreator;
+    </script>
 </head>
 <body>
 <div layout:fragment="content" class="erp-form-page">
@@ -27,11 +83,40 @@
                                    class="erp-form-input" style="font-family:var(--font-mono);"
                                    placeholder="MUS-004">
                         </div>
-                        <div class="erp-form-field">
-                            <label class="erp-form-label" for="customerType">Müşteri tipi <span class="req">*</span></label>
-                            <select id="customerType" th:field="*{customerType}" required class="erp-form-select">
-                                <option th:each="type : ${customerTypes}" th:value="${type.name()}" th:text="${type.label}"></option>
+                        <div class="erp-form-field" x-data="customerFormTypeCreator()">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <label class="erp-form-label mb-0" for="customerTypeCode">Müşteri tipi <span class="req">*</span></label>
+                                <button type="button" @click="open = !open"
+                                        class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 underline cursor-pointer">
+                                    + Yeni tip oluştur
+                                </button>
+                            </div>
+                            <select id="customerTypeCode" th:field="*{customerTypeCode}" required class="erp-form-select">
+                                <option th:each="typeOpt : ${customerTypeOptions}"
+                                        th:value="${typeOpt.code}"
+                                        th:text="${typeOpt.name}"></option>
                             </select>
+                            <div x-show="open" x-cloak class="mt-2 p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+                                <input type="text" x-model="newTypeName" maxlength="100"
+                                       placeholder="Yeni tip adı (örn: Mimarlık Ofisi)"
+                                       @keydown.enter.prevent="saveType()"
+                                       class="w-full px-3 py-1.5 bg-white border border-indigo-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-950 cursor-pointer">
+                                        <input type="checkbox" x-model="newTypeSite" class="rounded text-indigo-600" />
+                                        <span>Şantiye / Proje müşterisi</span>
+                                    </label>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" @click="open = false"
+                                                class="px-2.5 py-1 text-[11px] font-bold text-slate-600 bg-white border border-slate-300 rounded-lg cursor-pointer">Vazgeç</button>
+                                        <button type="button" @click="saveType()" :disabled="saving"
+                                                class="px-3 py-1 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer">
+                                            <span x-text="saving ? 'Ekleniyor...' : 'Ekle ve Seç'">Ekle ve Seç</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <p x-show="errorMsg" x-text="errorMsg" class="text-[11px] font-bold text-rose-600"></p>
+                            </div>
                         </div>
                         <div class="erp-form-field">
                             <label class="erp-form-label" for="businessUnit">Ana İşletme Birimi</label>

@@ -303,12 +303,34 @@ public class MasterDataService extends AbstractService {
 
     public TabulatorResponse<CustomerDto> getCustomersPaged(int page, int size, String search, CustomerType type,
                                                             BusinessUnit unit, String sortField, String sortDir) {
+        String typeCode;
+        if (type != null) {
+            typeCode = type.name();
+        } else {
+            typeCode = null;
+        }
+        return getCustomersPagedByTypeCode(page, size, search, typeCode, unit, sortField, sortDir, Map.of());
+    }
+
+    public TabulatorResponse<CustomerDto> getCustomersPagedByTypeCode(
+            int page,
+            int size,
+            String search,
+            String typeCode,
+            BusinessUnit unit,
+            String sortField,
+            String sortDir,
+            Map<String, String> typeLabels) {
         Page<Customer> result = GridPages.execute(page, size, sortField, sortDir, GridPages.CUSTOMER_SORTS,
                 pageable -> {
-                    if (unit != null) {
-                        return customerRepository.search(GridPages.normalizeSearch(search), type, unit, pageable);
+                    if (typeCode != null && !typeCode.isBlank()) {
+                        return customerRepository.searchByTypeCode(
+                                GridPages.normalizeSearch(search), typeCode.trim(), unit, pageable);
                     }
-                    return customerRepository.search(GridPages.normalizeSearch(search), type, pageable);
+                    if (unit != null) {
+                        return customerRepository.search(GridPages.normalizeSearch(search), null, unit, pageable);
+                    }
+                    return customerRepository.search(GridPages.normalizeSearch(search), null, pageable);
                 });
 
         List<Customer> customers = result.getContent();
@@ -342,6 +364,13 @@ public class MasterDataService extends AbstractService {
 
         List<CustomerDto> dtos = customers.stream().map(c -> {
             CustomerDto dto = CustomerDto.fromEntity(c);
+            String code = c.getEffectiveCustomerTypeCode();
+            if (typeLabels != null && code != null) {
+                String label = typeLabels.get(code.toUpperCase(Locale.ROOT));
+                if (label != null && !label.isBlank()) {
+                    dto.setCustomerTypeLabel(label);
+                }
+            }
             BigDecimal sales = salesMap.getOrDefault(c.getId(), BigDecimal.ZERO);
             BigDecimal collections = collectionsMap.getOrDefault(c.getId(), BigDecimal.ZERO);
             dto.setBalance(sales.subtract(collections));
@@ -376,6 +405,15 @@ public class MasterDataService extends AbstractService {
         });
 
         customer.setCustomerCode(cleanCode);
+        if (customer.getCustomerTypeCode() == null || customer.getCustomerTypeCode().isBlank()) {
+            if (customer.getCustomerType() != null) {
+                customer.setCustomerTypeCode(customer.getCustomerType().name());
+            } else {
+                customer.setCustomerTypeCode(CustomerType.CONSTRUCTION.name());
+            }
+        } else {
+            customer.setCustomerTypeCode(customer.getCustomerTypeCode().trim().toUpperCase(Locale.ROOT));
+        }
         return customerRepository.save(customer);
     }
 

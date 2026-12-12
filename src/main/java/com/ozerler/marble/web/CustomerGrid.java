@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.ozerler.marble.dto.CustomerDto;
 import com.ozerler.marble.dto.TabulatorResponse;
+import com.ozerler.marble.dto.view.CustomerTypeOption;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.CustomerType;
 
@@ -21,6 +22,11 @@ public final class CustomerGrid {
 
     public static DataGridView view(TabulatorResponse<CustomerDto> response, int page, int size,
                                     String sort, String direction) {
+        return view(response, page, size, sort, direction, List.of());
+    }
+
+    public static DataGridView view(TabulatorResponse<CustomerDto> response, int page, int size,
+                                    String sort, String direction, List<CustomerTypeOption> typeOptions) {
         List<GridRow> rows = new ArrayList<>();
         if (response != null && response.getData() != null) {
             for (CustomerDto customer : response.getData()) {
@@ -30,7 +36,7 @@ public final class CustomerGrid {
             }
         }
         return GridAssembler.from(response, page, size, sort, direction, "customers-table",
-                GridAssembler.NO_FROZEN_COLUMNS, columns(), rows);
+                GridAssembler.NO_FROZEN_COLUMNS, columns(typeOptions), rows);
     }
 
     public static GridRow row(CustomerDto customer) {
@@ -82,13 +88,14 @@ public final class CustomerGrid {
                         GridCell.text(balance(customer.getBalance()))));
     }
 
-    private static List<GridColumn> columns() {
+    private static List<GridColumn> columns(List<CustomerTypeOption> typeOptions) {
         return List.of(
                 GridColumn.text("id", "Id", true, GridWidth.PX_110),
                 GridColumn.text("customerCode", "Cari Kodu", true, GridWidth.PX_140),
                 GridColumn.text("companyName", "Firma / Ünvan", true, GridWidth.PX_240),
                 GridColumn.filtered("businessUnitLabel", "İşletme Birimi", false, GridWidth.PX_150, "unit", units()),
-                GridColumn.filtered("customerTypeLabel", "Müşteri Tipi", true, GridWidth.PX_150, "type", types()),
+                GridColumn.filtered("customerTypeLabel", "Müşteri Tipi", true, GridWidth.PX_150, "type",
+                        types(typeOptions)),
                 GridColumn.text("contactPerson", "Yetkili / İletişim", true, GridWidth.PX_200),
                 GridColumn.text("balance", "Bakiye", false, GridWidth.PX_150)
         );
@@ -179,9 +186,15 @@ public final class CustomerGrid {
         return choices;
     }
 
-    private static List<GridColumn.FilterChoice> types() {
+    private static List<GridColumn.FilterChoice> types(List<CustomerTypeOption> typeOptions) {
         List<GridColumn.FilterChoice> choices = new ArrayList<>();
         choices.add(new GridColumn.FilterChoice("", "Tümü"));
+        if (typeOptions != null && !typeOptions.isEmpty()) {
+            for (CustomerTypeOption option : typeOptions) {
+                choices.add(new GridColumn.FilterChoice(option.getCode(), option.getName()));
+            }
+            return choices;
+        }
         for (CustomerType type : CustomerType.values()) {
             choices.add(new GridColumn.FilterChoice(type.name(), type.getLabel()));
         }

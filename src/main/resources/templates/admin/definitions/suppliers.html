@@ -33,10 +33,20 @@
     </div>
 
     <div class="erp-toolbar">
-        <a th:href="@{/admin/definitions/suppliers/create}" class="erp-btn-primary">
-            <i data-lucide="plus"></i>
-            <span>Yeni tedarikçi</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/admin/definitions/suppliers/create}" class="erp-btn-primary">
+                <i data-lucide="plus"></i>
+                <span>Yeni tedarikçi</span>
+            </a>
+            <a th:href="@{/payments}" class="erp-btn-secondary">
+                <i data-lucide="send"></i>
+                <span>Ödemeler</span>
+            </a>
+            <a th:href="@{/payments/checks}" class="erp-btn-secondary">
+                <i data-lucide="calendar-clock"></i>
+                <span>Kendi Ödeme Çeklerimiz</span>
+            </a>
+        </div>
         <div th:replace="~{fragments/list-chrome :: searchSubmit('Tedarikçi kodu, firma adı veya yetkili', 'search-input')}"></div>
         <div class="erp-toolbar-actions">
             <select id="business-unit-filter" class="erp-toolbar-filter" aria-label="İşletme birimi"

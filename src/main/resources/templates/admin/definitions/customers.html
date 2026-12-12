@@ -10,6 +10,7 @@
      th:data-initial-unit="${selectedUnit}"
      x-data="{
     activeUnit: $el.dataset.initialUnit || '',
+    showNewTypePanel: false,
     deleteModalOpen: false,
     deleteId: null,
     deleteName: '',
@@ -48,10 +49,20 @@
                         Ocak, Fabrika, Atölye ve Şantiye carilerini oluşturun, birim bazında filtreleyin, düzenleyin ve yönetin.
                     </p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <a :href="createUrl()" th:href="@{/admin/definitions/customers/create(unit=${selectedUnit})}" class="erp-btn-primary">
                         <i data-lucide="user-plus"></i>
                         <span>+ Yeni Cari Aç</span>
+                    </a>
+                    <button type="button" @click="showNewTypePanel = !showNewTypePanel"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition border border-indigo-300 cursor-pointer">
+                        <i data-lucide="tag" class="w-4 h-4 text-indigo-600"></i>
+                        <span>+ Müşteri Tipi Oluştur</span>
+                    </button>
+                    <a th:href="@{/admin/definitions/customers/types(unit=${selectedUnit})}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 rounded-xl transition border border-slate-300">
+                        <i data-lucide="tags" class="w-4 h-4 text-slate-600"></i>
+                        <span>Müşteri Tipleri</span>
                     </a>
                     <a th:href="@{/projects}" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition border border-slate-300">
                         <i data-lucide="building-2" class="w-4 h-4 text-cyan-600"></i>
@@ -96,6 +107,42 @@
         </button>
     </div>
 
+    <!-- Hızlı Yeni Müşteri Tipi Oluşturma Şeridi -->
+    <div x-show="showNewTypePanel" x-cloak
+         class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 shadow-2xs">
+        <form th:action="@{/admin/definitions/customers/types/save}" method="post"
+              class="flex flex-col md:flex-row md:items-end gap-3">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="returnTo" value="list" />
+            <input type="hidden" name="unit" th:value="${selectedUnit}" />
+
+            <div class="flex-1">
+                <label class="block text-xs font-bold text-indigo-950 mb-1" for="quickCustomerTypeName">Yeni Müşteri Tipi Adı *</label>
+                <input id="quickCustomerTypeName" type="text" name="name" required maxlength="100"
+                       placeholder="Örn: Mimarlık Ofisi, Otel Projesi, İhracat, Taşeron..."
+                       class="w-full px-3.5 py-2 bg-white border border-indigo-300 rounded-xl text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+
+            <label class="inline-flex items-center gap-2 px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-semibold text-indigo-950 cursor-pointer">
+                <input type="checkbox" name="siteCustomer" value="true"
+                       th:checked="${selectedUnit == 'SITE'}"
+                       class="rounded text-indigo-600 focus:ring-indigo-500" />
+                <span>Şantiye / Proje Müşterisi</span>
+            </label>
+
+            <div class="flex items-center gap-2">
+                <button type="submit"
+                        class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer">
+                    Tipi Kaydet
+                </button>
+                <button type="button" @click="showNewTypePanel = false"
+                        class="px-3 py-2 bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-xl text-xs font-bold transition cursor-pointer">
+                    Kapat
+                </button>
+            </div>
+        </form>
+    </div>
+
     <div class="erp-toolbar">
         <div th:replace="~{fragments/list-chrome :: searchSubmit('Müşteri kodu, firma adı veya yetkili ara...', 'search-input')}"></div>
         <div class="erp-toolbar-actions">
@@ -107,9 +154,9 @@
             </select>
             <select id="customer-type-filter" class="erp-toolbar-filter" aria-label="Müşteri tipi"
                     @change="setType($event.target.value)">
-                <option value="" th:selected="${filters.type == ''}">Tüm müşteri tipleri</option>
-                <option th:each="type : ${customerTypes}" th:value="${type.name()}" th:text="${type.label}"
-                        th:selected="${filters.type == type.name()}"></option>
+                <option value="" th:selected="${selectedType == null or selectedType == ''}">Tüm müşteri tipleri</option>
+                <option th:each="typeOpt : ${customerTypeOptions}" th:value="${typeOpt.code}" th:text="${typeOpt.name}"
+                        th:selected="${selectedType != null and selectedType.equalsIgnoreCase(typeOpt.code)}"></option>
             </select>
             <div th:replace="~{fragments/list-chrome :: exportDropdown('customers-table', 'musteriler')}"></div>
         </div>

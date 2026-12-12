@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${'Çek Düzenle — ' + check.checkNo + ' | Özerler Mermer ERP'}">Çek Düzenle | Özerler Mermer ERP</title>
+</head>
+<body>
+<div layout:fragment="content" class="erp-form-page max-w-4xl mx-auto space-y-6">
+
+    <!-- Header & Breadcrumb -->
+    <div class="erp-form-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('Tahsilat', '/collections', ${'Çek Düzenle — ' + check.checkNo})}"></div>
+            <h2 class="admin-page-title text-2xl font-black text-slate-900 mt-2 flex items-center gap-2">
+                <i data-lucide="calendar-check" class="w-7 h-7 text-purple-600"></i>
+                <span th:text="${'Çek Bilgilerini Düzenle — ' + check.checkNo}">Çek Bilgilerini Düzenle</span>
+            </h2>
+            <p class="erp-form-lead text-sm text-slate-600 mt-1">
+                Çek numarası, banka, vade, tutar ve durum bilgilerini güncelleyin. İlişkili tahsilat ve cari hareketi otomatik senkronize edilir.
+            </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <a th:href="@{${returnTo != null ? returnTo : '/collections'}}"
+               class="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition">
+                &larr; Geri Dön
+            </a>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+    <!-- Hızlı Tahsil İşaretleme Şeridi (Portföydeyse) -->
+    <div th:if="${check.status != null and check.status.name() != 'COLLECTED'}"
+         class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-xs text-emerald-950">
+            <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="archive" class="w-4 h-4"></i>
+            </span>
+            <div>
+                <div class="font-bold text-sm">Bu çek tahsil edildi mi?</div>
+                <p class="text-emerald-800">Tek tıkla <strong>Tahsil Edildi</strong> olarak işaretleyip <strong>Tahsil Olunan Çekler Deposuna</strong> aktarabilirsiniz.</p>
+            </div>
+        </div>
+        <form th:action="@{'/collections/checks/' + ${check.id} + '/collect'}" method="post" class="shrink-0">
+            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="returnTo" th:value="${returnTo != null ? returnTo : '/collections'}" />
+            <button type="submit"
+                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                <span>Tahsil Edildi İşaretle (Depoya At)</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Çek Düzenleme Formu -->
+    <form th:action="@{'/collections/checks/' + ${check.id} + '/edit'}" method="post"
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <input type="hidden" name="returnTo" th:value="${returnTo != null ? returnTo : '/collections'}" />
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Müşteri / Keşideci -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="customerId">Müşteri / Keşideci *</label>
+                <select id="customerId" name="customerId" required
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                    <option value="">-- Müşteri Seçiniz --</option>
+                    <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.companyName}"
+                            th:selected="${check.customer != null and check.customer.id == c.id}"></option>
+                </select>
+            </div>
+
+            <!-- İşletme Birimi -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="businessUnit">İşletme Birimi</label>
+                <select id="businessUnit" name="businessUnit"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                    <option th:each="u : ${businessUnits}" th:value="${u.name()}" th:text="${u.displayName}"
+                            th:selected="${check.effectiveBusinessUnit != null and check.effectiveBusinessUnit == u}"></option>
+                </select>
+            </div>
+
+            <!-- Çek Numarası -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="checkNo">Çek Numarası *</label>
+                <input id="checkNo" type="text" name="checkNo" required
+                       th:value="${check.checkNo}"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+
+            <!-- Banka Adı -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="bankName">Banka Adı *</label>
+                <input id="bankName" type="text" name="bankName" required
+                       th:value="${check.bankName}"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+
+            <!-- Çek Tutarı -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="amount">Çek Tutarı (TL) *</label>
+                <input id="amount" type="number" step="0.01" min="0.01" name="amount" required
+                       th:value="${check.amount}"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono font-black text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+
+            <!-- Çek Durumu -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="status">Çek Durumu *</label>
+                <select id="status" name="status" required
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                    <option th:each="st : ${checkStatuses}" th:value="${st.name()}" th:text="${st.label}"
+                            th:selected="${check.status != null and check.status == st}"></option>
+                </select>
+                <p class="text-[11px] text-slate-500 mt-1"><strong>Tahsil Edildi</strong> seçildiğinde çek otomatik olarak <strong>Tahsil Olunan Çekler Deposuna</strong> taşınır.</p>
+            </div>
+
+            <!-- Düzenlenme Tarihi -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="checkDate">Düzenlenme Tarihi</label>
+                <input id="checkDate" type="date" name="checkDate"
+                       th:value="${check.checkDate != null ? #temporals.format(check.checkDate, 'yyyy-MM-dd') : ''}"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+
+            <!-- Vade Tarihi -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="dueDate">Vade Tarihi *</label>
+                <input id="dueDate" type="date" name="dueDate" required
+                       th:value="${check.dueDate != null ? #temporals.format(check.dueDate, 'yyyy-MM-dd') : ''}"
+                       class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" />
+            </div>
+        </div>
+
+        <!-- Açıklama / Not -->
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5" for="notes">Açıklama / Çek Notu</label>
+            <textarea id="notes" name="notes" rows="3" placeholder="Banka şubesi, tahsilat dekontu veya ek notlar..."
+                      th:text="${check.notes}"
+                      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Kaydet / Vazgeç -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+            <a th:href="@{${returnTo != null ? returnTo : '/collections'}}"
+               class="px-5 py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition">
+                Vazgeç
+            </a>
+            <button type="submit"
+                    class="px-6 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-2 cursor-pointer">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Değişiklikleri Kaydet</span>
+            </button>
+        </div>
+    </form>
+</div>
+<th:block layout:fragment="scripts">
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>

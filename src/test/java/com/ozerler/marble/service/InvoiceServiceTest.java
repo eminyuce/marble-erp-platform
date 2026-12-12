@@ -32,6 +32,7 @@ import com.ozerler.marble.model.StockLocation;
 import com.ozerler.marble.model.StockMovement;
 import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
+import com.ozerler.marble.model.enums.CustomerType;
 import com.ozerler.marble.model.enums.InvoiceStatus;
 import com.ozerler.marble.model.enums.InvoiceType;
 import com.ozerler.marble.model.enums.QualityGrade;
@@ -88,6 +89,8 @@ class InvoiceServiceTest {
     private BlockCustomerMarkRepository blockCustomerMarkRepository;
     @Mock
     private CariTransactionService cariTransactionService;
+    @Mock
+    private SupplierCariService supplierCariService;
 
     private InvoiceService invoiceService;
 
@@ -112,6 +115,7 @@ class InvoiceServiceTest {
                 factoryInventoryService,
                 blockCustomerMarkRepository,
                 cariTransactionService,
+                supplierCariService,
                 Mockito.mock(InvoiceMapper.class)
         );
     }
@@ -871,5 +875,86 @@ class InvoiceServiceTest {
                 "m2".equals(mov.getQuantityUnit())
                         && mov.getQuantity().compareTo(new BigDecimal("4.80")) == 0
         ));
+    }
+
+    @Test
+    @DisplayName("Sales invoice rejects selecting another customer's project for a site customer")
+    void salesInvoiceRejectsOtherCustomerProjectForSiteCustomer() {
+        Customer siteCustomer = Customer.builder()
+                .id(41L)
+                .companyName("Akdeniz Şantiye A.Ş.")
+                .businessUnit(BusinessUnit.SITE)
+                .customerType(CustomerType.CONSTRUCTION)
+                .build();
+        Customer otherCustomer = Customer.builder()
+                .id(42L)
+                .companyName("Başka İnşaat Ltd.")
+                .businessUnit(BusinessUnit.SITE)
+                .build();
+        Project otherProject = Project.builder()
+                .id(502L)
+                .projectCode("PRJ-502")
+                .name("Diğer Şantiye")
+                .customer(otherCustomer)
+                .build();
+
+        Mockito.when(customerRepository.findById(41L)).thenReturn(Optional.of(siteCustomer));
+        Mockito.when(projectRepository.findById(502L)).thenReturn(Optional.of(otherProject));
+
+        List<InvoiceService.InvoiceItemForm> items = List.of(
+                new InvoiceService.InvoiceItemForm(
+                        "Bej Mermer", "Ebatlı",
+                        new BigDecimal("10"), "m2", new BigDecimal("500.00"),
+                        null, null, null, null, null));
+
+        Assertions.assertThatThrownBy(() -> invoiceService.createInvoice(
+                        "FAT-PRJ-ERR", LocalDate.now(), null,
+                        InvoiceType.SALES, BusinessUnit.FACTORY,
+                        41L, null, null, 502L,
+                        new BigDecimal("20"), false, null, null, items))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bu müşteriye ait değil");
+    }
+
+    @Test
+    @DisplayName("Sales invoice allows selecting own project for a site customer")
+    void salesInvoiceAllowsOwnProjectForSiteCustomer() {
+        Customer siteCustomer = Customer.builder()
+                .id(41L)
+                .companyName("Akdeniz Şantiye A.Ş.")
+                .businessUnit(BusinessUnit.SITE)
+                .customerType(CustomerType.CONSTRUCTION)
+                .build();
+        Project ownProject = Project.builder()
+                .id(501L)
+                .projectCode("PRJ-501")
+                .name("Akdeniz Residence")
+                .customer(siteCustomer)
+                .build();
+
+        Mockito.when(customerRepository.findById(41L)).thenReturn(Optional.of(siteCustomer));
+        Mockito.when(projectRepository.findById(501L)).thenReturn(Optional.of(ownProject));
+        Mockito.when(invoiceRepository.save(ArgumentMatchers.any(Invoice.class))).thenAnswer(inv -> {
+            Invoice invObj = inv.getArgument(0);
+            if (invObj.getId() == null) {
+                invObj.setId(950L);
+            }
+            return invObj;
+        });
+
+        List<InvoiceService.InvoiceItemForm> items = List.of(
+                new InvoiceService.InvoiceItemForm(
+                        "Bej Mermer", "Ebatlı",
+                        new BigDecimal("10"), "m2", new BigDecimal("500.00"),
+                        null, null, null, null, null));
+
+        Invoice saved = invoiceService.createInvoice(
+                "FAT-PRJ-OK", LocalDate.now(), null,
+                InvoiceType.SALES, BusinessUnit.FACTORY,
+                41L, null, null, 501L,
+                new BigDecimal("20"), false, null, null, items);
+
+        Assertions.assertThat(saved.getProject()).isEqualTo(ownProject);
+        Assertions.assertThat(saved.getCustomer()).isEqualTo(siteCustomer);
     }
 }

@@ -22,5 +22,6 @@ public class CollectionRef {
     private CollectionMethod collectionMethod;
     private PartyView customer;
     private InvoiceRef invoice;
+    private CheckRef checkRecord;
     private String notes;
 }

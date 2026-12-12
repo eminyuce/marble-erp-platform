@@ -19,8 +19,11 @@ public class CheckRef {
     private String checkNo;
     private BigDecimal amount;
     private String bankName;
+    private LocalDate checkDate;
     private LocalDate dueDate;
     private PartyView customer;
+    private BusinessUnit businessUnit;
     private BusinessUnit effectiveBusinessUnit;
     private CheckStatus status;
+    private String notes;
 }

@@ -204,6 +204,18 @@
         <span>Faturalar</span>
     </a>
 
+    <a th:href="@{/payments}"
+       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition group">
+        <i data-lucide="send" class="w-5 h-5 text-rose-400"></i>
+        <span>Ödemeler (Çek, Havale, K.Kartı)</span>
+    </a>
+
+    <a th:href="@{/payments/checks}"
+       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition group">
+        <i data-lucide="calendar-clock" class="w-5 h-5 text-purple-400"></i>
+        <span>Kendi Ödeme Çeklerimiz</span>
+    </a>
+
     <a th:href="@{/sales}"
        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition group">
         <i data-lucide="handshake" class="w-5 h-5 text-teal-400"></i>

@@ -1,6 +1,7 @@
 package com.ozerler.marble.dto.view;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import com.ozerler.marble.model.enums.QualityGrade;
 import com.ozerler.marble.model.enums.SlabStatus;
@@ -13,6 +14,9 @@ import lombok.Setter;
 @Getter
 @Setter
 public class SlabView extends AuditView {
+    private static final BigDecimal CM2_PER_M2 = new BigDecimal("10000");
+    private static final int AREA_SCALE = 4;
+
     private Long id;
     private String slabCode;
     private String stoneType;
@@ -37,6 +41,19 @@ public class SlabView extends AuditView {
             return pieceCount;
         }
         return 1;
+    }
+
+    public BigDecimal getSinglePieceAreaM2() {
+        if (widthCm != null && lengthCm != null
+                && widthCm.compareTo(BigDecimal.ZERO) > 0
+                && lengthCm.compareTo(BigDecimal.ZERO) > 0) {
+            return widthCm.multiply(lengthCm).divide(CM2_PER_M2, AREA_SCALE, RoundingMode.HALF_UP);
+        }
+        if (surfaceAreaM2 != null && surfaceAreaM2.compareTo(BigDecimal.ZERO) > 0) {
+            return surfaceAreaM2.divide(
+                    BigDecimal.valueOf(getEffectivePieceCount()), AREA_SCALE, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.ZERO;
     }
 
     public String getCustomerName() {

@@ -1,5 +1,7 @@
 package com.ozerler.marble.dto;
 
+import java.math.BigDecimal;
+
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ozerler.marble.model.Supplier;
@@ -67,6 +69,15 @@ public class SupplierDto {
 
     @JsonProperty("notes")
     private String notes;
+
+    @JsonProperty("totalPurchases")
+    private BigDecimal totalPurchases;
+
+    @JsonProperty("totalPayments")
+    private BigDecimal totalPayments;
+
+    @JsonProperty("balance")
+    private BigDecimal balance;
 
     public static SupplierDto fromEntity(Supplier supplier) {
         SupplierType type = supplier.getSupplierType();

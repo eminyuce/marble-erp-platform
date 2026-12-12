@@ -14,6 +14,9 @@ public interface SupplierMapper {
 
     @Mapping(target = "customerCode", ignore = true)
     @Mapping(target = "customerType", ignore = true)
+    @Mapping(target = "customerTypeCode", ignore = true)
+    @Mapping(target = "customerTypeLabel", ignore = true)
+    @Mapping(target = "siteCustomerType", ignore = true)
     PartyView toDto(Supplier supplier);
 
     SupplierForm toForm(Supplier supplier);

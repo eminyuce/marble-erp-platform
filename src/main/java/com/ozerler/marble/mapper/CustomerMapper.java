@@ -12,7 +12,10 @@ import com.ozerler.marble.model.Customer;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface CustomerMapper {
 
+    @Mapping(target = "supplierCode", ignore = true)
     @Mapping(target = "supplierType", ignore = true)
+    @Mapping(target = "customerTypeLabel", ignore = true)
+    @Mapping(target = "siteCustomerType", ignore = true)
     PartyView toDto(Customer customer);
 
     CustomerForm toForm(Customer customer);

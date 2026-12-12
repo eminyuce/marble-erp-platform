@@ -113,4 +113,24 @@ public interface InvoiceRepository extends BaseRepository<Invoice, Long> {
             + "AND i.status != com.ozerler.marble.model.enums.InvoiceStatus.CANCELLED "
             + "GROUP BY i.customer.id")
     List<Object[]> sumSalesTotalByCustomerIds(@Param("customerIds") List<Long> customerIds);
+
+    @Query("SELECT i.supplier.id, COALESCE(SUM(i.totalAmount), 0) FROM Invoice i "
+            + "WHERE i.supplier.id IN :supplierIds "
+            + "AND i.invoiceType = com.ozerler.marble.model.enums.InvoiceType.PURCHASE "
+            + "AND i.status != com.ozerler.marble.model.enums.InvoiceStatus.CANCELLED "
+            + "GROUP BY i.supplier.id")
+    List<Object[]> sumPurchaseTotalBySupplierIds(@Param("supplierIds") List<Long> supplierIds);
+
+    @Query("SELECT i FROM Invoice i JOIN FETCH i.supplier "
+            + "WHERE i.supplier.id = :supplierId "
+            + "AND i.invoiceType = com.ozerler.marble.model.enums.InvoiceType.PURCHASE "
+            + "AND i.status != com.ozerler.marble.model.enums.InvoiceStatus.CANCELLED "
+            + "ORDER BY i.invoiceDate ASC, i.id ASC")
+    List<Invoice> findActivePurchaseInvoicesBySupplierId(@Param("supplierId") Long supplierId);
+
+    @Query("SELECT i FROM Invoice i LEFT JOIN FETCH i.supplier "
+            + "WHERE i.invoiceType = com.ozerler.marble.model.enums.InvoiceType.PURCHASE "
+            + "AND i.status != com.ozerler.marble.model.enums.InvoiceStatus.CANCELLED "
+            + "ORDER BY i.invoiceDate DESC, i.id DESC")
+    List<Invoice> findAllActivePurchaseInvoicesWithSupplier();
 }

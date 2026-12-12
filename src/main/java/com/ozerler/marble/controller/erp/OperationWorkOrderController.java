@@ -26,6 +26,7 @@ import com.ozerler.marble.controller.AbstractController;
 import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.form.WorkOrderRequest;
 import com.ozerler.marble.dto.view.OrderRef;
+import com.ozerler.marble.exception.RejectedInputException;
 import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.OperationWorkOrderStatus;
@@ -296,6 +297,66 @@ public class OperationWorkOrderController extends AbstractController {
         return "workorders/print";
     }
 
+    @GetMapping("/{id}/edit")
+    public String editOrderMeasurements(@PathVariable("id") Long id, Model model) {
+        model.addAttribute("order", workOrderService.getOrderView(id));
+        model.addAttribute("activeNav", "work-orders");
+        return "workorders/edit";
+    }
+
+    @PreAuthorize(Constants.PRE_AUTH_OPERATOR_WRITE)
+    @PostMapping("/{id}/edit")
+    public String updateOrderMeasurements(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "stoneType", required = false) String stoneType,
+            @RequestParam(value = "colorQuality", required = false) String colorQuality,
+            @RequestParam(value = "dueDate", required = false) String dueDateStr,
+            @RequestParam(value = "responsiblePerson", required = false) String responsiblePerson,
+            @RequestParam(value = "notes", required = false) String notes,
+            @RequestParam(value = "dimWidthCm", required = false) List<BigDecimal> dimWidths,
+            @RequestParam(value = "dimLengthCm", required = false) List<BigDecimal> dimLengths,
+            @RequestParam(value = "dimThicknessCm", required = false) List<BigDecimal> dimThicknesses,
+            @RequestParam(value = "dimPieceCount", required = false) List<Integer> dimPieceCounts,
+            @RequestParam(value = "dimSurfaceOp", required = false) List<String> dimSurfaceOps,
+            @RequestParam(value = "dimSurfaceUnit", required = false) List<String> dimSurfaceUnits,
+            @RequestParam(value = "dimEdgeOp", required = false) List<String> dimEdgeOps,
+            @RequestParam(value = "dimEdgeUnit", required = false) List<String> dimEdgeUnits,
+            @RequestParam(value = "dimNote", required = false) List<String> dimNotes,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            LocalDate dueDate = parseOptionalDate(dueDateStr);
+            WorkOrderRequest.Dimensions dims = new WorkOrderRequest.Dimensions(
+                    dimWidths,
+                    dimLengths,
+                    dimThicknesses,
+                    dimPieceCounts,
+                    dimSurfaceOps,
+                    dimSurfaceUnits,
+                    dimEdgeOps,
+                    dimEdgeUnits,
+                    dimNotes);
+            OrderRef updated = workOrderService.updateMeasurements(
+                    id, stoneType, colorQuality, dueDate, responsiblePerson, notes, dims);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "İş Emri (" + updated.getOrderNo() + ") ölçüleri başarıyla güncellendi.");
+            return "redirect:/work-orders/" + id;
+        } catch (RejectedInputException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("invalidFields", ex.fieldNames());
+            model.addAttribute("order", workOrderService.getOrderView(id));
+            model.addAttribute("activeNav", "work-orders");
+            return "workorders/edit";
+        } catch (Exception e) {
+            log.error("İş emri ölçüleri güncellenemedi: id={}", id, e);
+            model.addAttribute("errorMessage", "Ölçüler güncellenirken hata: " + e.getMessage());
+            model.addAttribute("order", workOrderService.getOrderView(id));
+            model.addAttribute("activeNav", "work-orders");
+            return "workorders/edit";
+        }
+    }
+
     @PreAuthorize(Constants.PRE_AUTH_OPERATOR_WRITE)
     @PostMapping("/{id}/status")
     public String updateStatus(@PathVariable("id") Long id,
@@ -315,6 +376,13 @@ public class OperationWorkOrderController extends AbstractController {
             redirectAttributes.addFlashAttribute("errorMessage", "Durum güncellenirken hata: " + e.getMessage());
         }
         return "redirect:/work-orders/" + id;
+    }
+
+    private LocalDate parseOptionalDate(String val) {
+        if (val == null || val.isBlank()) {
+            return null;
+        }
+        return parseDateSafely(val, null);
     }
 
     private LocalDate parseDateSafely(String val, LocalDate fallback) {

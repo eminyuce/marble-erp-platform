@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -142,8 +143,66 @@ class OperationWorkOrderPrintTest {
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("8,88 m²")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("16,80 m.t.")))
                 .andExpect(MockMvcResultMatchers.content().string(
+                        Matchers.containsString("/work-orders/" + multiItemOrder.getId() + "/edit")))
+                .andExpect(MockMvcResultMatchers.content().string(
                         Matchers.containsString("/work-orders/" + multiItemOrder.getId() + "/print")))
                 .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Giriş Holü")));
+    }
+
+    @Test
+    @DisplayName("GET /work-orders/{id}/edit renders full-page measurement editor with existing rows")
+    void editPageRendersExistingMeasurementRows() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.get("/work-orders/" + multiItemOrder.getId() + "/edit"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("wo-initial-items")))
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("workOrderEditState")))
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Giriş Holü")))
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("Merdiven Basamağı")));
+    }
+
+    @Test
+    @DisplayName("POST /work-orders/{id}/edit replaces measurement rows and recalculates totals")
+    void postEditReplacesMeasurementsAndRecalculatesTotals() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/work-orders/" + multiItemOrder.getId() + "/edit")
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .param("stoneType", "Afyon Beyaz")
+                        .param("colorQuality", "Extra")
+                        .param("dueDate", "2026-12-28")
+                        .param("responsiblePerson", "Ali Usta")
+                        .param("notes", "Revize ölçüler uygulansın")
+                        .param("dimThicknessCm", "3", "2")
+                        .param("dimWidthCm", "40", "50")
+                        .param("dimLengthCm", "100", "100")
+                        .param("dimPieceCount", "5", "6")
+                        .param("dimSurfaceOp", "Honlu", "Cilalı")
+                        .param("dimSurfaceUnit", "m2", "m2")
+                        .param("dimEdgeOp", "Çift Pah", "Pah")
+                        .param("dimEdgeUnit", "m.t.", "m.t.")
+                        .param("dimNote", "Lobi", "Koridor"))
+                .andExpect(MockMvcResultMatchers.status().is3xxRedirection())
+                .andExpect(MockMvcResultMatchers.redirectedUrl("/work-orders/" + multiItemOrder.getId()));
+
+        OperationWorkOrder reloaded = workOrderRepository.findByIdWithDetails(multiItemOrder.getId()).orElseThrow();
+        Assertions.assertEquals("Afyon Beyaz", reloaded.getStoneType());
+        Assertions.assertEquals("Ali Usta", reloaded.getResponsiblePerson());
+        Assertions.assertEquals("Revize ölçüler uygulansın", reloaded.getNotes());
+        Assertions.assertEquals(2, reloaded.getItems().size());
+        Assertions.assertEquals(0, new BigDecimal("5.00").compareTo(reloaded.getQuantity()));
+        Assertions.assertEquals(0, new BigDecimal("2.0000").compareTo(reloaded.getItems().get(0).getCalculatedM2()));
+        Assertions.assertEquals(0, new BigDecimal("3.0000").compareTo(reloaded.getItems().get(1).getCalculatedM2()));
+        Assertions.assertEquals("Lobi", reloaded.getItems().get(0).getNotes());
+        Assertions.assertEquals("Koridor", reloaded.getItems().get(1).getNotes());
+    }
+
+    @Test
+    @DisplayName("POST /work-orders/{id}/edit stays on edit page with error when no valid measurements provided")
+    void postEditRejectsEmptyMeasurementsWithoutRedirect() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/work-orders/" + multiItemOrder.getId() + "/edit")
+                        .with(SecurityMockMvcRequestPostProcessors.csrf())
+                        .param("stoneType", "Burdur Bej"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.model().attributeExists("errorMessage"))
+                .andExpect(MockMvcResultMatchers.content().string(Matchers.containsString("en az bir geçerli ölçü")));
     }
 
     @Test

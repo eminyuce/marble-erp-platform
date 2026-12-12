@@ -13,6 +13,7 @@ public class CustomerForm extends AuditView {
     private Long id;
     private String customerCode;
     private CustomerType customerType = CustomerType.CONSTRUCTION;
+    private String customerTypeCode;
     private BusinessUnit businessUnit;
     private String companyName;
     private String contactPerson;

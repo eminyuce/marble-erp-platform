@@ -66,6 +66,23 @@
             invoiceType: (el && el.dataset && el.dataset.initialType) || 'SALES',
             department: (el && el.dataset && el.dataset.initialDept) || 'QUARRY',
             selectedCustomerId: prefillCustId || '',
+            selectedProjectId: '',
+            allProjects: [],
+            filteredProjects: [],
+            isProjectCustomer: false,
+            projectFilterActive: false,
+
+            // Faturadan Müşteri Tipi & Hızlı Cari Oluşturma
+            selectedNewCustomerTypeCode: 'CONSTRUCTION',
+            newCustomerTypePanelOpen: false,
+            newCustomerTypeName: '',
+            newCustomerTypeSite: false,
+            newCustomerTypeSaving: false,
+            newCustomerTypeError: '',
+            quickPartyName: '',
+            quickCustomerSaving: false,
+            quickCustomerMsg: '',
+            quickCustomerError: '',
             selectedSupplierId: (el && el.dataset && el.dataset.prefillSupplierId) || '',
             purchaseOrderId: (el && el.dataset && el.dataset.prefillPoId) || '',
             purchaseCategory: 'MAZOT',
@@ -105,14 +122,209 @@
             lines: initialLines,
 
             init() {
+                this.loadProjectsCatalog();
                 if (this.invoiceType === 'PURCHASE' && (this.purchaseCategory === 'MAZOT' || this.purchaseCategory === 'ELEKTRIK')) {
                     this.onPurchaseCategoryChange(this.purchaseCategory);
                 }
                 this.$nextTick(() => {
+                    this.syncProjectsForCustomer();
                     if (window.lucide) window.lucide.createIcons();
                 });
+                this.$watch('invoiceType', () => this.syncProjectsForCustomer());
+                this.$watch('destinationMode', () => this.syncProjectsForCustomer());
+                this.$watch('selectedCustomerId', () => this.syncProjectsForCustomer());
                 if (this.selectedCustomerId) {
                     this.fetchStock();
+                }
+            },
+            loadProjectsCatalog() {
+                const catalog = document.getElementById('invoice-projects-catalog');
+                if (!catalog) {
+                    this.allProjects = [];
+                    this.filteredProjects = [];
+                    return;
+                }
+                this.allProjects = Array.from(catalog.querySelectorAll('[data-project-id]')).map((node) => ({
+                    id: String(node.dataset.projectId || ''),
+                    name: node.dataset.projectName || '',
+                    code: node.dataset.projectCode || '',
+                    customerId: String(node.dataset.customerId || ''),
+                    customerName: (node.dataset.customerName || '').trim().toLocaleLowerCase('tr-TR')
+                }));
+                this.filteredProjects = [...this.allProjects];
+            },
+            onCustomerChange() {
+                this.syncProjectsForCustomer();
+                this.fetchStock();
+            },
+            syncProjectsForCustomer() {
+                const isSalesCustomerMode = this.invoiceType === 'SALES' && this.destinationMode === 'CUSTOMER';
+                const custId = this.selectedCustomerId ? String(this.selectedCustomerId) : '';
+                if (!isSalesCustomerMode || !custId) {
+                    this.isProjectCustomer = false;
+                    this.projectFilterActive = false;
+                    this.filteredProjects = [...this.allProjects];
+                    this.refreshProjectSelectUi();
+                    return;
+                }
+
+                let custType = '';
+                let custUnit = '';
+                let custName = '';
+                let custSiteFlag = false;
+                const custSel = this.$refs.customerSelect || document.getElementById('customerId');
+                if (custSel) {
+                    const opt = Array.from(custSel.options).find((o) => String(o.value) === custId);
+                    if (opt && opt.dataset) {
+                        custType = opt.dataset.customerType || '';
+                        custUnit = opt.dataset.businessUnit || '';
+                        custName = (opt.dataset.companyName || '').trim().toLocaleLowerCase('tr-TR');
+                        custSiteFlag = opt.dataset.siteCustomerType === 'true';
+                    }
+                }
+
+                const ownProjects = this.allProjects.filter((p) => {
+                    if (p.customerId && String(p.customerId) === custId) {
+                        return true;
+                    }
+                    if (!p.customerId && custName && p.customerName === custName) {
+                        return true;
+                    }
+                    return false;
+                });
+
+                const isSiteOrProjectCustomer = custUnit === 'SITE'
+                    || custType === 'CONSTRUCTION'
+                    || custSiteFlag
+                    || ownProjects.length > 0;
+
+                if (isSiteOrProjectCustomer) {
+                    this.isProjectCustomer = true;
+                    this.projectFilterActive = true;
+                    this.filteredProjects = ownProjects;
+                    const validIds = ownProjects.map((p) => String(p.id));
+                    if (this.selectedProjectId && !validIds.includes(String(this.selectedProjectId))) {
+                        this.selectedProjectId = '';
+                    }
+                } else {
+                    this.isProjectCustomer = false;
+                    this.projectFilterActive = false;
+                    this.filteredProjects = [...this.allProjects];
+                }
+                this.refreshProjectSelectUi();
+            },
+            refreshProjectSelectUi() {
+                this.$nextTick(() => {
+                    const projSel = this.$refs.projectSelect;
+                    if (!projSel) {
+                        return;
+                    }
+                    const targetVal = this.selectedProjectId ? String(this.selectedProjectId) : '';
+                    if (projSel.value !== targetVal) {
+                        projSel.value = targetVal;
+                    }
+                    projSel.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            },
+            async createInvoiceCustomerType() {
+                this.newCustomerTypeError = '';
+                const name = (this.newCustomerTypeName || '').trim();
+                if (!name) {
+                    this.newCustomerTypeError = 'Lütfen müşteri tipi adı girin.';
+                    return;
+                }
+                this.newCustomerTypeSaving = true;
+                try {
+                    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+                    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+                    const params = new URLSearchParams();
+                    params.append('name', name);
+                    params.append('siteCustomer', this.newCustomerTypeSite ? 'true' : 'false');
+                    const headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+                    if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+                    const res = await fetch('/invoices/api/customer-types', {
+                        method: 'POST',
+                        headers,
+                        body: params.toString()
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        this.newCustomerTypeError = data.error || 'Müşteri tipi oluşturulamadı.';
+                        return;
+                    }
+                    const typeSel = this.$refs.invoiceCustomerTypeSelect;
+                    if (typeSel) {
+                        const opt = document.createElement('option');
+                        opt.value = data.code;
+                        opt.textContent = data.name;
+                        typeSel.appendChild(opt);
+                        this.selectedNewCustomerTypeCode = data.code;
+                        typeSel.value = data.code;
+                        typeSel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    this.newCustomerTypeName = '';
+                    this.newCustomerTypeSite = false;
+                    this.newCustomerTypePanelOpen = false;
+                } catch (e) {
+                    this.newCustomerTypeError = 'Bağlantı hatası oluştu.';
+                } finally {
+                    this.newCustomerTypeSaving = false;
+                }
+            },
+            async quickCreateInvoiceCustomer() {
+                this.quickCustomerError = '';
+                this.quickCustomerMsg = '';
+                const companyName = (this.quickPartyName || '').trim();
+                if (!companyName) {
+                    this.quickCustomerError = 'Önce Cari Unvan / Serbest Alıcı alanına müşteri adını yazın.';
+                    return;
+                }
+                this.quickCustomerSaving = true;
+                try {
+                    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+                    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+                    const params = new URLSearchParams();
+                    params.append('companyName', companyName);
+                    if (this.selectedNewCustomerTypeCode) {
+                        params.append('customerTypeCode', this.selectedNewCustomerTypeCode);
+                    }
+                    if (this.department) {
+                        params.append('businessUnit', this.department);
+                    }
+                    const headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+                    if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+                    const res = await fetch('/invoices/api/quick-customer', {
+                        method: 'POST',
+                        headers,
+                        body: params.toString()
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        this.quickCustomerError = data.error || 'Cari kartı oluşturulamadı.';
+                        return;
+                    }
+                    const custSel = this.$refs.customerSelect || document.getElementById('customerId');
+                    if (custSel) {
+                        const opt = document.createElement('option');
+                        opt.value = String(data.id);
+                        opt.dataset.customerType = data.siteCustomerType ? 'CONSTRUCTION' : 'MARBLE_APPLICATION';
+                        opt.dataset.customerTypeCode = data.customerTypeCode || '';
+                        opt.dataset.siteCustomerType = data.siteCustomerType ? 'true' : 'false';
+                        opt.dataset.businessUnit = data.businessUnit || '';
+                        opt.dataset.companyName = data.companyName || '';
+                        opt.textContent = data.companyName + (data.customerTypeLabel ? ' — ' + data.customerTypeLabel : '');
+                        custSel.appendChild(opt);
+                        this.selectedCustomerId = String(data.id);
+                        custSel.value = String(data.id);
+                        custSel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    this.quickPartyName = '';
+                    this.quickCustomerMsg = data.companyName + ' (' + (data.customerTypeLabel || '') + ') cari olarak kaydedildi ve seçildi.';
+                    this.onCustomerChange();
+                } catch (e) {
+                    this.quickCustomerError = 'Bağlantı hatası oluştu.';
+                } finally {
+                    this.quickCustomerSaving = false;
                 }
             },
             addLine() {
@@ -579,6 +791,16 @@
      th:data-prefill-po-items="${prefillPoItemsJson != null ? prefillPoItemsJson : ''}"
      x-data="invoiceForm($el)">
 
+    <!-- Proje Kataloğu (Müşteri Bazlı Dinamik Şantiye / Proje Filtreleme İçin) -->
+    <div id="invoice-projects-catalog" hidden>
+        <span th:each="p : ${projects}"
+              th:attr="data-project-id=${p.id},
+                       data-project-name=${p.name},
+                       data-project-code=${p.projectCode},
+                       data-customer-id=${p.customer != null ? p.customer.id : ''},
+                       data-customer-name=${p.customer != null ? p.customer.companyName : p.customerName}"></span>
+    </div>
+
     <!-- Header & Breadcrumb -->
     <div class="erp-form-header">
         <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('Faturalar', '/invoices', 'Yeni Fatura')}"></div>
@@ -675,13 +897,25 @@
             <div x-show="department !== 'QUARRY' && destinationMode !== 'INTERNAL'">
                 <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                     <span>Şantiye / Proje (Opsiyonel)</span>
-                    <span class="text-[10px] text-amber-600 font-semibold uppercase">Maliyet</span>
+                    <span class="text-[10px] text-amber-600 font-semibold uppercase"
+                          x-text="projectFilterActive ? 'Müşteri Projeleri' : 'Maliyet'">Maliyet</span>
                 </label>
-                <select name="projectId" :disabled="destinationMode === 'INTERNAL'"
+                <select name="projectId" id="invoiceProjectId" x-ref="projectSelect" x-model="selectedProjectId"
+                        :disabled="destinationMode === 'INTERNAL'"
                         class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
                     <option value="">-- Şantiye / Proje Yok (Genel Satış) --</option>
-                    <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.name + ' (' + p.projectCode + ')'}"></option>
+                    <template x-for="p in filteredProjects" :key="p.id">
+                        <option :value="p.id" x-text="p.name + ' (' + p.code + ')'"></option>
+                    </template>
                 </select>
+                <p x-show="projectFilterActive && filteredProjects.length > 0" x-cloak
+                   class="text-[11px] text-emerald-700 font-medium mt-1">
+                    Yalnızca seçilen müşterinin projeleri listeleniyor (<span x-text="filteredProjects.length">0</span> proje).
+                </p>
+                <p x-show="projectFilterActive && filteredProjects.length === 0" x-cloak
+                   class="text-[11px] text-amber-700 font-medium mt-1">
+                    Seçilen şantiye / proje müşterisine bağlı kayıtlı proje bulunamadı.
+                </p>
             </div>
 
         </div>
@@ -710,20 +944,80 @@
                 </div>
 
                 <!-- Müşteri Seçimi -->
-                <div x-show="destinationMode === 'CUSTOMER'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Müşteri Seçiniz *</label>
-                        <select name="customerId" id="customerId" x-model="selectedCustomerId" @change="fetchStock()"
-                                :required="destinationMode === 'CUSTOMER' && invoiceType === 'SALES'"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                            <option value="">-- Müşteri Listesinden Seçin --</option>
-                            <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.companyName}"></option>
-                        </select>
+                <div x-show="destinationMode === 'CUSTOMER'" class="space-y-3">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Müşteri Seçiniz *</label>
+                            <select name="customerId" id="customerId" x-ref="customerSelect" x-model="selectedCustomerId" @change="onCustomerChange()"
+                                    :required="destinationMode === 'CUSTOMER' && invoiceType === 'SALES'"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                <option value="">-- Müşteri Listesinden Seçin --</option>
+                                <option th:each="c : ${customers}" th:value="${c.id}"
+                                        th:attr="data-customer-type=${c.customerType != null ? c.customerType.name() : ''},
+                                                 data-customer-type-code=${c.effectiveCustomerTypeCode},
+                                                 data-site-customer-type=${c.siteCustomerType ? 'true' : 'false'},
+                                                 data-business-unit=${c.businessUnit != null ? c.businessUnit.name() : ''},
+                                                 data-company-name=${c.companyName}"
+                                        th:text="${c.companyName + (not #strings.isEmpty(c.effectiveCustomerTypeLabel) ? ' — ' + c.effectiveCustomerTypeLabel : '')}"></option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <label class="block text-xs font-bold text-slate-700" for="invoiceCustomerTypeSelect">Müşteri Tipi</label>
+                                <button type="button" @click="newCustomerTypePanelOpen = !newCustomerTypePanelOpen"
+                                        class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 underline cursor-pointer">
+                                    + Yeni Tip Oluştur
+                                </button>
+                            </div>
+                            <select id="invoiceCustomerTypeSelect" x-ref="invoiceCustomerTypeSelect" x-model="selectedNewCustomerTypeCode"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option th:each="typeOpt : ${customerTypeOptions}"
+                                        th:value="${typeOpt.code}"
+                                        th:text="${typeOpt.name}"></option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <label class="block text-xs font-bold text-slate-700">Cari Unvan / Serbest Alıcı (Opsiyonel)</label>
+                                <button type="button" @click="quickCreateInvoiceCustomer()" :disabled="quickCustomerSaving"
+                                        x-show="quickPartyName.trim().length > 0" x-cloak
+                                        class="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline cursor-pointer">
+                                    <span x-text="quickCustomerSaving ? 'Kaydediliyor...' : '+ Cari Kartı Aç'">+ Cari Kartı Aç</span>
+                                </button>
+                            </div>
+                            <input type="text" name="partyName" x-model="quickPartyName"
+                                   placeholder="Yeni müşteri adı yazıp '+ Cari Kartı Aç' ile kaydedebilirsiniz..."
+                                   class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                            <p x-show="quickCustomerMsg" x-text="quickCustomerMsg" x-cloak class="text-[11px] font-bold text-emerald-700 mt-1"></p>
+                            <p x-show="quickCustomerError" x-text="quickCustomerError" x-cloak class="text-[11px] font-bold text-rose-600 mt-1"></p>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Cari Unvan / Serbest Alıcı (Opsiyonel)</label>
-                        <input type="text" name="partyName" placeholder="Müşteri kaydı yoksa serbest alıcı unvanı girin..."
-                               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+
+                    <!-- Faturadan Hızlı Yeni Müşteri Tipi Oluşturma Şeridi -->
+                    <div x-show="newCustomerTypePanelOpen" x-cloak
+                         class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-200 flex flex-col md:flex-row md:items-end gap-3">
+                        <div class="flex-1">
+                            <label class="block text-xs font-bold text-indigo-950 mb-1" for="invoiceNewCustomerTypeName">Yeni Müşteri Tipi Adı *</label>
+                            <input id="invoiceNewCustomerTypeName" type="text" x-model="newCustomerTypeName" maxlength="100"
+                                   @keydown.enter.prevent="createInvoiceCustomerType()"
+                                   placeholder="Örn: Mimarlık Ofisi, Otel Projesi, İhracat..."
+                                   class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-xl text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                        </div>
+                        <label class="inline-flex items-center gap-2 px-3 py-2 bg-white border border-indigo-200 rounded-xl text-xs font-semibold text-indigo-950 cursor-pointer">
+                            <input type="checkbox" x-model="newCustomerTypeSite" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                            <span>Şantiye / Proje Müşterisi</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="createInvoiceCustomerType()" :disabled="newCustomerTypeSaving"
+                                    class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">
+                                <span x-text="newCustomerTypeSaving ? 'Kaydediliyor...' : 'Tipi Kaydet'">Tipi Kaydet</span>
+                            </button>
+                            <button type="button" @click="newCustomerTypePanelOpen = false"
+                                    class="px-3 py-2 bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 rounded-xl text-xs font-bold transition cursor-pointer">
+                                Vazgeç
+                            </button>
+                        </div>
+                        <p x-show="newCustomerTypeError" x-text="newCustomerTypeError" class="text-xs font-bold text-rose-600 w-full"></p>
                     </div>
                 </div>
 

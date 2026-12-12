@@ -268,4 +268,89 @@ class WorkshopOperationServiceTest {
                 .isInstanceOf(RejectedInputException.class)
                 .hasMessageContaining("yalnızca atölye stoğundaki plakalar");
     }
+
+    @Test
+    @DisplayName("produceWorkshopSizedItemsBatch computes m2 automatically from consumedPieces")
+    void produceWorkshopSizedItemsBatchCalculatesM2FromConsumedPieces() {
+        StockLocation workshopLoc = StockLocation.builder()
+                .id(21L)
+                .code("ATLY-PLAKA")
+                .locationType(StockLocationType.WORKSHOP_STOCK)
+                .businessUnit(BusinessUnit.WORKSHOP)
+                .build();
+        Slab workshopSlab = Slab.builder()
+                .id(61L)
+                .slabCode("WS-SLB-061")
+                .stoneType("Bej Mermer")
+                .widthCm(new BigDecimal("80"))
+                .lengthCm(new BigDecimal("120"))
+                .thicknessCm(new BigDecimal("2"))
+                .pieceCount(10)
+                .surfaceAreaM2(new BigDecimal("9.6000"))
+                .status(SlabStatus.AVAILABLE)
+                .stockLocation(workshopLoc)
+                .build();
+
+        Mockito.when(slabRepository.findById(61L)).thenReturn(Optional.of(workshopSlab));
+        Mockito.when(stockLocationRepository.findByLocationTypeAndActiveTrue(StockLocationType.WORKSHOP_STOCK))
+                .thenReturn(Optional.of(workshopLoc));
+        Mockito.when(stockItemRepository.save(ArgumentMatchers.any(StockItem.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        Mockito.when(slabRepository.save(ArgumentMatchers.any(Slab.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        List<StockItem> created = service.produceWorkshopSizedItemsBatch(
+                "SLAB", 61L, null,
+                3, null, null,
+                null, null, "Basamak", "A", "POLISHED", "DUZ", null,
+                List.of("Basamak"), List.of(new BigDecimal("2")),
+                List.of(new BigDecimal("30")), List.of(new BigDecimal("100")),
+                List.of(8), List.of(new BigDecimal("2.40")),
+                List.of("POLISHED"), List.of("DUZ"));
+
+        Assertions.assertThat(created).hasSize(1);
+        Assertions.assertThat(workshopSlab.getPieceCount()).isEqualTo(7);
+        Assertions.assertThat(workshopSlab.getSurfaceAreaM2()).isEqualByComparingTo("6.7200");
+        Mockito.verify(stockMovementService).recordWorkshopSourceConsumption(
+                ArgumentMatchers.eq(workshopSlab),
+                ArgumentMatchers.isNull(),
+                ArgumentMatchers.eq(new BigDecimal("2.88")),
+                ArgumentMatchers.anyString());
+    }
+
+    @Test
+    @DisplayName("produceWorkshopSizedItemsBatch rejects consumedPieces exceeding available slab count")
+    void produceWorkshopSizedItemsBatchRejectsExcessConsumedPieces() {
+        StockLocation workshopLoc = StockLocation.builder()
+                .id(21L)
+                .code("ATLY-PLAKA")
+                .locationType(StockLocationType.WORKSHOP_STOCK)
+                .businessUnit(BusinessUnit.WORKSHOP)
+                .build();
+        Slab workshopSlab = Slab.builder()
+                .id(62L)
+                .slabCode("WS-SLB-062")
+                .stoneType("Bej Mermer")
+                .widthCm(new BigDecimal("80"))
+                .lengthCm(new BigDecimal("120"))
+                .thicknessCm(new BigDecimal("2"))
+                .pieceCount(10)
+                .surfaceAreaM2(new BigDecimal("9.6000"))
+                .status(SlabStatus.AVAILABLE)
+                .stockLocation(workshopLoc)
+                .build();
+
+        Mockito.when(slabRepository.findById(62L)).thenReturn(Optional.of(workshopSlab));
+
+        Assertions.assertThatThrownBy(() -> service.produceWorkshopSizedItemsBatch(
+                        "SLAB", 62L, null,
+                        12, null, null,
+                        null, null, "Basamak", "A", "POLISHED", "DUZ", null,
+                        List.of("Basamak"), List.of(new BigDecimal("2")),
+                        List.of(new BigDecimal("30")), List.of(new BigDecimal("100")),
+                        List.of(8), List.of(new BigDecimal("2.40")),
+                        List.of("POLISHED"), List.of("DUZ")))
+                .isInstanceOf(RejectedInputException.class)
+                .hasMessageContaining("Yetersiz plaka adedi");
+    }
 }

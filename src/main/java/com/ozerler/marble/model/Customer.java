@@ -13,6 +13,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.CustomerType;
@@ -67,6 +68,9 @@ public class Customer extends AuditableEntity {
     @Builder.Default
     private CustomerType customerType = CustomerType.CONSTRUCTION;
 
+    @Column(name = "customer_type_code", length = 60)
+    private String customerTypeCode;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "business_unit", length = 30)
     private BusinessUnit businessUnit;
@@ -77,5 +81,16 @@ public class Customer extends AuditableEntity {
     @OneToMany(mappedBy = "customer", fetch = FetchType.LAZY)
     @Builder.Default
     private List<Project> projects = new ArrayList<>();
+
+    @Transient
+    public String getEffectiveCustomerTypeCode() {
+        if (customerTypeCode != null && !customerTypeCode.isBlank()) {
+            return customerTypeCode.trim();
+        }
+        if (customerType != null) {
+            return customerType.name();
+        }
+        return CustomerType.CONSTRUCTION.name();
+    }
 
 }

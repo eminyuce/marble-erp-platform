@@ -25,6 +25,7 @@ public interface CollectionRecordRepository extends BaseRepository<CollectionRec
     @Query(value = "SELECT c FROM CollectionRecord c "
             + "LEFT JOIN FETCH c.customer "
             + "LEFT JOIN FETCH c.invoice "
+            + "LEFT JOIN FETCH c.checkRecord "
             + "WHERE (:method IS NULL OR c.collectionMethod = :method) "
             + "AND (:customerId IS NULL OR c.customer.id = :customerId) "
             + "AND (:startDate IS NULL OR c.collectionDate >= :startDate) "

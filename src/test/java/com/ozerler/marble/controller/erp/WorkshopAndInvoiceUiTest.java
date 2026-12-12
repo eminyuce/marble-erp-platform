@@ -21,6 +21,10 @@ class WorkshopAndInvoiceUiTest {
         Assertions.assertThat(sizedForm.indexOf("function workshopSizedFormState"))
                 .isLessThan(sizedForm.indexOf("</head>"));
         Assertions.assertThat(sizedForm).contains("workshop-projects-catalog");
+        Assertions.assertThat(sizedForm).contains("consumedPieces: ''");
+        Assertions.assertThat(sizedForm).contains("name=\"consumedPieces\"");
+        Assertions.assertThat(sizedForm).contains("onConsumedPiecesInput");
+        Assertions.assertThat(sizedForm).contains("th:data-single-area=");
 
         String projectForm = readResource("/templates/erp/projects/form.html");
         Assertions.assertThat(projectForm.indexOf("function projectCustomerPicker"))
@@ -47,6 +51,11 @@ class WorkshopAndInvoiceUiTest {
         Assertions.assertThat(invoiceForm).contains("confirmBillingUnitAndSubmit('m2')");
         Assertions.assertThat(invoiceForm).contains("confirmBillingUnitAndSubmit('m.tül')");
         Assertions.assertThat(invoiceForm).contains("pendingStockPieces");
+        Assertions.assertThat(invoiceForm).contains("invoice-projects-catalog");
+        Assertions.assertThat(invoiceForm).contains("syncProjectsForCustomer");
+        Assertions.assertThat(invoiceForm).contains("data-customer-type");
+        Assertions.assertThat(invoiceForm).contains("data-business-unit");
+        Assertions.assertThat(invoiceForm).contains("x-for=\"p in filteredProjects\"");
 
         String invoiceDetail = readResource("/templates/invoices/detail.html");
         Assertions.assertThat(invoiceDetail).doesNotContain("Fire Miktarı");

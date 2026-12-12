@@ -86,12 +86,7 @@ public class CustomerDto {
         } else {
             pCount = 0;
         }
-        String customerTypeValue;
-        if (type != null) {
-            customerTypeValue = type.name();
-        } else {
-            customerTypeValue = null;
-        }
+        String customerTypeValue = customer.getEffectiveCustomerTypeCode();
         String customerTypeLabelValue;
         if (type != null) {
             customerTypeLabelValue = type.getLabel();

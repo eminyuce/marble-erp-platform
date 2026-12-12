@@ -1,6 +1,7 @@
 package com.ozerler.marble.dto.view;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -14,6 +15,9 @@ import lombok.Setter;
 @Getter
 @Setter
 public class StockItemView {
+    private static final BigDecimal CM2_PER_M2 = new BigDecimal("10000");
+    private static final int AREA_SCALE = 4;
+
     private Long id;
     private String itemCode;
     private String productCode;
@@ -42,6 +46,26 @@ public class StockItemView {
 
     public String getCustomerName() {
         return ViewLabels.customerName(customer);
+    }
+
+    public int getEffectivePieceCount() {
+        if (pieceCount != null && pieceCount > 0) {
+            return pieceCount;
+        }
+        return 1;
+    }
+
+    public BigDecimal getSinglePieceAreaM2() {
+        if (widthCm != null && lengthCm != null
+                && widthCm.compareTo(BigDecimal.ZERO) > 0
+                && lengthCm.compareTo(BigDecimal.ZERO) > 0) {
+            return widthCm.multiply(lengthCm).divide(CM2_PER_M2, AREA_SCALE, RoundingMode.HALF_UP);
+        }
+        if (quantity != null && quantity.compareTo(BigDecimal.ZERO) > 0) {
+            return quantity.divide(
+                    BigDecimal.valueOf(getEffectivePieceCount()), AREA_SCALE, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.ZERO;
     }
 
     public String getWorkshopSizedOptionLabel() {

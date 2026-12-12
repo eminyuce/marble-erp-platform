@@ -374,6 +374,54 @@ public class WorkshopOperationService extends AbstractService {
             List<String> rowSurfaceFinishes,
             List<String> rowEdgeFinishes
     ) {
+        return produceWorkshopSizedItemsBatch(
+                sourceType,
+                slabId,
+                sourceStockItemId,
+                null,
+                consumedQuantity,
+                wasteQuantity,
+                customerId,
+                projectId,
+                defaultDescription,
+                qualityGradeStr,
+                surfaceFinishStr,
+                edgeFinish,
+                notes,
+                descriptions,
+                thicknesses,
+                widths,
+                lengths,
+                pieceCounts,
+                quantities,
+                rowSurfaceFinishes,
+                rowEdgeFinishes);
+    }
+
+    @Transactional
+    public List<StockItem> produceWorkshopSizedItemsBatch(
+            String sourceType, // "SLAB", "SIZED", "NONE"
+            Long slabId,
+            Long sourceStockItemId,
+            Integer consumedPieces,
+            BigDecimal consumedQuantity,
+            BigDecimal wasteQuantity,
+            Long customerId,
+            Long projectId,
+            String defaultDescription,
+            String qualityGradeStr,
+            String surfaceFinishStr,
+            String edgeFinish,
+            String notes,
+            List<String> descriptions,
+            List<BigDecimal> thicknesses,
+            List<BigDecimal> widths,
+            List<BigDecimal> lengths,
+            List<Integer> pieceCounts,
+            List<BigDecimal> quantities,
+            List<String> rowSurfaceFinishes,
+            List<String> rowEdgeFinishes
+    ) {
         List<StockItem> created = new ArrayList<>();
         int widthCount = 0;
         if (widths != null) {
@@ -491,21 +539,29 @@ public class WorkshopOperationService extends AbstractService {
                     "Lütfen geçerli ölçü (en × boy × adet) veya çıkan ürün m² değeri giriniz.");
         }
 
+        validateConsumedPiecesAvailability(sourceSlab, sourceStockItem, consumedPieces);
+
         BigDecimal explicitWaste = BigDecimal.ZERO;
         if (wasteQuantity != null && wasteQuantity.compareTo(BigDecimal.ZERO) > 0) {
             explicitWaste = wasteQuantity;
         }
+        BigDecimal resolvedConsumedQuantity = consumedQuantity;
+        if ((resolvedConsumedQuantity == null || resolvedConsumedQuantity.compareTo(BigDecimal.ZERO) <= 0)
+                && consumedPieces != null && consumedPieces > 0) {
+            resolvedConsumedQuantity = computeConsumedAreaFromPieces(sourceSlab, sourceStockItem, consumedPieces);
+        }
         BigDecimal effectiveConsumed;
-        if (consumedQuantity != null && consumedQuantity.compareTo(BigDecimal.ZERO) > 0) {
-            effectiveConsumed = consumedQuantity;
+        if (resolvedConsumedQuantity != null && resolvedConsumedQuantity.compareTo(BigDecimal.ZERO) > 0) {
+            effectiveConsumed = resolvedConsumedQuantity;
         } else {
             effectiveConsumed = plannedProducedM2.add(explicitWaste);
         }
         BigDecimal effectiveWaste = explicitWaste;
         if (effectiveWaste.compareTo(BigDecimal.ZERO) == 0
-                && consumedQuantity != null
-                && consumedQuantity.compareTo(plannedProducedM2) > 0) {
-            effectiveWaste = consumedQuantity.subtract(plannedProducedM2).setScale(2, RoundingMode.HALF_UP);
+                && resolvedConsumedQuantity != null
+                && resolvedConsumedQuantity.compareTo(plannedProducedM2) > 0) {
+            effectiveWaste = resolvedConsumedQuantity.subtract(plannedProducedM2)
+                    .setScale(2, RoundingMode.HALF_UP);
         }
 
         // Kaynak stok yeterlilik kontrolü (m² bazlı)
@@ -686,18 +742,23 @@ public class WorkshopOperationService extends AbstractService {
         if (sourceSlab != null && effectiveConsumed.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal currentArea = Objects.requireNonNullElse(sourceSlab.getSurfaceAreaM2(), BigDecimal.ZERO);
             BigDecimal remainingArea = currentArea.subtract(effectiveConsumed);
-            if (remainingArea.compareTo(new BigDecimal("0.01")) <= 0) {
+            int currentPieces = sourceSlab.getEffectivePieceCount();
+            boolean allPiecesConsumed = consumedPieces != null && consumedPieces >= currentPieces;
+            if (allPiecesConsumed || remainingArea.compareTo(new BigDecimal("0.01")) <= 0) {
                 sourceSlab.setStatus(SlabStatus.IN_CUTTING);
                 sourceSlab.setSurfaceAreaM2(BigDecimal.ZERO);
                 sourceSlab.setPieceCount(0);
             } else {
                 sourceSlab.setSurfaceAreaM2(remainingArea.setScale(4, RoundingMode.HALF_UP));
-                BigDecimal singleArea = sourceSlab.getSinglePieceAreaM2();
-                int currentPieces = sourceSlab.getEffectivePieceCount();
-                if (singleArea.compareTo(BigDecimal.ZERO) > 0 && currentPieces > 1) {
-                    int remainingPieces = Math.max(1, Math.min(currentPieces,
-                            remainingArea.divide(singleArea, 0, RoundingMode.CEILING).intValue()));
-                    sourceSlab.setPieceCount(remainingPieces);
+                if (consumedPieces != null && consumedPieces > 0) {
+                    sourceSlab.setPieceCount(Math.max(1, currentPieces - consumedPieces));
+                } else {
+                    BigDecimal singleArea = sourceSlab.getSinglePieceAreaM2();
+                    if (singleArea.compareTo(BigDecimal.ZERO) > 0 && currentPieces > 1) {
+                        int remainingPieces = Math.max(1, Math.min(currentPieces,
+                                remainingArea.divide(singleArea, 0, RoundingMode.CEILING).intValue()));
+                        sourceSlab.setPieceCount(remainingPieces);
+                    }
                 }
             }
             slabRepository.save(sourceSlab);
@@ -713,17 +774,20 @@ public class WorkshopOperationService extends AbstractService {
         } else if (sourceStockItem != null && effectiveConsumed.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal currentQty = Objects.requireNonNullElse(sourceStockItem.getQuantity(), BigDecimal.ZERO);
             BigDecimal remainingQty = currentQty.subtract(effectiveConsumed);
-            if (remainingQty.compareTo(new BigDecimal("0.01")) <= 0) {
+            int currentPieces = 1;
+            if (sourceStockItem.getPieceCount() != null && sourceStockItem.getPieceCount() > 0) {
+                currentPieces = sourceStockItem.getPieceCount();
+            }
+            boolean allPiecesConsumed = consumedPieces != null && consumedPieces >= currentPieces;
+            if (allPiecesConsumed || remainingQty.compareTo(new BigDecimal("0.01")) <= 0) {
                 sourceStockItem.setQuantity(BigDecimal.ZERO);
                 sourceStockItem.setPieceCount(0);
                 sourceStockItem.setStatus("CONSUMED");
             } else {
                 sourceStockItem.setQuantity(remainingQty.setScale(2, RoundingMode.HALF_UP));
-                int currentPieces = 1;
-                if (sourceStockItem.getPieceCount() != null && sourceStockItem.getPieceCount() > 0) {
-                    currentPieces = sourceStockItem.getPieceCount();
-                }
-                if (currentPieces > 1 && currentQty.compareTo(BigDecimal.ZERO) > 0) {
+                if (consumedPieces != null && consumedPieces > 0) {
+                    sourceStockItem.setPieceCount(Math.max(1, currentPieces - consumedPieces));
+                } else if (currentPieces > 1 && currentQty.compareTo(BigDecimal.ZERO) > 0) {
                     int remainingPieces = Math.max(1, Math.min(currentPieces,
                             remainingQty.multiply(BigDecimal.valueOf(currentPieces))
                                     .divide(currentQty, 0, RoundingMode.CEILING).intValue()));
@@ -851,10 +915,59 @@ public class WorkshopOperationService extends AbstractService {
             List<String> rowSurfaceFinishes,
             List<String> rowEdgeFinishes
     ) {
+        return produceWorkshopSizedItemsBatchViews(
+                sourceType,
+                slabId,
+                sourceStockItemId,
+                null,
+                consumedQuantity,
+                wasteQuantity,
+                customerId,
+                projectId,
+                defaultDescription,
+                qualityGradeStr,
+                surfaceFinishStr,
+                edgeFinish,
+                notes,
+                descriptions,
+                thicknesses,
+                widths,
+                lengths,
+                pieceCounts,
+                quantities,
+                rowSurfaceFinishes,
+                rowEdgeFinishes);
+    }
+
+    @Transactional
+    public List<StockItemView> produceWorkshopSizedItemsBatchViews(
+            String sourceType, // "SLAB", "SIZED", "NONE"
+            Long slabId,
+            Long sourceStockItemId,
+            Integer consumedPieces,
+            BigDecimal consumedQuantity,
+            BigDecimal wasteQuantity,
+            Long customerId,
+            Long projectId,
+            String defaultDescription,
+            String qualityGradeStr,
+            String surfaceFinishStr,
+            String edgeFinish,
+            String notes,
+            List<String> descriptions,
+            List<BigDecimal> thicknesses,
+            List<BigDecimal> widths,
+            List<BigDecimal> lengths,
+            List<Integer> pieceCounts,
+            List<BigDecimal> quantities,
+            List<String> rowSurfaceFinishes,
+            List<String> rowEdgeFinishes
+    ) {
         return produceWorkshopSizedItemsBatch(
                         sourceType,
                         slabId,
                         sourceStockItemId,
+                        consumedPieces,
                         consumedQuantity,
                         wasteQuantity,
                         customerId,
@@ -875,6 +988,91 @@ public class WorkshopOperationService extends AbstractService {
                 .stream()
                 .map(stockItemMapper::toDto)
                 .toList();
+    }
+
+    private static void validateConsumedPiecesAvailability(
+            Slab sourceSlab,
+            StockItem sourceStockItem,
+            Integer consumedPieces) {
+        if (consumedPieces == null || consumedPieces <= 0) {
+            return;
+        }
+        if (sourceSlab != null) {
+            int availablePieces = sourceSlab.getEffectivePieceCount();
+            if (consumedPieces > availablePieces) {
+                throw new RejectedInputException(
+                        String.format(
+                                "Yetersiz plaka adedi. Mevcut stok: %d adet, Stoktan alınmak istenen: %d adet.",
+                                availablePieces,
+                                consumedPieces),
+                        "consumedPieces");
+            }
+        } else if (sourceStockItem != null) {
+            int availablePieces = 1;
+            if (sourceStockItem.getPieceCount() != null && sourceStockItem.getPieceCount() > 0) {
+                availablePieces = sourceStockItem.getPieceCount();
+            }
+            if (consumedPieces > availablePieces) {
+                throw new RejectedInputException(
+                        String.format(
+                                "Yetersiz ürün adedi. Mevcut stok: %d adet, Stoktan alınmak istenen: %d adet.",
+                                availablePieces,
+                                consumedPieces),
+                        "consumedPieces");
+            }
+        }
+    }
+
+    private static BigDecimal computeConsumedAreaFromPieces(
+            Slab sourceSlab,
+            StockItem sourceStockItem,
+            int consumedPieces) {
+        if (sourceSlab != null) {
+            int availablePieces = sourceSlab.getEffectivePieceCount();
+            BigDecimal availableArea = Objects.requireNonNullElse(sourceSlab.getSurfaceAreaM2(), BigDecimal.ZERO);
+            if (consumedPieces >= availablePieces && availableArea.compareTo(BigDecimal.ZERO) > 0) {
+                return availableArea.setScale(2, RoundingMode.HALF_UP);
+            }
+            BigDecimal singleArea = sourceSlab.getSinglePieceAreaM2();
+            if (singleArea.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal calc = singleArea.multiply(BigDecimal.valueOf(consumedPieces));
+                if (availableArea.compareTo(BigDecimal.ZERO) > 0 && calc.compareTo(availableArea) > 0) {
+                    return availableArea.setScale(2, RoundingMode.HALF_UP);
+                }
+                return calc.setScale(2, RoundingMode.HALF_UP);
+            }
+            if (availableArea.compareTo(BigDecimal.ZERO) > 0 && availablePieces > 0) {
+                return availableArea.multiply(BigDecimal.valueOf(consumedPieces))
+                        .divide(BigDecimal.valueOf(availablePieces), 2, RoundingMode.HALF_UP);
+            }
+        } else if (sourceStockItem != null) {
+            int availablePieces = 1;
+            if (sourceStockItem.getPieceCount() != null && sourceStockItem.getPieceCount() > 0) {
+                availablePieces = sourceStockItem.getPieceCount();
+            }
+            BigDecimal availableQty = Objects.requireNonNullElse(sourceStockItem.getQuantity(), BigDecimal.ZERO);
+            if (consumedPieces >= availablePieces && availableQty.compareTo(BigDecimal.ZERO) > 0) {
+                return availableQty.setScale(2, RoundingMode.HALF_UP);
+            }
+            BigDecimal w = sourceStockItem.getWidthCm();
+            BigDecimal l = sourceStockItem.getLengthCm();
+            if (w != null && l != null
+                    && w.compareTo(BigDecimal.ZERO) > 0
+                    && l.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal calc = w.multiply(l)
+                        .multiply(BigDecimal.valueOf(consumedPieces))
+                        .divide(CM2_PER_M2, 2, RoundingMode.HALF_UP);
+                if (availableQty.compareTo(BigDecimal.ZERO) > 0 && calc.compareTo(availableQty) > 0) {
+                    return availableQty.setScale(2, RoundingMode.HALF_UP);
+                }
+                return calc;
+            }
+            if (availableQty.compareTo(BigDecimal.ZERO) > 0 && availablePieces > 0) {
+                return availableQty.multiply(BigDecimal.valueOf(consumedPieces))
+                        .divide(BigDecimal.valueOf(availablePieces), 2, RoundingMode.HALF_UP);
+            }
+        }
+        return BigDecimal.ZERO;
     }
 
     /**

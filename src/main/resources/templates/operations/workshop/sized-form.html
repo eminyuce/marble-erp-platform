@@ -46,7 +46,11 @@
                 allProjects: [],
                 filteredProjects: [],
                 selectedStockAreaM2: null,
+                selectedStockPieces: null,
+                selectedSinglePieceAreaM2: null,
+                consumedPieces: '',
                 consumedQuantity: '',
+                consumedM2AutoCalculated: false,
                 wasteQuantity: '',
                 defaultDesc: '',
                 defaultSurface: '',
@@ -157,17 +161,73 @@
                     projSel.dispatchEvent(new Event('change', { bubbles: true }));
                 },
                 updateSelectedStockInfo() {
+                    let opt = null;
                     if (this.sourceType === 'SLAB' && this.$refs.slabSelect && this.selectedSlabId) {
-                        const opt = this.$refs.slabSelect.options[this.$refs.slabSelect.selectedIndex];
-                        const area = opt && opt.dataset ? parseFloat(opt.dataset.area) : NaN;
-                        this.selectedStockAreaM2 = isNaN(area) ? null : area;
+                        opt = this.$refs.slabSelect.options[this.$refs.slabSelect.selectedIndex];
                     } else if (this.sourceType === 'SIZED' && this.$refs.sizedSelect && this.selectedSourceItemId) {
-                        const opt = this.$refs.sizedSelect.options[this.$refs.sizedSelect.selectedIndex];
-                        const area = opt && opt.dataset ? parseFloat(opt.dataset.area) : NaN;
-                        this.selectedStockAreaM2 = isNaN(area) ? null : area;
-                    } else {
-                        this.selectedStockAreaM2 = null;
+                        opt = this.$refs.sizedSelect.options[this.$refs.sizedSelect.selectedIndex];
                     }
+                    if (!opt || !opt.value) {
+                        this.selectedStockAreaM2 = null;
+                        this.selectedStockPieces = null;
+                        this.selectedSinglePieceAreaM2 = null;
+                        return;
+                    }
+                    const ds = opt.dataset || {};
+                    const area = parseFloat(ds.area);
+                    const pieces = parseInt(ds.pieces, 10);
+                    const singleAttr = parseFloat(ds.singleArea);
+                    const w = parseFloat(ds.width);
+                    const l = parseFloat(ds.length);
+
+                    this.selectedStockAreaM2 = isNaN(area) ? null : area;
+                    this.selectedStockPieces = (!isNaN(pieces) && pieces > 0) ? pieces : 1;
+
+                    let single = (!isNaN(singleAttr) && singleAttr > 0) ? singleAttr : NaN;
+                    if (isNaN(single) && !isNaN(w) && w > 0 && !isNaN(l) && l > 0) {
+                        single = (w * l) / 10000;
+                    }
+                    if (isNaN(single) && this.selectedStockAreaM2 !== null && this.selectedStockPieces > 0) {
+                        single = this.selectedStockAreaM2 / this.selectedStockPieces;
+                    }
+                    this.selectedSinglePieceAreaM2 = (!isNaN(single) && single > 0) ? single : null;
+
+                    if (this.consumedPieces !== '' && parseInt(this.consumedPieces, 10) > 0) {
+                        this.recalculateConsumedFromPieces();
+                    }
+                },
+                recalculateConsumedFromPieces() {
+                    const p = parseInt(this.consumedPieces, 10);
+                    if (isNaN(p) || p <= 0) {
+                        if (this.consumedM2AutoCalculated) {
+                            this.consumedQuantity = '';
+                            this.consumedM2AutoCalculated = false;
+                        }
+                        return;
+                    }
+                    const availPieces = this.selectedStockPieces || 0;
+                    const availArea = this.selectedStockAreaM2 !== null ? this.selectedStockAreaM2 : 0;
+                    const single = this.selectedSinglePieceAreaM2 || 0;
+                    let computed = 0;
+                    if (availPieces > 0 && p >= availPieces && availArea > 0) {
+                        computed = availArea;
+                    } else if (single > 0) {
+                        const calc = p * single;
+                        computed = availArea > 0 ? Math.min(availArea, calc) : calc;
+                    } else if (availArea > 0 && availPieces > 0) {
+                        computed = (availArea / availPieces) * p;
+                    } else {
+                        return;
+                    }
+                    this.consumedQuantity = computed.toFixed(2);
+                    this.consumedM2AutoCalculated = true;
+                },
+                onConsumedPiecesInput() {
+                    this.recalculateConsumedFromPieces();
+                },
+                onConsumedM2ManualInput() {
+                    this.consumedM2AutoCalculated = false;
+                    this.consumedPieces = '';
                 },
                 addRow() {
                     this.rows = [...this.rows, createEmptyRow()];
@@ -220,7 +280,19 @@
                     if (this.selectedStockAreaM2 === null) return 0;
                     return Math.max(0, this.selectedStockAreaM2 - parseFloat(this.effectiveConsumed || 0));
                 },
+                get remainingSourcePieces() {
+                    if (this.selectedStockPieces === null) return null;
+                    const p = parseInt(this.consumedPieces, 10);
+                    if (isNaN(p) || p <= 0) return null;
+                    return Math.max(0, this.selectedStockPieces - p);
+                },
+                get isExceedingSourcePieces() {
+                    if (this.sourceType === 'NONE' || this.selectedStockPieces === null) return false;
+                    const p = parseInt(this.consumedPieces, 10);
+                    return !isNaN(p) && p > this.selectedStockPieces;
+                },
                 get isExceedingSourceStock() {
+                    if (this.isExceedingSourcePieces) return true;
                     if (this.sourceType === 'NONE' || this.selectedStockAreaM2 === null) return false;
                     return parseFloat(this.effectiveConsumed || 0) > this.selectedStockAreaM2 + 0.01;
                 },
@@ -351,10 +423,13 @@
                     <option th:each="s : ${slabs}" th:value="${s.id}"
                             th:data-area="${s.surfaceAreaM2}"
                             th:data-pieces="${s.effectivePieceCount}"
+                            th:data-width="${s.widthCm}"
+                            th:data-length="${s.lengthCm}"
+                            th:data-single-area="${s.singlePieceAreaM2}"
                             th:selected="${prefillSlabId != null and prefillSlabId == s.id}"
                             th:text="${s.slabCode + ' | ' + s.displayStoneType + ' | ' + s.thicknessCm + ' cm (' + s.widthCm + 'x' + s.lengthCm + ' cm) | ' + s.effectivePieceCount + ' adet · ' + s.surfaceAreaM2 + ' m² | ' + s.customerName}"></option>
                 </select>
-                <p class="text-[11px] text-slate-500">Bu ekranda yalnızca <strong>Atölye Plaka Stoğu</strong> listelenir. Girilen m² değerine göre seçilen plaka stoğu otomatik olarak düşülür.</p>
+                <p class="text-[11px] text-slate-500">Bu ekranda yalnızca <strong>Atölye Plaka Stoğu</strong> listelenir. Stoktan alınan <strong>adet</strong> girildiğinde m² otomatik hesaplanır ve stoktan düşülür.</p>
             </div>
 
             <!-- Kaynak Ebatlı Ürün Seçimi (Yeniden Ebatlama) -->
@@ -365,22 +440,51 @@
                     <option value="">-- Stoktaki Ebatlı Ürünlerden Seçiniz --</option>
                     <option th:each="it : ${sourceSizedItems}" th:value="${it.id}"
                             th:data-area="${it.quantity}"
-                            th:data-pieces="${it.pieceCount != null ? it.pieceCount : 1}"
+                            th:data-pieces="${it.effectivePieceCount}"
+                            th:data-width="${it.widthCm}"
+                            th:data-length="${it.lengthCm}"
+                            th:data-single-area="${it.singlePieceAreaM2}"
                             th:selected="${prefillSourceStockItemId != null and prefillSourceStockItemId == it.id}"
                             th:text="${it.workshopSizedOptionLabel}"></option>
                 </select>
-                <p class="text-[11px] text-amber-800">Girilen m² miktarı kaynak ürünün mevcut stoğundan otomatik düşülür.</p>
+                <p class="text-[11px] text-amber-800">Stoktan alınan <strong>adet</strong> veya <strong>m²</strong> değerine göre kaynak ürün stoğu otomatik düşülür.</p>
             </div>
 
-            <!-- Hammadde Tüketim & Fire Bilgisi -->
-            <div x-show="sourceType !== 'NONE'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
+            <!-- Hammadde Tüketim (Adet → Otomatik m²) & Fire Bilgisi -->
+            <div x-show="sourceType !== 'NONE'" class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">
-                        Stoktan Alınan Ürün Miktarı (m²) <span class="text-slate-400 font-normal">(Boşsa Üretilen + Fire)</span>
+                    <label class="block text-xs font-bold text-emerald-900 mb-1 flex items-center justify-between gap-1">
+                        <span>Stoktan Alınan Adet</span>
+                        <span x-show="selectedStockPieces !== null" x-cloak
+                              class="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded"
+                              x-text="'Maks: ' + selectedStockPieces + ' adet'"></span>
                     </label>
-                    <input type="number" step="0.01" min="0" name="consumedQuantity" x-model="consumedQuantity"
-                           placeholder="Örn: 12.50 (m²)"
-                           class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                    <input type="number" step="1" min="1" :max="selectedStockPieces || null"
+                           name="consumedPieces" x-model="consumedPieces" @input="onConsumedPiecesInput()"
+                           placeholder="Örn: 2 adet"
+                           :class="isExceedingSourcePieces ? 'border-rose-500 bg-rose-50 text-rose-900 focus:ring-rose-500' : 'border-emerald-300 bg-white text-slate-900 focus:ring-emerald-500'"
+                           class="w-full px-3.5 py-2 border rounded-xl text-xs font-mono font-bold focus:ring-2 focus:outline-none" />
+                    <p x-show="isExceedingSourcePieces" x-cloak class="text-[10px] font-bold text-rose-600 mt-1">
+                        Girilen adet mevcut stoğu (<span x-text="selectedStockPieces"></span> adet) aşıyor!
+                    </p>
+                    <p x-show="!isExceedingSourcePieces && selectedSinglePieceAreaM2 !== null" x-cloak class="text-[10px] text-emerald-700 mt-1">
+                        1 adet ≈ <strong class="font-mono" x-text="formatTurkishNumber(selectedSinglePieceAreaM2, 2) + ' m²'"></strong> · Adet girilince m² otomatik hesaplanır.
+                    </p>
+                    <p x-show="!isExceedingSourcePieces && selectedSinglePieceAreaM2 === null" class="text-[10px] text-slate-500 mt-1">
+                        Önce kaynak plaka/ürün seçip adet girin; m² otomatik hesaplanır.
+                    </p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between gap-1">
+                        <span>Stoktan Alınan Miktar (m²)</span>
+                        <span x-show="consumedM2AutoCalculated" x-cloak
+                              class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">Otomatik</span>
+                    </label>
+                    <input type="number" step="0.01" min="0" name="consumedQuantity"
+                           x-model="consumedQuantity" @input="onConsumedM2ManualInput()"
+                           placeholder="Adetten otomatik hesaplanır (m²)"
+                           class="w-full px-3.5 py-2 border border-slate-300 bg-white rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                    <p class="text-[10px] text-slate-500 mt-1">Adetten otomatik hesaplanır; isterseniz doğrudan m² de yazabilirsiniz. Boşsa Üretilen + Fire düşülür.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-rose-700 mb-1 flex items-center gap-1">
@@ -554,7 +658,8 @@
                 <div class="flex flex-wrap items-center gap-6">
                     <div x-show="sourceType !== 'NONE' && selectedStockAreaM2 !== null">
                         <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Mevcut Kaynak Stok</div>
-                        <div class="text-sm font-black text-indigo-900 font-mono" x-text="(selectedStockAreaM2 || 0).toFixed(2) + ' m²'"></div>
+                        <div class="text-sm font-black text-indigo-900 font-mono"
+                             x-text="(selectedStockPieces ? selectedStockPieces + ' adet · ' : '') + formatTurkishNumber(selectedStockAreaM2 || 0, 2) + ' m²'"></div>
                     </div>
                     <div>
                         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Toplam Adet</div>
@@ -566,13 +671,14 @@
                     </div>
                     <div x-show="sourceType !== 'NONE'">
                         <div class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Stoktan Otomatik Düşülecek</div>
-                        <div class="text-sm font-black text-amber-900 font-mono" x-text="formatTurkishNumber(effectiveConsumed, 2) + ' m²'"></div>
+                        <div class="text-sm font-black text-amber-900 font-mono"
+                             x-text="(consumedPieces && parseInt(consumedPieces, 10) > 0 ? consumedPieces + ' adet · ' : '') + formatTurkishNumber(effectiveConsumed, 2) + ' m²'"></div>
                     </div>
                     <div x-show="sourceType !== 'NONE' && selectedStockAreaM2 !== null">
                         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">İşlem Sonrası Kalan Stok</div>
                         <div class="text-sm font-black font-mono"
                              :class="isExceedingSourceStock ? 'text-rose-600' : 'text-slate-900'"
-                             x-text="remainingSourceStock.toFixed(2) + ' m²'"></div>
+                             x-text="(remainingSourcePieces !== null ? remainingSourcePieces + ' adet · ' : '') + formatTurkishNumber(remainingSourceStock, 2) + ' m²'"></div>
                         <div x-show="isExceedingSourceStock" class="text-[10px] font-bold text-rose-600">Mevcut stok yetersiz!</div>
                     </div>
                 </div>

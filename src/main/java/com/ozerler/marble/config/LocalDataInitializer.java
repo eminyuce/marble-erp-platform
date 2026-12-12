@@ -709,6 +709,7 @@ public class LocalDataInitializer implements CommandLineRunner {
                 "ALTER TABLE checks ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
                 "ALTER TABLE collections ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
                 "ALTER TABLE customers ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
+                "ALTER TABLE customers ADD COLUMN IF NOT EXISTS customer_type_code VARCHAR(60)",
                 "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS business_unit VARCHAR(30)",
                 "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",
                 "ALTER TABLE cari_transactions ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 0",

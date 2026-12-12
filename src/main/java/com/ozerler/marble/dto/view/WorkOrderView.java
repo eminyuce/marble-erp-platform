@@ -161,6 +161,23 @@ public class WorkOrderView {
         return TurkishNumbers.fixed(usedQuantity, METRIC_SCALE);
     }
 
+    public String getEditableNotes() {
+        if (notes == null || notes.isBlank()) {
+            return "";
+        }
+        String trimmed = notes.trim();
+        String autoHeader = "=== SİPARİŞ ÖLÇÜ & İŞLEM LİSTESİ ===";
+        if (trimmed.startsWith(autoHeader)) {
+            String marker = "Ek Notlar:";
+            int idx = trimmed.indexOf(marker);
+            if (idx >= 0) {
+                return trimmed.substring(idx + marker.length()).trim();
+            }
+            return "";
+        }
+        return trimmed;
+    }
+
     private static String formatQuantityOrDash(BigDecimal value) {
         if (value == null) {
             return EMPTY_MARK;

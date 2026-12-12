@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ozerler.marble.dto.TabulatorResponse;
 import com.ozerler.marble.dto.view.CheckRef;
 import com.ozerler.marble.dto.view.CollectionRef;
+import com.ozerler.marble.exception.RejectedInputException;
 import com.ozerler.marble.mapper.CollectionMapper;
 import com.ozerler.marble.model.CheckRecord;
 import com.ozerler.marble.model.CollectionRecord;
@@ -455,6 +456,119 @@ public class CollectionService extends AbstractService {
      * @param unit see {@code getOverdueChecks}
      * @return the view
      */
+    @Transactional(readOnly = true)
+    public CheckRef getCheckView(Long checkId) {
+        CheckRecord check = checkRepository.findByIdWithDetails(checkId)
+                .or(() -> checkRepository.findById(checkId))
+                .orElseThrow(() -> new IllegalArgumentException("Çek bulunamadı: " + checkId));
+        return collectionMapper.toRef(check);
+    }
+
+    @Transactional
+    public CheckRef updateCheck(
+            Long checkId,
+            Long customerId,
+            String checkNo,
+            String bankName,
+            BigDecimal amount,
+            LocalDate checkDate,
+            LocalDate dueDate,
+            BusinessUnit businessUnit,
+            CheckStatus status,
+            String notes) {
+        CheckRecord check = checkRepository.findByIdWithDetails(checkId)
+                .or(() -> checkRepository.findById(checkId))
+                .orElseThrow(() -> new IllegalArgumentException("Çek bulunamadı: " + checkId));
+
+        if (checkNo == null || checkNo.isBlank()) {
+            throw new RejectedInputException("Çek numarası zorunludur.", "checkNo");
+        }
+        if (bankName == null || bankName.isBlank()) {
+            throw new RejectedInputException("Banka adı zorunludur.", "bankName");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RejectedInputException("Çek tutarı 0'dan büyük olmalıdır.", "amount");
+        }
+        if (dueDate == null) {
+            throw new RejectedInputException("Çek vade tarihi zorunludur.", "dueDate");
+        }
+
+        Customer customer = check.getCustomer();
+        if (customerId != null) {
+            customer = customerRepository.findById(customerId)
+                    .orElseThrow(() -> new RejectedInputException("Müşteri bulunamadı.", "customerId"));
+        }
+        if (customer == null) {
+            throw new RejectedInputException("Müşteri seçilmelidir.", "customerId");
+        }
+
+        check.setCustomer(customer);
+        check.setCheckNo(checkNo.trim());
+        check.setBankName(bankName.trim());
+        check.setAmount(amount);
+        if (checkDate != null) {
+            check.setCheckDate(checkDate);
+        }
+        check.setDueDate(dueDate);
+        if (businessUnit != null) {
+            check.setBusinessUnit(businessUnit);
+        } else if (check.getBusinessUnit() == null) {
+            check.setBusinessUnit(customer.getBusinessUnit());
+        }
+        if (status != null) {
+            check.setStatus(status);
+        }
+        if (notes != null) {
+            check.setNotes(notes.trim());
+        }
+
+        CheckRecord savedCheck = checkRepository.save(check);
+
+        CollectionRecord linkedCollection = savedCheck.getCollection();
+        if (linkedCollection != null) {
+            linkedCollection.setCustomer(customer);
+            linkedCollection.setAmount(amount);
+            linkedCollection.setBankName(bankName.trim());
+            linkedCollection.setBusinessUnit(savedCheck.getBusinessUnit());
+            if (notes != null) {
+                linkedCollection.setNotes(notes.trim());
+            }
+            CollectionRecord savedCollection = collectionRepository.save(linkedCollection);
+            if (savedCollection.getCustomer() != null) {
+                cariTransactionService.syncCollection(savedCollection);
+            }
+        }
+
+        return collectionMapper.toRef(savedCheck);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CheckRef> searchActiveCheckViews(
+            BusinessUnit unit,
+            Long customerId,
+            LocalDate startDate,
+            LocalDate endDate,
+            String search,
+            int page,
+            int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
+        try (GridColumnFilterContext _ =
+                     GridColumnFilterContext.open(GridFilterCatalog.aliases("checks-table"))) {
+            return checkRepository.searchActiveChecks(unit, customerId, startDate, endDate, search, pageable)
+                    .map(collectionMapper::toRef);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public long getCollectedChecksCount(BusinessUnit unit) {
+        return checkRepository.countCollectedChecks(unit);
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal getCollectedChecksTotal(BusinessUnit unit) {
+        return Objects.requireNonNullElse(checkRepository.sumCollectedChecksAmount(unit), BigDecimal.ZERO);
+    }
+
     @Transactional(readOnly = true)
     public List<CheckRef> getOverdueCheckViews(BusinessUnit unit) {
         return getOverdueChecks(unit).stream().map(collectionMapper::toRef).toList();

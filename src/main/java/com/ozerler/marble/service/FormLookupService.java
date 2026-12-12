@@ -1,8 +1,13 @@
 package com.ozerler.marble.service;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -35,18 +40,21 @@ import com.ozerler.marble.mapper.StockItemMapper;
 import com.ozerler.marble.mapper.SupplierMapper;
 import com.ozerler.marble.model.Block;
 import com.ozerler.marble.model.Customer;
+import com.ozerler.marble.model.CustomerTypeDefinition;
 import com.ozerler.marble.model.Invoice;
 import com.ozerler.marble.model.SalesOrderItem;
 import com.ozerler.marble.model.Slab;
 import com.ozerler.marble.model.StockItem;
 import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
+import com.ozerler.marble.model.enums.CustomerType;
 import com.ozerler.marble.model.enums.SlabStatus;
 import com.ozerler.marble.model.enums.StockLocationType;
 import com.ozerler.marble.model.enums.StockProductType;
 import com.ozerler.marble.repository.BlockRepository;
 import com.ozerler.marble.repository.CostCenterRepository;
 import com.ozerler.marble.repository.CustomerRepository;
+import com.ozerler.marble.repository.CustomerTypeDefinitionRepository;
 import com.ozerler.marble.repository.InvoiceRepository;
 import com.ozerler.marble.repository.ProjectRepository;
 import com.ozerler.marble.repository.QuarryRepository;
@@ -68,6 +76,7 @@ import lombok.RequiredArgsConstructor;
 public class FormLookupService extends AbstractService {
 
     private final CustomerRepository customerRepository;
+    private final CustomerTypeDefinitionRepository customerTypeDefinitionRepository;
     private final BlockViews blockViews;
     private final SupplierRepository supplierRepository;
     private final ProjectRepository projectRepository;
@@ -89,13 +98,46 @@ public class FormLookupService extends AbstractService {
     private final SalesOrderMapper salesOrderMapper;
 
     public List<PartyView> customers() {
-        return BoundedReads.all(customerRepository).stream().map(customerMapper::toDto).toList();
+        return enrichPartyViews(BoundedReads.all(customerRepository).stream().map(customerMapper::toDto).toList());
     }
 
     public List<PartyView> customersByCompanyName() {
-        return BoundedReads.all(customerRepository, Sort.by("companyName")).stream()
-                .map(customerMapper::toDto)
-                .toList();
+        return enrichPartyViews(
+                BoundedReads.all(customerRepository, Sort.by("companyName")).stream()
+                        .map(customerMapper::toDto)
+                        .toList());
+    }
+
+    private List<PartyView> enrichPartyViews(List<PartyView> views) {
+        if (views.isEmpty()) {
+            return views;
+        }
+        Map<String, String> labels = new HashMap<>();
+        Set<String> siteCodes = new HashSet<>();
+        for (CustomerType type : CustomerType.values()) {
+            labels.put(type.name(), type.getLabel());
+        }
+        siteCodes.add(CustomerType.CONSTRUCTION.name());
+        for (CustomerTypeDefinition def : customerTypeDefinitionRepository.findAllByOrderByDisplayOrderAscNameAsc()) {
+            String key = def.getCode().toUpperCase(Locale.ROOT);
+            labels.put(key, def.getName());
+            if (def.isSiteCustomer()) {
+                siteCodes.add(key);
+            }
+        }
+        for (PartyView view : views) {
+            String code = view.getEffectiveCustomerTypeCode();
+            if (!code.isBlank()) {
+                String upper = code.toUpperCase(Locale.ROOT);
+                view.setCustomerTypeCode(code);
+                String label = labels.get(upper);
+                if (label != null) {
+                    view.setCustomerTypeLabel(label);
+                }
+                view.setSiteCustomerType(siteCodes.contains(upper));
+            }
+        }
+        return views;
     }
 
     public PartyView getCustomer(Long id) {
@@ -111,7 +153,21 @@ public class FormLookupService extends AbstractService {
     }
 
     public List<PartyView> suppliers() {
-        return BoundedReads.all(supplierRepository).stream().map(supplierMapper::toDto).toList();
+        return BoundedReads.all(supplierRepository, Sort.by("companyName")).stream()
+                .map(supplierMapper::toDto)
+                .toList();
+    }
+
+    public PartyView getSupplier(Long id) {
+        var supplier = supplierRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Tedarikçi bulunamadı: " + id));
+        return supplierMapper.toDto(supplier);
+    }
+
+    public List<InvoiceView> activePurchaseInvoices() {
+        return invoiceRepository.findAllActivePurchaseInvoicesWithSupplier().stream()
+                .map(invoiceMapper::toDto)
+                .toList();
     }
 
     public List<ProjectOption> projects() {

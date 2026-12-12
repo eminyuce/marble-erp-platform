@@ -42,4 +42,22 @@ public interface CustomerRepository extends BaseRepository<Customer, Long> {
     default Page<Customer> search(String search, CustomerType type, Pageable pageable) {
         return search(search, type, null, pageable);
     }
+
+    @Query(value = "SELECT c FROM Customer c WHERE (:search IS NULL "
+            + "OR LOWER(c.customerCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+            + "OR LOWER(c.companyName) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')) "
+            + "OR LOWER(COALESCE(c.contactPerson, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))) "
+            + "AND (:typeCode IS NULL OR :typeCode = '' "
+            + "OR UPPER(COALESCE(c.customerTypeCode, CAST(c.customerType AS string))) "
+            + "= UPPER(CAST(:typeCode AS string))) "
+            + "AND (:unit IS NULL OR c.businessUnit = :unit)",
+            queryRewriter = GridColumnFilterRewriter.class)
+    Page<Customer> searchByTypeCode(@Param("search") String search,
+                                    @Param("typeCode") String typeCode,
+                                    @Param("unit") BusinessUnit unit,
+                                    Pageable pageable);
+
+    @Query("SELECT COUNT(c) FROM Customer c "
+            + "WHERE UPPER(COALESCE(c.customerTypeCode, CAST(c.customerType AS string))) = UPPER(:typeCode)")
+    long countByCustomerTypeCodeIgnoreCase(@Param("typeCode") String typeCode);
 }

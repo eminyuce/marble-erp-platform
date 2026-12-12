@@ -255,6 +255,12 @@
                 </button>
             </form>
 
+            <a th:href="@{'/work-orders/' + ${order.id} + '/edit'}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition shadow-2xs">
+                <i data-lucide="pencil" class="w-4 h-4 text-amber-700"></i>
+                <span>Ölçüleri Düzenle</span>
+            </a>
+
             <a th:href="@{'/work-orders/' + ${order.id} + '/print'}" target="_blank"
                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -345,14 +351,21 @@
                     <i data-lucide="ruler" class="w-4 h-4 text-indigo-600 no-print"></i>
                     <span>İmalat Ölçü, Adet ve İşlem Listesi</span>
                 </h4>
-                <div class="flex items-center gap-3 text-xs font-bold text-slate-600" th:if="${order.hasItems}">
-                    <span>Kalem: <strong class="text-slate-900 font-mono" th:text="${order.totalItemCount}">1</strong></span>
-                    <span>•</span>
-                    <span>Toplam Adet: <strong class="text-slate-900 font-mono" th:text="${order.formattedTotalPieces}">10</strong></span>
-                    <span>•</span>
-                    <span>Toplam Alan: <strong class="text-indigo-700 font-mono" th:text="${order.formattedTotalM2} + ' m²'">7,20 m²</strong></span>
-                    <span>•</span>
-                    <span>Toplam Metretül: <strong class="text-blue-700 font-mono" th:text="${order.formattedTotalMt} + ' m.t.'">12,00 m.t.</strong></span>
+                <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600">
+                    <th:block th:if="${order.hasItems}">
+                        <span>Kalem: <strong class="text-slate-900 font-mono" th:text="${order.totalItemCount}">1</strong></span>
+                        <span>•</span>
+                        <span>Toplam Adet: <strong class="text-slate-900 font-mono" th:text="${order.formattedTotalPieces}">10</strong></span>
+                        <span>•</span>
+                        <span>Toplam Alan: <strong class="text-indigo-700 font-mono" th:text="${order.formattedTotalM2} + ' m²'">7,20 m²</strong></span>
+                        <span>•</span>
+                        <span>Toplam Metretül: <strong class="text-blue-700 font-mono" th:text="${order.formattedTotalMt} + ' m.t.'">12,00 m.t.</strong></span>
+                    </th:block>
+                    <a th:href="@{'/work-orders/' + ${order.id} + '/edit'}"
+                       class="no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                        <span>Ölçüleri Düzenle</span>
+                    </a>
                 </div>
             </div>
 

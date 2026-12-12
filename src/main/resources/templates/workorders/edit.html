@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${'Ölçüleri Düzenle — ' + order.orderNumber + ' | Özerler Mermer ERP'}">İş Emri Ölçülerini Düzenle</title>
+    <script>
+        function workOrderEditState(rootEl) {
+            let nextKey = 1;
+            const initialRows = [];
+            const catalog = document.getElementById('wo-initial-items');
+            if (catalog) {
+                catalog.querySelectorAll('[data-row]').forEach((node) => {
+                    const ds = node.dataset || {};
+                    initialRows.push({
+                        _key: nextKey++,
+                        thickness: ds.thickness || '2',
+                        width: ds.width || '',
+                        length: ds.length || '',
+                        count: ds.count ? parseInt(ds.count, 10) : 1,
+                        surfaceOp: ds.surfaceOp || 'Cilalı',
+                        surfaceUnit: ds.surfaceUnit || 'm2',
+                        edgeOp: ds.edgeOp || 'Pah',
+                        note: ds.note || ''
+                    });
+                });
+            }
+            if (initialRows.length === 0) {
+                initialRows.push({
+                    _key: nextKey++,
+                    thickness: '2',
+                    width: '',
+                    length: '',
+                    count: 1,
+                    surfaceOp: 'Cilalı',
+                    surfaceUnit: 'm2',
+                    edgeOp: 'Pah',
+                    note: ''
+                });
+            }
+
+            const standardSurfaceOps = ['Cilalı', 'Honlu', 'Fırçalı', 'Kumlama', 'Leather', 'Çekiçleme', 'Yakılmış', 'Ham', 'Diğer'];
+            const standardEdgeOps = ['Pah', 'Düz', 'Profil', 'Yuvarlatma', 'Çift Pah', 'Balıksırtı', 'Gönye Kesim', 'Yok', 'Diğer'];
+
+            return {
+                surfaceOps: standardSurfaceOps,
+                edgeOps: standardEdgeOps,
+                dimRows: initialRows,
+                addDimRow() {
+                    const last = this.dimRows.length > 0 ? this.dimRows[this.dimRows.length - 1] : null;
+                    this.dimRows = [
+                        ...this.dimRows,
+                        {
+                            _key: nextKey++,
+                            thickness: last && last.thickness ? last.thickness : '2',
+                            width: '',
+                            length: '',
+                            count: 1,
+                            surfaceOp: last && last.surfaceOp ? last.surfaceOp : 'Cilalı',
+                            surfaceUnit: last && last.surfaceUnit ? last.surfaceUnit : 'm2',
+                            edgeOp: last && last.edgeOp ? last.edgeOp : 'Pah',
+                            note: ''
+                        }
+                    ];
+                    this.$nextTick(() => {
+                        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                            window.lucide.createIcons();
+                        }
+                    });
+                },
+                removeDimRow(i) {
+                    if (this.dimRows.length > 1) {
+                        const copy = this.dimRows.slice();
+                        copy.splice(i, 1);
+                        this.dimRows = copy;
+                    }
+                },
+                calcRowM2(r) {
+                    const w = parseFloat(r.width) || 0;
+                    const l = parseFloat(r.length) || 0;
+                    const c = parseInt(r.count, 10) || 0;
+                    return ((w * l * c) / 10000).toFixed(2);
+                },
+                calcRowMt(r) {
+                    const l = parseFloat(r.length) || 0;
+                    const c = parseInt(r.count, 10) || 0;
+                    return ((l * c) / 100).toFixed(2);
+                },
+                get totalPieces() {
+                    return this.dimRows.reduce((sum, r) => sum + (parseInt(r.count, 10) || 0), 0);
+                },
+                get totalM2() {
+                    return this.dimRows.reduce((sum, r) => sum + parseFloat(this.calcRowM2(r)), 0).toFixed(2);
+                },
+                get totalMt() {
+                    return this.dimRows.reduce((sum, r) => sum + parseFloat(this.calcRowMt(r)), 0).toFixed(2);
+                }
+            };
+        }
+        window.workOrderEditState = workOrderEditState;
+    </script>
+</head>
+<body>
+<div layout:fragment="content" class="erp-form-page max-w-5xl mx-auto space-y-6" x-data="workOrderEditState($el)">
+
+    <!-- Mevcut Ölçü Satırları Kataloğu -->
+    <div id="wo-initial-items" hidden>
+        <span th:if="${order.hasItems}" th:each="it : ${order.items}" data-row="true"
+              th:attr="data-thickness=${it.thicknessCm != null ? it.thicknessCm.stripTrailingZeros().toPlainString() : '2'},
+                       data-width=${it.widthCm != null ? it.widthCm.stripTrailingZeros().toPlainString() : ''},
+                       data-length=${it.lengthCm != null ? it.lengthCm.stripTrailingZeros().toPlainString() : ''},
+                       data-count=${it.pieceCount != null ? it.pieceCount : 1},
+                       data-surface-op=${it.surfaceOperation != null and not #strings.isEmpty(it.surfaceOperation) ? it.surfaceOperation : 'Cilalı'},
+                       data-surface-unit=${it.surfaceUnit != null and not #strings.isEmpty(it.surfaceUnit) ? it.surfaceUnit : 'm2'},
+                       data-edge-op=${it.edgeOperation != null and not #strings.isEmpty(it.edgeOperation) ? it.edgeOperation : 'Pah'},
+                       data-note=${it.notes != null ? it.notes : ''}"></span>
+        <span th:if="${order.hasSingleDimensionFallback}" data-row="true"
+              th:attr="data-thickness=${order.thicknessCm != null ? order.thicknessCm.stripTrailingZeros().toPlainString() : '2'},
+                       data-width=${order.widthCm != null ? order.widthCm.stripTrailingZeros().toPlainString() : ''},
+                       data-length=${order.lengthCm != null ? order.lengthCm.stripTrailingZeros().toPlainString() : ''},
+                       data-count=${1},
+                       data-surface-op=${order.surfaceOperation != null and not #strings.isEmpty(order.surfaceOperation) ? order.surfaceOperation : 'Cilalı'},
+                       data-surface-unit=${'m2'},
+                       data-edge-op=${order.edgeOperation != null and not #strings.isEmpty(order.edgeOperation) ? order.edgeOperation : 'Pah'},
+                       data-note=${''}"></span>
+    </div>
+
+    <!-- Header & Breadcrumb -->
+    <div class="erp-form-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div th:replace="~{fragments/list-chrome :: breadcrumbTrail('İş Emirleri', '/work-orders', ${order.orderNumber + ' — Ölçüleri Düzenle'})}"></div>
+            <h2 class="admin-page-title text-2xl font-black text-slate-900 mt-2 flex items-center gap-2">
+                <i data-lucide="ruler" class="w-7 h-7 text-amber-600"></i>
+                <span th:text="${order.orderNumber + ' — Ölçüleri Düzenle'}">WO-2026-0001 — Ölçüleri Düzenle</span>
+            </h2>
+            <p class="erp-form-lead text-sm text-slate-600 mt-1">
+                İş emrinin ebat, adet, yüzey/kenar işlemleri ve imalat notlarını güncelleyin. Toplam alan ve metretül otomatik yeniden hesaplanır.
+            </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <a th:href="@{'/work-orders/' + ${order.id}}"
+               class="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition">
+                &larr; İş Emrine Dön
+            </a>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+    <form th:action="@{'/work-orders/' + ${order.id} + '/edit'}" method="post"
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+        <!-- 1. Taş & Termin Bilgileri -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-slate-100">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="stoneType">Taş Türü *</label>
+                <input id="stoneType" type="text" name="stoneType" required
+                       th:value="${order.stoneType}"
+                       class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="colorQuality">Renk / Kalite</label>
+                <input id="colorQuality" type="text" name="colorQuality"
+                       th:value="${order.colorQuality}"
+                       class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="dueDate">Termin Tarihi</label>
+                <input id="dueDate" type="date" name="dueDate"
+                       th:value="${order.dueDate != null ? #temporals.format(order.dueDate, 'yyyy-MM-dd') : ''}"
+                       class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5" for="responsiblePerson">Sorumlu Kişi / Usta</label>
+                <input id="responsiblePerson" type="text" name="responsiblePerson"
+                       th:value="${order.responsiblePerson}"
+                       class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+        </div>
+
+        <!-- 2. Dinamik Ölçü & Ebat Satırları Tablosu -->
+        <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="ruler" class="w-4 h-4 text-indigo-600"></i>
+                    <span>İmalat Ölçü ve Adet Satırları</span>
+                </span>
+                <button type="button" @click="addDimRow()"
+                        class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-xs">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>+ Yeni Ölçü Satırı Ekle</span>
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse min-w-[920px]">
+                    <thead class="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+                        <tr>
+                            <th class="py-2.5 px-2 w-8 text-center">#</th>
+                            <th class="py-2.5 px-2 w-22">Kalınlık (cm)</th>
+                            <th class="py-2.5 px-2 w-24">En (cm) *</th>
+                            <th class="py-2.5 px-2 w-24">Boy (cm) *</th>
+                            <th class="py-2.5 px-2 w-20 text-right">Adet *</th>
+                            <th class="py-2.5 px-2 w-44">Yüzey İşlemi &amp; Birim</th>
+                            <th class="py-2.5 px-2 w-36">Kenar İşlemi</th>
+                            <th class="py-2.5 px-2 w-32 text-center">Hesaplanan</th>
+                            <th class="py-2.5 px-2">Mahâl / Not</th>
+                            <th class="py-2.5 px-1 w-10 text-center">Sil</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium">
+                        <template x-for="(row, idx) in dimRows" :key="row._key">
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="p-2 text-center font-bold text-slate-400 font-mono text-[11px]" x-text="idx + 1">1</td>
+                                <td class="p-2">
+                                    <input type="number" step="0.1" min="0.1" name="dimThicknessCm" x-model="row.thickness" required
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-none" />
+                                </td>
+                                <td class="p-2">
+                                    <input type="number" step="0.1" min="0.1" name="dimWidthCm" x-model="row.width" required placeholder="En"
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-none" />
+                                </td>
+                                <td class="p-2">
+                                    <input type="number" step="0.1" min="0.1" name="dimLengthCm" x-model="row.length" required placeholder="Boy"
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-none" />
+                                </td>
+                                <td class="p-2">
+                                    <input type="number" step="1" min="1" name="dimPieceCount" x-model.number="row.count" required
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-none text-right" />
+                                </td>
+                                <td class="p-2">
+                                    <div class="flex items-center gap-1">
+                                        <select name="dimSurfaceOp" x-model="row.surfaceOp" data-native-select
+                                                class="w-2/3 px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+                                            <template x-if="row.surfaceOp && !surfaceOps.includes(row.surfaceOp)">
+                                                <option :value="row.surfaceOp" x-text="row.surfaceOp"></option>
+                                            </template>
+                                            <option value="Cilalı">Cilalı</option>
+                                            <option value="Honlu">Honlu</option>
+                                            <option value="Fırçalı">Fırçalı</option>
+                                            <option value="Kumlama">Kumlama</option>
+                                            <option value="Leather">Leather</option>
+                                            <option value="Çekiçleme">Çekiçleme</option>
+                                            <option value="Yakılmış">Yakılmış</option>
+                                            <option value="Ham">Ham</option>
+                                            <option value="Diğer">Diğer</option>
+                                        </select>
+                                        <select name="dimSurfaceUnit" x-model="row.surfaceUnit" data-native-select title="İşlem Birimi"
+                                                class="w-1/3 px-1.5 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 bg-slate-50 focus:ring-1 focus:ring-indigo-500 focus:outline-none text-center">
+                                            <option value="m2">m²</option>
+                                            <option value="m.t.">m.t.</option>
+                                            <option value="adet">adet</option>
+                                        </select>
+                                    </div>
+                                </td>
+                                <td class="p-2">
+                                    <select name="dimEdgeOp" x-model="row.edgeOp" data-native-select
+                                            class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+                                        <template x-if="row.edgeOp && !edgeOps.includes(row.edgeOp)">
+                                            <option :value="row.edgeOp" x-text="row.edgeOp"></option>
+                                        </template>
+                                        <option value="Pah">Pah</option>
+                                        <option value="Düz">Düz</option>
+                                        <option value="Profil">Profil</option>
+                                        <option value="Yuvarlatma">Yuvarlatma</option>
+                                        <option value="Çift Pah">Çift Pah</option>
+                                        <option value="Balıksırtı">Balıksırtı</option>
+                                        <option value="Gönye Kesim">Gönye Kesim</option>
+                                        <option value="Yok">Yok</option>
+                                        <option value="Diğer">Diğer</option>
+                                    </select>
+                                    <input type="hidden" name="dimEdgeUnit" value="m.t." />
+                                </td>
+                                <td class="p-2 text-center font-mono text-[11px] space-y-0.5">
+                                    <div class="px-1.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded font-bold"
+                                         x-text="formatTurkishNumber(calcRowM2(row), 2) + ' m²'">0,00 m²</div>
+                                    <div class="px-1.5 py-0.5 bg-blue-50 border border-blue-200 text-blue-800 rounded font-bold"
+                                         x-text="formatTurkishNumber(calcRowMt(row), 2) + ' m.t.'">0,00 m.t.</div>
+                                </td>
+                                <td class="p-2">
+                                    <input type="text" name="dimNote" x-model="row.note" placeholder="Mahâl / not..."
+                                           class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs text-slate-700 focus:ring-1 focus:ring-indigo-500 focus:outline-none" />
+                                </td>
+                                <td class="p-2 text-center">
+                                    <button type="button" @click="removeDimRow(idx)" :disabled="dimRows.length <= 1"
+                                            class="p-1 text-slate-400 hover:text-rose-600 disabled:opacity-30 disabled:cursor-not-allowed rounded-md transition cursor-pointer"
+                                            title="Satırı Sil">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Canlı Toplam Özeti -->
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-4 text-slate-600 font-semibold">
+                    <span>Toplam Kalem: <strong class="text-slate-900 font-mono" x-text="dimRows.length">1</strong></span>
+                    <span>•</span>
+                    <span>Toplam Adet: <strong class="text-slate-900 font-mono" x-text="totalPieces">1</strong></span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-600 font-bold">Toplam Alan:</span>
+                        <span class="px-2.5 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-xl font-black font-mono text-xs"
+                              x-text="formatTurkishNumber(totalM2, 2) + ' m²'">0,00 m²</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-600 font-bold">Toplam Metretül:</span>
+                        <span class="px-2.5 py-1 bg-blue-100 text-blue-900 border border-blue-300 rounded-xl font-black font-mono text-xs"
+                              x-text="formatTurkishNumber(totalMt, 2) + ' m.t.'">0,00 m.t.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Açıklama & İmalat Notları -->
+        <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5" for="notes">Açıklama &amp; İmalat Notları</label>
+            <textarea id="notes" name="notes" rows="3" placeholder="İmalat ustası için ek açıklamalar..."
+                      th:text="${order.editableNotes}"
+                      class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Kaydet / Vazgeç -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+            <a th:href="@{'/work-orders/' + ${order.id}}"
+               class="px-5 py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl text-xs font-bold transition">
+                Vazgeç
+            </a>
+            <button type="submit"
+                    class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-2 cursor-pointer">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Ölçüleri Kaydet</span>
+            </button>
+        </div>
+    </form>
+</div>
+<th:block layout:fragment="scripts">
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>
