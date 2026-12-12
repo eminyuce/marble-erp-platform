@@ -2,6 +2,8 @@ package com.ozerler.marble.controller;
 
 import java.util.List;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +28,8 @@ public class GridFilterValuesController extends AbstractController {
 
     @GetMapping(path = "/grid-filter-values", produces = MediaType.APPLICATION_JSON_VALUE)
     public List<GridFilterValue> values(@RequestParam("grid") String grid,
-                                        @RequestParam("column") String column) {
-        return valuesService.values(grid, column);
+                                        @RequestParam("column") String column,
+                                        HttpServletRequest request) {
+        return valuesService.values(grid, column, request);
     }
 }

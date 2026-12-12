@@ -132,6 +132,12 @@ class GridColumnFilterLogicTest {
                 .doesNotContain("co.blockCode");
         Assertions.assertThat(links.filterValues("blocks-table", "blockCode"))
                 .isEqualTo("/grid-filter-values?grid=blocks-table&column=blockCode");
+        Assertions.assertThat(links.filterValues("blocks-table", "status"))
+                .contains("grid=blocks-table")
+                .contains("column=status")
+                .contains("cf.blockCode=RND")
+                .contains("co.blockCode=equals")
+                .doesNotContain("page=");
     }
 
     @Test

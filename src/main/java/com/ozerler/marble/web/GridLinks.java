@@ -224,7 +224,34 @@ public final class GridLinks {
     }
 
     public String filterValues(String tableId, String columnKey) {
-        return "/grid-filter-values?grid=" + encode(tableId) + "&column=" + encode(columnKey);
+        StringBuilder builder = new StringBuilder("/grid-filter-values?grid=");
+        builder.append(encode(tableId));
+        builder.append("&column=");
+        builder.append(encode(columnKey));
+        String valueName = GridColumnFilters.VALUE_PREFIX + columnKey;
+        String operatorName = GridColumnFilters.OPERATOR_PREFIX + columnKey;
+        String toName = GridColumnFilters.TO_PREFIX + columnKey;
+        for (Map.Entry<String, String[]> entry : parameters.entrySet()) {
+            String name = entry.getKey();
+            if (!GridColumnFilters.isFilterParameter(name) || valueName.equals(name)
+                    || operatorName.equals(name) || toName.equals(name)) {
+                continue;
+            }
+            String[] current = entry.getValue();
+            if (current == null) {
+                continue;
+            }
+            for (String item : current) {
+                if (item == null || item.isBlank()) {
+                    continue;
+                }
+                builder.append('&');
+                builder.append(encode(name));
+                builder.append('=');
+                builder.append(encode(item));
+            }
+        }
+        return builder.toString();
     }
 
     public List<GridParameter> hiddenParameters(String columnKey) {
