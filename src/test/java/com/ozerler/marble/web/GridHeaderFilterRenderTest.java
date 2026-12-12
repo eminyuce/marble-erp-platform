@@ -25,6 +25,7 @@ import org.springframework.web.context.WebApplicationContext;
 import com.ozerler.marble.model.Block;
 import com.ozerler.marble.model.Quarry;
 import com.ozerler.marble.model.StockLocation;
+import com.ozerler.marble.model.enums.BlockStatus;
 import com.ozerler.marble.model.enums.BusinessUnit;
 import com.ozerler.marble.model.enums.StockLocationType;
 
@@ -146,6 +147,31 @@ class GridHeaderFilterRenderTest {
                 .getResponse()
                 .getContentAsString();
         Assertions.assertTrue(body.contains("PRODUCED"), body);
+    }
+
+    @Test
+    @DisplayName("Distinct values respect the other active column filters")
+    void distinctValuesFollowActiveFilters() throws Exception {
+        Block keep = entityManager.createQuery(
+                "select b from Block b where b.blockCode = 'BLK-KEEP'", Block.class).getSingleResult();
+        keep.setStatus(BlockStatus.MARKED);
+        Block drop = entityManager.createQuery(
+                "select b from Block b where b.blockCode = 'BLK-DROP'", Block.class).getSingleResult();
+        drop.setStatus(BlockStatus.SOLD);
+        entityManager.flush();
+        entityManager.clear();
+
+        String body = mockMvc.perform(MockMvcRequestBuilders.get("/grid-filter-values")
+                        .param("grid", "blocks-table")
+                        .param("column", "status")
+                        .param("cf.blockCode", "BLK-KEEP")
+                        .param("co.blockCode", "equals"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        Assertions.assertTrue(body.contains("MARKED"), body);
+        Assertions.assertFalse(body.contains("\"SOLD\""), body);
     }
 
     private <T> T persist(T entity) {

@@ -139,6 +139,22 @@ public final class GridColumnFilters {
         return items.isEmpty();
     }
 
+    /**
+     * Drops one column so a filter list can be counted inside the other active filters.
+     */
+    public GridColumnFilters without(String key) {
+        if (key == null || find(key) == null) {
+            return this;
+        }
+        List<GridColumnFilter> kept = new ArrayList<>();
+        for (GridColumnFilter item : items) {
+            if (!key.equals(item.getKey())) {
+                kept.add(item);
+            }
+        }
+        return new GridColumnFilters(kept, List.of());
+    }
+
     public boolean isActive(String key) {
         return find(key) != null;
     }

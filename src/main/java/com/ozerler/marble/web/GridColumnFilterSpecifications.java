@@ -35,32 +35,38 @@ public final class GridColumnFilterSpecifications {
 
     public static <T> Specification<T> of(Map<String, String> aliases, GridColumnFilters filters,
                                           Class<?> entityType) {
-        return (root, query, builder) -> {
-            if (filters == null || filters.isEmpty()) {
-                return builder.conjunction();
+        return (root, query, builder) -> match(builder, root, aliases, filters, entityType);
+    }
+
+    /**
+     * Predicates for the active filters. An empty filter set matches every row.
+     */
+    public static Predicate match(CriteriaBuilder builder, From<?, ?> root, Map<String, String> aliases,
+                                  GridColumnFilters filters, Class<?> entityType) {
+        if (filters == null || filters.isEmpty()) {
+            return builder.conjunction();
+        }
+        List<Predicate> predicates = new ArrayList<>();
+        for (GridColumnFilter filter : filters.getItems()) {
+            String relative;
+            if (aliases == null) {
+                relative = null;
+            } else {
+                relative = aliases.get(filter.getKey());
             }
-            List<Predicate> predicates = new ArrayList<>();
-            for (GridColumnFilter filter : filters.getItems()) {
-                String relative;
-                if (aliases == null) {
-                    relative = null;
-                } else {
-                    relative = aliases.get(filter.getKey());
-                }
-                if (relative == null || !GridColumnFilterJpql.isSafePath(relative)) {
-                    continue;
-                }
-                Path<?> path = resolve(root, relative);
-                if (path != null) {
-                    Class<?> javaType = GridFilterTypes.javaType(entityType, relative);
-                    predicates.add(predicate(builder, path, javaType, filter));
-                }
+            if (relative == null || !GridColumnFilterJpql.isSafePath(relative)) {
+                continue;
             }
-            if (predicates.isEmpty()) {
-                return builder.conjunction();
+            Path<?> path = resolve(root, relative);
+            if (path != null) {
+                Class<?> javaType = GridFilterTypes.javaType(entityType, relative);
+                predicates.add(predicate(builder, path, javaType, filter));
             }
-            return builder.and(predicates.toArray(Predicate[]::new));
-        };
+        }
+        if (predicates.isEmpty()) {
+            return builder.conjunction();
+        }
+        return builder.and(predicates.toArray(Predicate[]::new));
     }
 
     public static Path<?> resolve(From<?, ?> root, String relative) {
