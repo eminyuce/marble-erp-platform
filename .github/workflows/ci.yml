@@ -25,10 +25,6 @@ jobs:
           distribution: temurin
           cache: maven
 
-      - name: Run Checkstyle
-        # Violations stay in the log. They do not fail this job or the verify step.
-        continue-on-error: true
-        run: ./mvnw -B -ntp checkstyle:check
-
       - name: Build and test
+        # verify runs Checkstyle at validate. Violations stay in the log and do not fail the build.
         run: ./mvnw -B -ntp verify
