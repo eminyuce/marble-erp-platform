@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalLong;
 
 import org.assertj.core.api.Assertions;
@@ -15,10 +16,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.google.zxing.BinaryBitmap;
 import com.google.zxing.ChecksumException;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.FormatException;
 import com.google.zxing.NotFoundException;
 import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
-import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.common.GlobalHistogramBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
 import com.ozerler.marble.config.TwoFactorProperties;
 
@@ -116,8 +118,12 @@ class TotpServiceTest {
         byte[] png = Base64.getDecoder().decode(service.generateQrCodeImage(uri));
         Assertions.assertThat(png[1]).isEqualTo((byte) 'P');
         var image = ImageIO.read(new ByteArrayInputStream(png));
-        var bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
-        Assertions.assertThat(new QRCodeReader().decode(bitmap).getText()).isEqualTo(uri);
+        var source = new BufferedImageLuminanceSource(image);
+        var bitmap = new BinaryBitmap(new GlobalHistogramBinarizer(source));
+        var hints = Map.of(
+                DecodeHintType.PURE_BARCODE, Boolean.TRUE,
+                DecodeHintType.CHARACTER_SET, "UTF-8");
+        Assertions.assertThat(new QRCodeReader().decode(bitmap, hints).getText()).isEqualTo(uri);
     }
 
     @Test

@@ -104,7 +104,7 @@ public class TotpService {
         try {
             BitMatrix matrix = new QRCodeWriter().encode(qrUri, BarcodeFormat.QR_CODE, QR_SIZE, QR_SIZE,
                     Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M,
-                            EncodeHintType.MARGIN, 1,
+                            EncodeHintType.MARGIN, 4,
                             EncodeHintType.CHARACTER_SET, "UTF-8"));
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(matrix, "PNG", out);
