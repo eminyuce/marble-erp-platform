@@ -158,10 +158,17 @@
 <th:block layout:fragment="scripts">
 <script>
     function calcPolishWaste() {
-        const inp = parseFloat(document.getElementById('inputM2').value) || 0;
-        const out = parseFloat(document.getElementById('outputM2').value) || 0;
+        const readNumber = window.parseDisplayNumber || parseFloat;
+        const inp = readNumber(document.getElementById('inputM2').value) || 0;
+        const out = readNumber(document.getElementById('outputM2').value) || 0;
         const waste = Math.max(0, inp - out);
-        document.getElementById('wasteM2').value = waste.toFixed(2);
+        const wasteText = waste.toFixed(2);
+        const wasteEl = document.getElementById('wasteM2');
+        if (window.writeTurkishInput) {
+            window.writeTurkishInput(wasteEl, wasteText);
+        } else {
+            wasteEl.value = wasteText;
+        }
         const sumEl = document.getElementById('polish-summary-text');
         if (inp > 0) {
             const firePct = (waste / inp) * 100;

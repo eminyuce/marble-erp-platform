@@ -29,7 +29,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @MappedSuperclass
-@EntityListeners(AuditingEntityListener.class)
+@EntityListeners({AuditingEntityListener.class, NotesMediaEntityListener.class})
 public abstract class AuditableEntity {
 
     @CreatedDate

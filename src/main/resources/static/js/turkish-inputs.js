@@ -36,6 +36,24 @@ function canonicalNumber(value) {
     return String(parsed);
 }
 
+function machineNumber(value) {
+    if (typeof value === "number" && isFinite(value)) {
+        return String(value);
+    }
+    const raw = String(value == null ? "" : value).trim();
+    if (raw === "") {
+        return "";
+    }
+    if (/^-?\d+(\.\d+)?$/.test(raw)) {
+        const parsed = parseFloat(raw);
+        if (!isFinite(parsed)) {
+            return "";
+        }
+        return String(parsed);
+    }
+    return canonicalNumber(raw);
+}
+
 function formatTurkishDate(iso) {
     if (!iso) {
         return "";
@@ -89,7 +107,7 @@ function bindTurkishNumber(input) {
     const digits = turkishFractionDigits(input);
     const hidden = document.createElement("input");
     hidden.type = "hidden";
-    hidden.value = canonicalNumber(input.value);
+    hidden.value = machineNumber(input.value);
     if (input.name) {
         hidden.name = input.name;
         input.removeAttribute("name");
@@ -181,7 +199,7 @@ function writeTurkishInput(input, value) {
         return;
     }
     const digits = input.dataset.turkishDigits === undefined ? null : Number(input.dataset.turkishDigits);
-    hidden.value = canonicalNumber(value);
+    hidden.value = machineNumber(value);
     input.value = formatTurkishField(hidden.value, digits);
 }
 

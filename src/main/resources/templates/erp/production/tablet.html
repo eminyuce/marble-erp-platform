@@ -600,7 +600,12 @@
                 </div>`;
         }
 
-        wasteEl.value = (Math.round(waste * 100) / 100).toFixed(2);
+        const wasteText = (Math.round(waste * 100) / 100).toFixed(2);
+        if (window.writeTurkishInput) {
+            window.writeTurkishInput(wasteEl, wasteText);
+        } else {
+            wasteEl.value = wasteText;
+        }
 
         if (summaryCard) {
             summaryCard.classList.remove('hidden');

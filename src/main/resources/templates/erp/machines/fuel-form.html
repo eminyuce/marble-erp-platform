@@ -97,8 +97,9 @@
 <th:block layout:fragment="scripts">
 <script>
     function calcTotal() {
-        const litres = parseFloat(document.getElementById('litres').value) || 0;
-        const price = parseFloat(document.getElementById('pricePerLitre').value) || 0;
+        const readNumber = window.parseDisplayNumber || parseFloat;
+        const litres = readNumber(document.getElementById('litres').value) || 0;
+        const price = readNumber(document.getElementById('pricePerLitre').value) || 0;
         const total = litres * price;
         document.getElementById('display-total').textContent = total.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
     }
